@@ -5,6 +5,7 @@ Static site served by GitHub Pages from `main`. There's no build step. Each page
 - `index.html`: the homepage
 - `books/index.html`: Book recommendations
 - `trains/`: the Chicago 'L' tracker and its case study (`trains/about/` uses the root `styles.css`)
+- `st-augustine/`: Bridge of Lions traffic simulator (`lib/sim.js` is the engine, tested in `_tests/st-augustine.test.mjs`)
 
 ## Merging
 
