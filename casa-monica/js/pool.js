@@ -1,7 +1,7 @@
 // Fixed: courtyard deck and the standard pool (chamfered rectangle, circular
 // stepped entry, ladders, depth markers, deck jets, signage).
 import * as THREE from 'three';
-import { Parts, MAT, U, std, colorMat, texMat, addCollider, mat4, nightLight } from './common.js?v=057ca839fd';
+import { Parts, MAT, U, std, colorMat, texMat, addCollider, mat4, nightLight } from './common.js?v=15398e66c2';
 import * as T from './textures.js?v=96cba8dc51';
 import { COURT } from './building.js?v=c254ea363e';
 

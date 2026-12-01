@@ -1,7 +1,7 @@
 // The view beyond the courtyard: Flagler College's spired towers, red tile
 // roofs of old St. Augustine, Washington palms, live oaks and the street.
 import * as THREE from 'three';
-import { Parts, MAT, std, colorMat, texMat, hipRoofGeometry, roofTileMat, mat4, DECK, nightGlow } from './common.js?v=057ca839fd';
+import { Parts, MAT, std, colorMat, texMat, hipRoofGeometry, roofTileMat, mat4, DECK, nightGlow } from './common.js?v=15398e66c2';
 import * as T from './textures.js?v=96cba8dc51';
 import * as P from './plants.js?v=f8dd3086a8';
 import { mergeStatic } from './decor.js?v=7b77c0ad28';

@@ -17,6 +17,7 @@ export const U = {
   sunColor: { value: new THREE.Color(1, 1, 1) },
   caustics: { value: 1 },
   poolGlow: { value: 0 },
+  lampFactor: { value: 0 },   // 0 by day, 1 at night: scales the baked lamp light
 };
 
 // ------------------------------------------------------------ per-frame animation hooks
@@ -33,10 +34,12 @@ export function nightGlow(material, night, day = 0) {
 }
 export function nightLight(light, night, day = 0) {
   nightLights.push({ light, night, day });
+  light.userData.nightIntensity = night;
   light.intensity = day;
   return light;
 }
 export function applyNight(n) {
+  U.lampFactor.value = n;
   for (const e of nightEmissive) e.material.emissiveIntensity = e.day + (e.night - e.day) * n;
   for (const l of nightLights) {
     l.light.intensity = l.day + (l.night - l.day) * n;
