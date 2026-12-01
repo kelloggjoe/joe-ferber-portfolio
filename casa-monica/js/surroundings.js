@@ -5,7 +5,7 @@ import { Parts, MAT, std, colorMat, texMat, hipRoofGeometry, roofTileMat, mat4, 
 import * as T from './textures.js?v=96cba8dc51';
 import * as P from './plants.js?v=f8dd3086a8';
 import { nightLight } from './common.js?v=cdb5e95585';
-import { mergeStatic } from './decor.js?v=bb8f500bef';
+import { mergeStatic } from './decor.js?v=7b77c0ad28';
 
 function brick() { return texMat('brick', () => { const m = std({ map: T.brickTexture(), roughness: 0.85 }); m.userData.worldUV = 2.5; return m; }); }
 function coquina() { return texMat('coquina', () => { const m = std({ map: T.coquinaTexture(), roughness: 0.95 }); m.userData.worldUV = 4; return m; }); }
