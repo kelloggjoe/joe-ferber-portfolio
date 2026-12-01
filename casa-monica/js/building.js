@@ -1,0 +1,425 @@
+// Fixed architecture: the Moorish-revival hotel wings around the courtyard,
+// the low east loggia building, the south garden wall, and the hotel towers.
+import * as THREE from 'three';
+import { Parts, MAT, colorMat, glowMat, texMat, makeTranslucent, nightLight, nightGlow, addCollider,
+  hipRoofGeometry, roofTileMat, valanceGeometry, std, mat4 } from './common.js?v=aa159ba58d';
+import * as T from './textures.js?v=96cba8dc51';
+
+export const COURT = { minX: -21, maxX: 21, minZ: -17, maxZ: 15 };
+
+// ----------------------------------------------------------------- materials
+function windowMats() {
+  return texMat('windows', () => {
+    const list = [];
+    for (let v = 0; v < 3; v++) for (const lit of [false, true]) {
+      const map = T.curtainTexture(v);
+      const m = new THREE.MeshPhysicalMaterial({
+        map, color: 0xb8b6b0, roughness: 0.55, clearcoat: 1, clearcoatRoughness: 0.04,
+        emissive: new THREE.Color(lit ? 0xffc37a : 0x2a2622), emissiveMap: map,
+      });
+      nightGlow(m, lit ? 2.2 : 0.05, 0);
+      list.push(m);
+    }
+    return list;
+  });
+}
+
+function awningValanceMat() {
+  return texMat('awningVal', () => makeTranslucent(std({
+    map: T.valanceTexture({ fill: '#19191a', trim: '#19191a', pipe: '#e3a08c', style: 'round', band: 0.02 }),
+    alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85,
+  }), 0.5));
+}
+
+// ----------------------------------------------------------------- shapes
+function rectPath(P, x, y, w, h) {
+  P.moveTo(x, y); P.lineTo(x + w, y); P.lineTo(x + w, y + h); P.lineTo(x, y + h); P.lineTo(x, y);
+  return P;
+}
+function archPath(P, x, y, w, h) {
+  const r = w / 2;
+  P.moveTo(x, y); P.lineTo(x + w, y); P.lineTo(x + w, y + h - r);
+  P.absarc(x + r, y + h - r, r, 0, Math.PI, false);
+  P.lineTo(x, y);
+  return P;
+}
+// Moorish ogee (pointed with reverse curves) arch.
+function ogeePath(P, x, y, w, h) {
+  const spring = h - w * 0.75;
+  P.moveTo(x, y); P.lineTo(x + w, y); P.lineTo(x + w, y + spring);
+  P.bezierCurveTo(x + w, y + spring + w * 0.45, x + w * 0.55, y + spring + w * 0.35, x + w * 0.5, y + h);
+  P.bezierCurveTo(x + w * 0.45, y + spring + w * 0.35, x, y + spring + w * 0.45, x, y + spring);
+  P.lineTo(x, y);
+  return P;
+}
+function shapeGeomNormalizedUV(shape, x, y, w, h) {
+  const g = new THREE.ShapeGeometry(shape, 12);
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) - x) / w, (uv.getY(i) - y) / h);
+  return g;
+}
+
+// ----------------------------------------------------------------- facade
+// Local frame: facade face at z=0 facing +z, x in [0, length], y up.
+function buildFacade(opts) {
+  const {
+    length, floors = 4, groundH = 4.4, floorH = 3.5, depth = 14, seed = 1, bay = 3.6,
+    awningRate = 0.35, sconces = true, sconceLights = 0, startOffset = 0, parapet = true,
+    skip = () => false, topArched = true, entrance = null,
+  } = opts;
+  const r = T.rng(seed);
+  const H = groundH + (floors - 1) * floorH;
+  const parts = new Parts();
+  const wallShape = new THREE.Shape();
+  rectPath(wallShape, 0, 0, length, H);
+  const wins = [];
+  const nb = Math.floor((length - startOffset) / bay);
+  const x0 = startOffset + (length - startOffset - nb * bay) / 2;
+  for (let f = 0; f < floors; f++) {
+    const base = f === 0 ? 0 : groundH + (f - 1) * floorH;
+    for (let b = 0; b < nb; b++) {
+      const cx = x0 + (b + 0.5) * bay;
+      if (skip(cx, f)) continue;
+      let w, h, y, arch = false, kind = 'rect';
+      if (f === 0 && entrance != null && Math.abs(cx - entrance) < bay / 2) { w = 2.6; h = 3.7; y = 0.0; arch = true; kind = 'entrance'; }
+      else if (f === 0) {
+        if (b % 3 === 1) { w = 1.6; h = 3.0; y = 0.02; arch = true; kind = 'door'; }
+        else { w = 1.35; h = 2.5; y = 0.75; }
+      } else if (f === floors - 1 && topArched) { w = 1.15; h = 2.0; y = base + 0.75; arch = true; }
+      else { w = 1.15; h = 1.8; y = base + 0.85; }
+      if (f > 0 && r() < 0.06) continue; // a few blind bays, as on the real building
+      wins.push({ cx, x: cx - w / 2, y, w, h, arch, kind, floor: f });
+      const hole = new THREE.Path();
+      (arch ? archPath : rectPath)(hole, cx - w / 2, y, w, h);
+      wallShape.holes.push(hole);
+    }
+  }
+  // Facade slab with real openings (gives window reveals and shadows).
+  const slab = new THREE.ExtrudeGeometry(wallShape, { depth: 0.38, bevelEnabled: false, curveSegments: 10 });
+  slab.translate(0, 0, -0.38);
+  parts.add(slab, MAT.stucco);
+  // Building body
+  parts.box(length, H, depth - 0.38, MAT.stucco, length / 2, H / 2 - 0.01, -0.38 - (depth - 0.38) / 2);
+  // Roof deck
+  parts.box(length, 0.05, depth, colorMat('#8a857b', 0.9), length / 2, H + 0.02, -depth / 2);
+  // Plinth and string course
+  parts.box(length, 0.5, 0.07, MAT.stuccoWarm, length / 2, 0.25, 0.035);
+  parts.box(length, 0.14, 0.1, MAT.stucco, length / 2, groundH - 0.25, 0.05);
+
+  // Windows
+  const wm = windowMats();
+  const frame = MAT.whitePaint;
+  const awningOn = [];
+  for (const wdef of wins) {
+    const { x, y, w, h, arch, kind } = wdef;
+    if (kind === 'entrance') { addEntrance(parts, x, w, h); continue; }
+    const sh = new THREE.Shape();
+    (arch ? archPath : rectPath)(sh, x, y, w, h);
+    const lit = r() < 0.32 ? 1 : 0;
+    const mat = wm[(Math.floor(r() * 3)) * 2 + lit];
+    parts.add(shapeGeomNormalizedUV(sh, x, y, w, h), mat, mat4(0, 0, -0.26));
+    // frame + muntins
+    const fz = -0.235, ft = 0.055, fd = 0.05;
+    const straightH = arch ? h - w / 2 : h;
+    parts.box(w, ft, fd, frame, x + w / 2, y + ft / 2, fz);
+    parts.box(ft, straightH, fd, frame, x + ft / 2, y + straightH / 2, fz);
+    parts.box(ft, straightH, fd, frame, x + w - ft / 2, y + straightH / 2, fz);
+    if (arch) {
+      parts.add(new THREE.TorusGeometry(w / 2 - ft / 2, ft / 2, 4, 18, Math.PI), frame, mat4(x + w / 2, y + straightH, fz));
+      parts.box(w, ft * 0.7, fd, frame, x + w / 2, y + straightH, fz);
+      for (const a of [Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4]) {
+        const l = w / 2;
+        parts.box(0.025, l, 0.03, frame, x + w / 2 + Math.cos(a) * l / 2, y + straightH + Math.sin(a) * l / 2, fz, 0, 0, a - Math.PI / 2);
+      }
+    } else {
+      parts.box(w, ft, fd, frame, x + w / 2, y + h - ft / 2, fz);
+    }
+    // sash split and muntins
+    const meet = y + straightH * (kind === 'door' ? 1 : 0.5);
+    if (kind !== 'door') parts.box(w, 0.06, 0.06, frame, x + w / 2, meet, fz + 0.01);
+    parts.box(0.025, straightH, 0.03, frame, x + w / 2, y + straightH / 2, fz);
+    const rows = kind === 'door' ? 4 : 3;
+    for (let k = 1; k < rows * (kind === 'door' ? 1 : 2); k++) {
+      const yy = y + (straightH * k) / (rows * (kind === 'door' ? 1 : 2));
+      parts.box(w, 0.022, 0.03, frame, x + w / 2, yy, fz);
+    }
+    // sill
+    if (kind !== 'door') parts.box(w + 0.22, 0.07, 0.16, MAT.stuccoWarm, x + w / 2, y - 0.035, 0.05);
+    // awnings
+    const wantAwning = (kind === 'door' && r() < 0.8) || (kind === 'rect' && wdef.floor > 0 && r() < awningRate) || (arch && wdef.floor > 0 && r() < awningRate * 0.6);
+    if (wantAwning) awningOn.push(wdef);
+  }
+  for (const wdef of awningOn) addAwning(parts, wdef.x + wdef.w / 2, wdef.y + wdef.h + 0.12, wdef.w + 0.35);
+
+  // Sconces between ground floor bays
+  const lights = [];
+  if (sconces) {
+    for (let b = 0; b <= nb; b++) {
+      const cx = x0 + b * bay;
+      if (cx < 0.8 || cx > length - 0.8 || skip(cx, 0) || b % 2 || (entrance != null && Math.abs(cx - entrance) < bay)) continue;
+      addSconce(parts, cx, 2.9, 0);
+      if (lights.length < sconceLights) lights.push(new THREE.Vector3(cx, 2.75, 0.55));
+    }
+  }
+
+  if (parapet) addParapet(parts, length, H, bay, x0);
+  const group = parts.build();
+  for (const p of lights) {
+    const L = new THREE.PointLight(0xffb565, 0, 7, 2);
+    L.position.copy(p);
+    nightLight(L, 4.5, 0);
+    group.add(L);
+  }
+  group.userData.height = H;
+  return group;
+}
+
+// Guest entrance: tall arched opening with dark wood double doors with glass
+// lights, a stone surround, a keystone, a step and a lantern either side.
+function addEntrance(parts, x, w, h) {
+  const cx = x + w / 2, r = w / 2, spring = h - r;
+  const wood = colorMat('#3b2a1f', 0.55);
+  const glass = texMat('entranceGlass', () => nightGlow(new THREE.MeshPhysicalMaterial({ color: 0x2a2724, roughness: 0.06, clearcoat: 1, emissive: new THREE.Color(0xffc27a) }), 0.5, 0));
+  const stone = MAT.stuccoWarm;
+  // recessed back plane (dark hall), then doors
+  const sh = new THREE.Shape(); archPath(sh, x, 0, w, h);
+  parts.add(shapeGeomNormalizedUV(sh, x, 0, w, h), colorMat('#1e1a17', 0.9), mat4(0, 0, -0.37));
+  for (const sx of [-1, 1]) {
+    const dx = cx + sx * w / 4;
+    parts.box(w / 2 - 0.04, spring, 0.07, wood, dx, spring / 2, -0.3);
+    for (let k = 0; k < 4; k++) parts.box(w / 2 - 0.34, spring * 0.17, 0.02, glass, dx, 0.95 + k * spring * 0.2, -0.26);
+    parts.box(0.03, 0.35, 0.04, MAT.brass, cx + sx * 0.09, 1.1, -0.24);
+  }
+  // fan light over the doors
+  const fan = new THREE.Shape(); fan.moveTo(x + 0.06, spring); fan.absarc(cx, spring, r - 0.06, Math.PI, 0, true); fan.lineTo(x + 0.06, spring);
+  parts.add(new THREE.ShapeGeometry(fan, 16), glass, mat4(0, 0, -0.29));
+  for (const a of [0.35, 0.75, 1.15, 1.57, 2.0, 2.4, 2.8]) parts.box(0.03, r - 0.1, 0.03, wood, cx + Math.cos(a) * (r - 0.1) / 2, spring + Math.sin(a) * (r - 0.1) / 2, -0.28, 0, 0, a - Math.PI / 2);
+  parts.box(w, 0.08, 0.06, wood, cx, spring, -0.27);
+  // stone surround: pilasters, arch moulding, keystone, step
+  for (const sx of [-1, 1]) {
+    parts.box(0.34, spring, 0.18, stone, cx + sx * (r + 0.17), spring / 2, 0.07);
+    parts.box(0.44, 0.14, 0.24, stone, cx + sx * (r + 0.17), spring + 0.02, 0.08);
+  }
+  parts.add(new THREE.TorusGeometry(r + 0.17, 0.15, 6, 28, Math.PI), stone, mat4(cx, spring + 0.08, 0.07, 0, 0, 0, 1, 1, 0.8));
+  parts.box(0.32, 0.5, 0.24, stone, cx, h + 0.2, 0.1);
+  parts.box(w + 1.4, 0.12, 0.9, MAT.granite, cx, 0.06, 0.45);
+  addSconce(parts, cx - r - 0.75, 2.6, 0, 1.25);
+  addSconce(parts, cx + r + 0.75, 2.6, 0, 1.25);
+}
+
+// Black scalloped awning with pink piping. Centered at x, top at y, on wall z=0.
+function addAwning(parts, x, y, w) {
+  const drop = 0.75, proj = 0.8, seg = 8;
+  const pos = [], uv = [];
+  const P = (t) => [-drop * (0.75 * t + 0.25 * t * t), proj * Math.sin(t * Math.PI / 2) * 0.35 + proj * t * 0.65];
+  for (let i = 0; i < seg; i++) {
+    const [y0, z0] = P(i / seg), [y1, z1] = P((i + 1) / seg);
+    const a = [x - w / 2, y + y0, z0], b = [x + w / 2, y + y0, z0], c = [x + w / 2, y + y1, z1], d = [x - w / 2, y + y1, z1];
+    pos.push(...a, ...d, ...b, ...b, ...d, ...c);
+    for (let k = 0; k < 6; k++) uv.push(0, 0);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  parts.add(g, MAT.fabricBlack);
+  // side cheeks
+  for (const sx of [-w / 2, w / 2]) {
+    const s = new THREE.Shape();
+    s.moveTo(0, 0);
+    for (let i = 1; i <= seg; i++) { const [yy, zz] = P(i / seg); s.lineTo(zz, yy); }
+    s.lineTo(0, -drop); s.lineTo(0, 0);
+    const sg = new THREE.ShapeGeometry(s);
+    parts.add(sg, MAT.fabricBlack, mat4(x + sx, y, 0, 0, -Math.PI / 2, 0));
+    const pts = [];
+    for (let i = 0; i <= seg; i++) { const [yy, zz] = P(i / seg); pts.push(new THREE.Vector3(x + sx, y + yy, zz)); }
+    parts.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.014, 4), MAT.trimPink);
+  }
+  // valance across the front
+  const [yb, zb] = P(1);
+  parts.add(valanceGeometry(w, 0.26, 0.32), awningValanceMat(), mat4(x, y + yb + 0.02, zb + 0.005));
+  parts.rod([x - w / 2, y + yb, zb + 0.01], [x + w / 2, y + yb, zb + 0.01], 0.015, MAT.trimPink);
+  // frame arms
+  parts.rod([x - w / 2 + 0.05, y - drop * 0.9, 0], [x - w / 2 + 0.05, y + yb + 0.05, zb - 0.05], 0.008, MAT.iron);
+  parts.rod([x + w / 2 - 0.05, y - drop * 0.9, 0], [x + w / 2 - 0.05, y + yb + 0.05, zb - 0.05], 0.008, MAT.iron);
+}
+
+// Black iron wall lantern.
+export function addSconce(parts, x, y, z, scale = 1) {
+  const s = scale;
+  parts.box(0.16 * s, 0.3 * s, 0.04 * s, MAT.iron, x, y - 0.05 * s, z + 0.02 * s);
+  parts.rod([x, y + 0.05 * s, z + 0.03], [x, y + 0.12 * s, z + 0.3 * s], 0.015 * s, MAT.iron);
+  const lz = z + 0.32 * s;
+  parts.box(0.2 * s, 0.03 * s, 0.2 * s, MAT.iron, x, y - 0.2 * s, lz);
+  parts.box(0.15 * s, 0.3 * s, 0.15 * s, glowMat('#ffb15c', 3.5, 0.0), x, y - 0.04 * s, lz);
+  for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) parts.box(0.02 * s, 0.32 * s, 0.02 * s, MAT.iron, x + dx * 0.085 * s, y - 0.04 * s, lz + dz * 0.085 * s);
+  parts.add(new THREE.ConeGeometry(0.16 * s, 0.16 * s, 4), MAT.iron, mat4(x, y + 0.2 * s, lz, 0, Math.PI / 4, 0));
+  parts.sphere(0.025 * s, MAT.iron, x, y + 0.3 * s, lz, 6);
+  parts.add(new THREE.ConeGeometry(0.05 * s, 0.1 * s, 4), MAT.iron, mat4(x, y - 0.27 * s, lz, Math.PI, 0, 0));
+}
+
+// Crenellated parapet with a frieze of blind arches, corbels and piers.
+function addParapet(parts, length, H, bay, x0) {
+  const ph = 1.35;
+  parts.box(length, 0.28, 0.34, MAT.stucco, length / 2, H - 0.12, 0.06);
+  // corbel table
+  for (let x = 0.45; x < length - 0.2; x += 0.9) {
+    parts.box(0.24, 0.17, 0.2, MAT.stucco, x, H - 0.34, 0.1);
+    parts.box(0.16, 0.16, 0.14, MAT.stucco, x, H - 0.5, 0.07);
+  }
+  // blind-arch frieze: front skin with arch-shaped recesses
+  const skin = new THREE.Shape();
+  rectPath(skin, 0, 0, length, ph);
+  for (let x = 0.45; x < length - 0.3; x += 0.9) {
+    const hole = new THREE.Path();
+    archPath(hole, x - 0.21, 0.28, 0.42, 0.66);
+    skin.holes.push(hole);
+  }
+  const sk = new THREE.ExtrudeGeometry(skin, { depth: 0.1, bevelEnabled: false, curveSegments: 6 });
+  parts.add(sk, MAT.stucco, mat4(0, H, 0.06));
+  parts.box(length, ph, 0.32, MAT.stuccoShade, length / 2, H + ph / 2, -0.1);
+  // cap and merlons
+  parts.box(length, 0.12, 0.5, MAT.stucco, length / 2, H + ph + 0.06, 0.0);
+  for (let x = 0.45; x < length - 0.2; x += 0.9) parts.box(0.42, 0.2, 0.44, MAT.stucco, x, H + ph + 0.22, 0.0);
+  // piers every two bays
+  for (let x = x0; x <= length - 0.4 + 1e-6; x += bay * 2) {
+    const px = Math.min(Math.max(x, 0.5), length - 0.5);
+    parts.box(0.95, ph + 1.4, 0.6, MAT.stucco, px, H + (ph + 1.4) / 2 - 0.55, 0.12);
+    parts.box(1.1, 0.16, 0.74, MAT.stucco, px, H + ph + 0.93, 0.12);
+    parts.box(0.6, 0.22, 0.5, MAT.stucco, px, H + ph + 1.12, 0.12);
+    parts.box(0.75, 0.3, 0.5, MAT.stucco, px, H - 0.85, 0.12);
+    parts.box(0.5, 0.25, 0.4, MAT.stucco, px, H - 1.12, 0.1);
+  }
+}
+
+// ----------------------------------------------------------------- towers
+function addTower(parent, x, z, w, d, baseY, h, roofH, seed) {
+  const parts = new Parts();
+  parts.box(w, h, d, MAT.stucco, 0, baseY + h / 2, 0);
+  const r = T.rng(seed);
+  // arched windows on each face
+  const faces = [[0, d / 2 + 0.01, 0], [0, -d / 2 - 0.01, Math.PI], [w / 2 + 0.01, 0, Math.PI / 2], [-w / 2 - 0.01, 0, -Math.PI / 2]];
+  for (const [fx, fz, ry] of faces) {
+    const span = Math.abs(ry) === Math.PI / 2 ? d : w;
+    const n = Math.max(2, Math.floor(span / 2.2));
+    for (let i = 0; i < n; i++) for (let k = 0; k < Math.floor(h / 3.4); k++) {
+      const sh = new THREE.Shape();
+      const ww = 0.9, hh = 1.8, xx = -span / 2 + (i + 0.5) * span / n - ww / 2, yy = baseY + 0.8 + k * 3.4;
+      archPath(sh, xx, yy, ww, hh);
+      const mat = windowMats()[(i + k) % 3 * 2 + (r() < 0.3 ? 1 : 0)];
+      parts.add(shapeGeomNormalizedUV(sh, xx, yy, ww, hh), mat, mat4(fx, 0, fz, 0, ry, 0));
+    }
+  }
+  parts.box(w + 0.3, 0.3, d + 0.3, MAT.stucco, 0, baseY + h - 0.15, 0);
+  // corbelled eave
+  for (let i = -w / 2 + 0.3; i <= w / 2 - 0.3; i += 0.6) {
+    parts.box(0.18, 0.2, 0.25, MAT.stucco, i, baseY + h - 0.4, d / 2 + 0.1);
+    parts.box(0.18, 0.2, 0.25, MAT.stucco, i, baseY + h - 0.4, -d / 2 - 0.1);
+  }
+  parts.add(hipRoofGeometry(w, d, roofH, 0.7), roofTileMat(), mat4(0, baseY + h, 0));
+  const g = parts.build();
+  g.position.set(x, 0, z);
+  parent.add(g);
+}
+
+// ----------------------------------------------------------------- east loggia building
+function buildLoggia(length, height) {
+  const parts = new Parts();
+  const depth = 10, loggiaD = 2.6;
+  const skin = new THREE.Shape();
+  rectPath(skin, 0, 0, length, height);
+  const aw = 2.3, ah = 3.3, sp = 3.3;
+  const n = Math.floor(length / sp);
+  const off = (length - n * sp) / 2;
+  for (let i = 0; i < n; i++) {
+    const hole = new THREE.Path();
+    ogeePath(hole, off + i * sp + (sp - aw) / 2, 0.0, aw, ah);
+    skin.holes.push(hole);
+  }
+  parts.add(new THREE.ExtrudeGeometry(skin, { depth: 0.45, bevelEnabled: false, curveSegments: 10 }), MAT.stucco, mat4(0, 0, -0.45));
+  // loggia: floor, ceiling, back wall with doors and windows
+  parts.box(length, 0.05, loggiaD, MAT.pavers, length / 2, 0.0, -0.45 - loggiaD / 2);
+  parts.box(length, 0.1, loggiaD, MAT.stuccoShade, length / 2, ah + 0.15, -0.45 - loggiaD / 2);
+  const back = -0.45 - loggiaD;
+  parts.box(length, height, depth - loggiaD, MAT.stuccoShade, length / 2, height / 2, back - (depth - loggiaD) / 2);
+  const wm = windowMats();
+  for (let i = 0; i < n; i++) {
+    const cx = off + (i + 0.5) * sp;
+    const sh = new THREE.Shape();
+    const w = 1.5, h = 2.4;
+    rectPath(sh, cx - w / 2, 0.05, w, h);
+    parts.add(shapeGeomNormalizedUV(sh, cx - w / 2, 0.05, w, h), wm[(i % 3) * 2 + (i % 2)], mat4(0, 0, back + 0.01));
+    parts.box(w + 0.12, 0.08, 0.06, MAT.iron, cx, h + 0.09, back + 0.03);
+    parts.box(0.05, h, 0.05, MAT.iron, cx, h / 2, back + 0.04);
+  }
+  // cornice and parapet cap
+  parts.box(length, 0.25, 0.3, MAT.stucco, length / 2, height - 0.1, 0.05);
+  parts.box(length, 0.9, 0.3, MAT.stucco, length / 2, height + 0.45, -0.1);
+  parts.box(length, 0.1, 0.42, MAT.stucco, length / 2, height + 0.95, -0.1);
+  parts.box(length, 0.05, depth, colorMat('#8a857b', 0.9), length / 2, height + 0.02, -depth / 2);
+  // stepped merlons
+  for (let x = 0.6; x < length; x += 1.2) parts.box(0.5, 0.22, 0.4, MAT.stucco, x, height + 1.1, -0.1);
+  return parts.build();
+}
+
+// ----------------------------------------------------------------- assemble
+export function buildArchitecture(scene, quality) {
+  const root = new THREE.Group();
+  root.name = 'architecture';
+  const sconceLights = quality === 'low' ? 0 : 3;
+
+  // Layout follows the walkthrough video: tall hotel wings on three sides
+  // (west behind the pavilion, north, east facing the pavilion across the
+  // pool) and a low side to the south with the bar and the cabanas.
+
+  // North wing: courtyard face on z = -17, from x = -21 to 21.
+  const north = buildFacade({ length: 42, floors: 4, depth: 14, seed: 3, sconceLights, entrance: 3.0 }); // guest entrance in the north-west corner, right of the pavilion
+  north.position.set(-21, 0, -17);
+  root.add(north);
+  const H = north.userData.height;
+  // Upper setback storey along the north wing
+  const upper = buildFacade({ length: 30, floors: 1, groundH: 3.6, depth: 7, seed: 9, sconces: false, awningRate: 0.2, topArched: true });
+  upper.position.set(-12, H + 0.02, -23);
+  root.add(upper);
+
+  // West wing (behind the raised pavilion): faces east (+x), z = 30 to -17.
+  const west = buildFacade({ length: 47, floors: 4, depth: 14, seed: 5, sconceLights, awningRate: 0.4 });
+  west.position.set(-21, 0, 30);
+  west.rotation.y = Math.PI / 2;
+  root.add(west);
+
+  // East wing (lounger rows run along it): faces west (-x), z = -17 to 30.
+  const east = buildFacade({ length: 47, floors: 4, depth: 14, seed: 7, sconceLights, awningRate: 0.45 });
+  east.position.set(21, 0, -17);
+  east.rotation.y = -Math.PI / 2;
+  root.add(east);
+
+  // Low arcaded building behind the bar, south-west: faces north (-z), x = -2 to -21.
+  const loggia = buildLoggia(19, 4.8);
+  loggia.position.set(-2, 0, 15);
+  loggia.rotation.y = Math.PI;
+  root.add(loggia);
+
+  // Towers with red tile hip roofs (one rises behind the pavilion)
+  addTower(root, -28, -2, 8, 8, H, 6.5, 3.2, 11);
+  addTower(root, -27, -24, 7, 7, H, 3.6, 2.6, 12);
+  addTower(root, 28, -24, 7.5, 7.5, H, 4.5, 2.8, 13);
+
+  // South garden wall behind the cabanas: x = -2 to 21
+  const wall = new Parts();
+  wall.box(23.2, 1.7, 0.35, MAT.stuccoWarm, 9.5, 0.85, 15.2);
+  wall.box(23.4, 0.1, 0.5, MAT.coping, 9.5, 1.75, 15.2);
+  for (let x = 0; x <= 20; x += 5) {
+    wall.box(0.5, 2.0, 0.5, MAT.stuccoWarm, x, 1.0, 15.2);
+    wall.box(0.62, 0.1, 0.62, MAT.coping, x, 2.05, 15.2);
+  }
+  root.add(wall.build());
+
+  // Walk-mode colliders for the buildings and the wall
+  addCollider(-60, 60, -60, -17.2);        // north wing
+  addCollider(-60, -21.2, -60, 60);        // west wing
+  addCollider(20.8, 60, -60, 60);          // east wing
+  addCollider(-60, 60, 14.85, 60);         // loggia and garden wall
+  scene.add(root);
+  return root;
+}

@@ -1,0 +1,301 @@
+<!doctype html>
+<!-- Built from github.com/kelloggjoe/casa-monica-pool-model by tools/deploy_portfolio.py. Edit there, not here. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casa Monica Pool Courtyard | Joe Ferber</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Casa Monica Pool Courtyard">
+<meta property="og:description" content="An explorable 3D model of the pool courtyard at the Casa Monica hotel in St. Augustine, Florida.">
+<meta property="og:url" content="https://joeferber.com/casa-monica/">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0d1c17">
+<link rel="icon" href="/assets/favicon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="An explorable 3D model of the pool courtyard at the Casa Monica hotel in St. Augustine, Florida.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;500;600&family=Cormorant+Garamond:ital,wght@1,600&display=swap">
+<!-- Fetch every module at once instead of discovering imports one level at a time. -->
+<link rel="modulepreload" href="./vendor/three/three.module.min.js?v=08fd7545d1">
+<link rel="modulepreload" href="./js/main.js?v=6c4d7f5af0">
+<link rel="modulepreload" href="./js/common.js?v=aa159ba58d">
+<link rel="modulepreload" href="./js/textures.js?v=96cba8dc51">
+<link rel="modulepreload" href="./js/building.js?v=36863c1186">
+<link rel="modulepreload" href="./js/pool.js?v=bea7f8bb30">
+<link rel="modulepreload" href="./js/surroundings.js?v=8ae0a06fa2">
+<link rel="modulepreload" href="./js/plants.js?v=f8dd3086a8">
+<link rel="modulepreload" href="./js/decor.js?v=80143e4c5e">
+<link rel="modulepreload" href="./js/celebration.js?v=ef86c61add">
+<link rel="modulepreload" href="./js/weekend.js?v=f0087c2a97">
+<link rel="modulepreload" href="./js/sky.js?v=eda017d6f6">
+<link rel="modulepreload" href="./js/nav.js?v=a81d4cd34c">
+<link rel="modulepreload" href="./js/tour.js?v=b4404eef90">
+<link rel="modulepreload" href="./vendor/three/addons/controls/OrbitControls.js?v=80efaadea4">
+<link rel="modulepreload" href="./vendor/three/addons/objects/Sky.js?v=eacd17d5de">
+<link rel="modulepreload" href="./vendor/three/addons/utils/BufferGeometryUtils.js?v=c25b7930e5">
+<link rel="modulepreload" href="./vendor/three/addons/postprocessing/EffectComposer.js?v=d234e57861">
+<link rel="modulepreload" href="./vendor/three/addons/postprocessing/RenderPass.js?v=6c9b8a539e">
+<link rel="modulepreload" href="./vendor/three/addons/postprocessing/UnrealBloomPass.js?v=3bd23a1097">
+<link rel="modulepreload" href="./vendor/three/addons/postprocessing/GTAOPass.js?v=980b036767">
+<link rel="modulepreload" href="./vendor/three/addons/postprocessing/OutputPass.js?v=32f879d217">
+<link rel="modulepreload" href="./vendor/three/addons/postprocessing/Pass.js?v=b3c6128340">
+<link rel="modulepreload" href="./vendor/three/addons/postprocessing/ShaderPass.js?v=3b28a1ee27">
+<link rel="modulepreload" href="./vendor/three/addons/postprocessing/MaskPass.js?v=328cf7db0d">
+<link rel="modulepreload" href="./vendor/three/addons/shaders/CopyShader.js?v=4e3346db19">
+<link rel="modulepreload" href="./vendor/three/addons/shaders/GTAOShader.js?v=e1f5dd89bc">
+<link rel="modulepreload" href="./vendor/three/addons/shaders/PoissonDenoiseShader.js?v=3dab419b23">
+<link rel="modulepreload" href="./vendor/three/addons/shaders/LuminosityHighPassShader.js?v=9f4866f9ab">
+<link rel="modulepreload" href="./vendor/three/addons/shaders/OutputShader.js?v=4944cecd49">
+<link rel="modulepreload" href="./vendor/three/addons/math/SimplexNoise.js?v=9b8d541b77">
+<link rel="preload" href="./decor.json" as="fetch" crossorigin>
+<style>
+/* Layout: full-bleed WebGL stage; a name plate top-left, a settings card
+   top-right, and a view bar along the bottom. One dark green "awning"
+   look over the scene, deliberately single-theme. */
+:root {
+  --ink: #0d1c17;            /* deepest green-black, text on light chips */
+  --glass: rgba(13, 34, 27, 0.78);
+  --glass-edge: rgba(236, 228, 210, 0.16);
+  --shell: #f3eee3;          /* stucco cream text */
+  --muted: #b9c2b9;
+  --stripe: #1c6a50;         /* umbrella green */
+  --salmon: #e8a48f;         /* lounger sling pink */
+  --focus: #f6c9b9;
+  --font-display: "Marcellus", "Trajan Pro", Georgia, serif;
+  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r: 10px;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; }
+body {
+  background: #0d1c17; color: var(--shell); font: 14px/1.4 var(--font-body);
+  overflow: hidden; -webkit-font-smoothing: antialiased; touch-action: none;
+}
+#stage, #stage canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#stage canvas { outline: none; }
+.glass {
+  background: var(--glass); border: 1px solid var(--glass-edge); border-radius: var(--r);
+  backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+button, select { font: inherit; color: inherit; }
+button {
+  cursor: pointer; border: 1px solid transparent; background: transparent; border-radius: 8px;
+  padding: 8px 12px; min-height: 36px; line-height: 1.1; transition: background .15s, border-color .15s, color .15s;
+}
+button:hover { background: rgba(243, 238, 227, 0.1); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* name plate */
+#plate {
+  position: fixed; z-index: 2;
+  top: calc(env(safe-area-inset-top, 0px) + 16px); left: max(16px, env(safe-area-inset-left, 0px));
+  padding: 10px 14px 11px; pointer-events: none; max-width: calc(100vw - 32px);
+}
+#plate h1 { margin: 0; font: 400 22px/1.05 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+#plate p { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; letter-spacing: 0.02em; }
+#plate .rule { display: block; height: 3px; margin-top: 8px; border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--stripe) 0 10px, var(--shell) 10px 20px); opacity: 0.9; }
+
+/* settings card */
+#panel {
+  position: fixed; z-index: 3;
+  top: calc(env(safe-area-inset-top, 0px) + 16px); right: max(16px, env(safe-area-inset-right, 0px));
+  width: 268px; padding: 6px; display: flex; flex-direction: column;
+}
+#panel-toggle { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; }
+#panel[data-open="false"] { width: auto; }
+#panel[data-open="false"] #panel-body { display: none; }
+#panel-body { display: flex; flex-direction: column; gap: 14px; padding: 8px 8px 10px; max-height: calc(100vh - 150px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.label { font-size: 11px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#time-label { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 15px; }
+input[type=range] { width: 100%; accent-color: var(--salmon); margin: 6px 0 2px; height: 28px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips button { flex: 1; border-color: var(--glass-edge); padding: 7px 8px; font-size: 13px; }
+.chips button[aria-pressed="true"] { background: var(--shell); color: var(--ink); border-color: var(--shell); }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; min-height: 32px; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch i { flex: none; width: 38px; height: 22px; border-radius: 11px; background: rgba(243, 238, 227, 0.22); position: relative; transition: background .15s; }
+.switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--shell); transition: transform .15s; }
+.switch input:checked + i { background: var(--stripe); }
+.switch input:checked + i::after { transform: translateX(16px); }
+.switch input:focus-visible + i { outline: 2px solid var(--focus); outline-offset: 2px; }
+#toggles { display: flex; flex-direction: column; gap: 12px; }
+.cat { display: flex; flex-direction: column; gap: 2px; }
+.cat + .cat { border-top: 1px solid var(--glass-edge); padding-top: 10px; }
+.cat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+.cat-head button { min-height: 26px; padding: 3px 9px; font-size: 12px; border-color: var(--glass-edge); }
+select { width: 100%; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--glass-edge); border-radius: 8px; padding: 7px 8px; }
+select option { background: #0d1c17; }
+.switch.locked { opacity: 0.45; cursor: not-allowed; }
+.cat-feature .switch span { font-weight: 600; }
+.switch small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 1px; }
+
+/* view bar */
+#dock {
+  position: fixed; z-index: 2; left: 50%; transform: translateX(-50%);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  width: max-content; max-width: calc(100vw - 32px);
+}
+#bar { display: flex; align-items: center; gap: 4px; padding: 5px; flex-wrap: wrap; justify-content: center; }
+#views { display: flex; gap: 2px; flex-wrap: wrap; justify-content: center; }
+#views button[aria-current="true"] { background: var(--shell); color: var(--ink); }
+#bar .sep { width: 1px; align-self: stretch; margin: 4px 4px; background: var(--glass-edge); }
+#controls { display: flex; gap: 4px; }
+#controls button { border-color: var(--glass-edge); font-weight: 600; }
+#controls button[aria-pressed="true"] { background: var(--salmon); border-color: var(--salmon); color: var(--ink); }
+#tour-play::before { content: ""; display: inline-block; width: 0; height: 0; margin-right: 7px; vertical-align: -1px;
+  border-left: 8px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+body[data-mode="tour"][data-playing="true"] #tour-play::before { width: 8px; height: 10px; border: 0; border-left: 3px solid currentColor; border-right: 3px solid currentColor; box-sizing: border-box; }
+/* guided tour caption */
+#caption { width: min(560px, calc(100vw - 32px)); padding: 12px 16px 10px; display: none; }
+body[data-mode="tour"] #caption { display: block; }
+.cap-head { display: flex; align-items: baseline; gap: 10px; }
+#cap-step { font-size: 11px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#cap-title { margin: 0; font: 400 21px/1.15 var(--font-display); letter-spacing: 0.04em; text-wrap: balance; }
+#cap-text { margin: 4px 0 8px; color: var(--shell); font-size: 13.5px; line-height: 1.45; max-width: 62ch; }
+.cap-bar { height: 3px; border-radius: 2px; background: rgba(243, 238, 227, 0.16); overflow: hidden; }
+#cap-progress { display: block; height: 100%; width: 0; background: var(--salmon); }
+#hint { font-size: 12.5px; color: var(--shell); padding: 6px 12px; text-align: center; text-shadow: 0 1px 2px rgba(0,0,0,.5); background: rgba(13, 28, 23, 0.55); border-radius: 999px; }
+
+/* touch stick */
+#stick {
+  position: fixed; z-index: 2; display: none; width: 124px; height: 124px; border-radius: 50%;
+  left: max(24px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 120px);
+  background: rgba(13, 34, 27, 0.45); border: 1px solid var(--glass-edge); touch-action: none;
+}
+#stick .knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(243, 238, 227, 0.85); pointer-events: none; }
+@media (pointer: coarse) { body[data-mode="walk"] #stick { display: block; } }
+
+/* loader + notices */
+#loader {
+  position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; text-align: center;
+  background: radial-gradient(ellipse at 50% 40%, #1d4a3b 0%, #0d1c17 70%); transition: opacity .6s;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+#loader.done { opacity: 0; pointer-events: none; }
+#loader h2 { margin: 0 0 6px; font: 400 28px/1.1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
+#loader-text { color: var(--muted); max-width: 40ch; margin: 0 auto; }
+#loader .stripes { width: 180px; height: 4px; margin: 18px auto 0; border-radius: 2px; overflow: hidden;
+  background: repeating-linear-gradient(90deg, var(--stripe) 0 12px, var(--shell) 12px 24px); background-size: 48px 4px; animation: slide 1s linear infinite; }
+@keyframes slide { to { background-position: 48px 0; } }
+#notice { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 84px);
+  max-width: min(520px, calc(100vw - 32px)); padding: 10px 14px; border-color: rgba(232, 164, 143, 0.5); }
+
+@media (max-width: 760px) {
+  #plate h1 { font-size: 18px; }
+  #plate p { display: none; }
+  #panel { width: auto; left: auto; padding: 4px; }
+  #panel[data-open="true"] { width: min(268px, calc(100vw - 32px)); }
+  #panel-body { max-height: calc(100vh - 290px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+  #bar .sep { display: none; }
+  #views button { padding: 8px 9px; }
+  #caption { padding: 10px 12px 8px; }
+  #bar { flex-direction: column; flex-wrap: nowrap; align-items: stretch; width: min(560px, calc(100vw - 32px)); box-sizing: border-box; }
+  #views { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  #views::-webkit-scrollbar { display: none; }
+  #views button { flex: none; }
+  #controls { justify-content: center; }
+  #controls button { flex: 1 1 0; min-width: 0; padding: 8px 4px; font-size: 13px; white-space: nowrap; }
+  body[data-mode="tour"] #hint { display: none; }
+  #cap-title { font-size: 17px; }
+  #cap-text { font-size: 12.5px; margin-bottom: 6px; }
+  #controls button { padding: 8px 9px; }
+  #hint { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { #loader .stripes { animation: none; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+
+<div id="plate" class="glass">
+  <h1>Casa Monica</h1>
+  <p>Pool courtyard, St. Augustine, Florida</p>
+  <span class="rule" aria-hidden="true"></span>
+</div>
+
+<aside id="panel" class="glass" data-open="false" aria-label="Scene settings">
+  <button id="panel-toggle" type="button" aria-expanded="false" aria-controls="panel-body"><span>Settings</span><span aria-hidden="true">▾</span></button>
+  <div id="panel-body">
+    <div>
+      <div class="row"><span class="label">Time of day</span><span id="time-label">3:30 pm</span></div>
+      <input id="time" type="range" min="6" max="23.75" step="0.0833" value="15.5" aria-label="Time of day">
+      <div class="chips">
+        <button type="button" data-hour="15.5" aria-pressed="false">Day</button>
+        <button type="button" data-hour="19.3" aria-pressed="false">Sunset</button>
+        <button type="button" data-hour="22" aria-pressed="false">Night</button>
+      </div>
+    </div>
+    <div>
+      <div id="toggles"></div>
+    </div>
+    <div id="setup-row" hidden>
+      <label class="label" for="setup">Setup</label>
+      <select id="setup"></select>
+    </div>
+    <label class="switch" for="quality"><span>High detail<small>Ambient occlusion, sharper shadows</small></span><input type="checkbox" id="quality" role="switch"><i aria-hidden="true"></i></label>
+  </div>
+</aside>
+
+<div id="dock">
+  <section id="caption" class="glass" aria-live="polite">
+    <div class="cap-head"><span id="cap-step"></span><h2 id="cap-title"></h2></div>
+    <p id="cap-text"></p>
+    <div class="cap-bar" aria-hidden="true"><i id="cap-progress"></i></div>
+  </section>
+  <div id="hint" role="status"></div>
+  <div id="bar" class="glass">
+    <nav id="views" aria-label="Areas"></nav>
+    <span class="sep" aria-hidden="true"></span>
+    <div id="controls">
+      <button id="tour-play" type="button" aria-pressed="true">Pause tour</button>
+      <button id="fly" type="button" aria-pressed="false">Fly around</button>
+      <button id="mode" type="button" aria-pressed="false">Walk around</button>
+    </div>
+  </div>
+</div>
+
+<div id="stick" aria-hidden="true"><div class="knob"></div></div>
+<div id="notice" class="glass" role="alert" hidden></div>
+
+<div id="loader">
+  <div>
+    <h2>Casa Monica</h2>
+    <p id="loader-text">Loading the pool courtyard</p>
+    <div class="stripes" aria-hidden="true"></div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+ "imports": {
+  "three": "./vendor/three/three.module.min.js?v=08fd7545d1",
+  "three/addons/controls/OrbitControls.js": "./vendor/three/addons/controls/OrbitControls.js?v=80efaadea4",
+  "three/addons/math/SimplexNoise.js": "./vendor/three/addons/math/SimplexNoise.js?v=9b8d541b77",
+  "three/addons/objects/Sky.js": "./vendor/three/addons/objects/Sky.js?v=eacd17d5de",
+  "three/addons/postprocessing/EffectComposer.js": "./vendor/three/addons/postprocessing/EffectComposer.js?v=d234e57861",
+  "three/addons/postprocessing/GTAOPass.js": "./vendor/three/addons/postprocessing/GTAOPass.js?v=980b036767",
+  "three/addons/postprocessing/MaskPass.js": "./vendor/three/addons/postprocessing/MaskPass.js?v=328cf7db0d",
+  "three/addons/postprocessing/OutputPass.js": "./vendor/three/addons/postprocessing/OutputPass.js?v=32f879d217",
+  "three/addons/postprocessing/Pass.js": "./vendor/three/addons/postprocessing/Pass.js?v=b3c6128340",
+  "three/addons/postprocessing/RenderPass.js": "./vendor/three/addons/postprocessing/RenderPass.js?v=6c9b8a539e",
+  "three/addons/postprocessing/ShaderPass.js": "./vendor/three/addons/postprocessing/ShaderPass.js?v=3b28a1ee27",
+  "three/addons/postprocessing/UnrealBloomPass.js": "./vendor/three/addons/postprocessing/UnrealBloomPass.js?v=3bd23a1097",
+  "three/addons/shaders/CopyShader.js": "./vendor/three/addons/shaders/CopyShader.js?v=4e3346db19",
+  "three/addons/shaders/GTAOShader.js": "./vendor/three/addons/shaders/GTAOShader.js?v=e1f5dd89bc",
+  "three/addons/shaders/LuminosityHighPassShader.js": "./vendor/three/addons/shaders/LuminosityHighPassShader.js?v=9f4866f9ab",
+  "three/addons/shaders/OutputShader.js": "./vendor/three/addons/shaders/OutputShader.js?v=4944cecd49",
+  "three/addons/shaders/PoissonDenoiseShader.js": "./vendor/three/addons/shaders/PoissonDenoiseShader.js?v=3dab419b23",
+  "three/addons/utils/BufferGeometryUtils.js": "./vendor/three/addons/utils/BufferGeometryUtils.js?v=c25b7930e5"
+ }
+}
+</script>
+<script type="module" src="./js/main.js?v=6c4d7f5af0"></script>
+</body>
+</html>
