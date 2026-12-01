@@ -348,6 +348,61 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 .live .v-sx .roll{transform:scale(.96)}
 .v-sx .chip{left:5%;top:8%}
 
+/* Casa Monica Venue Preview: courtyard plan that turns to evening on hover */
+.pc.cm-c{grid-column:1/-1}
+.cm-c{--g1:#fe9615;--g2:#f44bcc;--g3:#ffd7a8}
+.v-cm .plan{left:6%;top:6%;bottom:8%;aspect-ratio:1.42;max-width:56%;padding:12px 14px;background:#fff;transition:background .9s var(--ease),transform .7s var(--ease-out)}
+.live .v-cm .plan{background:#0f1d38}
+.v-cm .plan .t{display:flex;justify-content:space-between;font-size:12px;font-weight:500;color:var(--ink-deep);margin-bottom:6px;transition:color .9s}
+.v-cm .plan .t{gap:12px;white-space:nowrap}.v-cm .plan .t .mono{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.live .v-cm .plan .t{color:#e8eefc}
+.live .v-cm .plan .t .mono{color:#8ea0c8}
+.v-cm svg{display:block;width:100%;height:calc(100% - 24px)}
+.v-cm .deck{fill:#f4efe6;stroke:#d9cfbf;stroke-width:1.2;transition:fill .9s,stroke .9s}
+.live .v-cm .deck{fill:#1b2b4b;stroke:#33456b}
+.v-cm .bld{fill:#e9e1d3;transition:fill .9s}
+.live .v-cm .bld{fill:#26385c}
+.v-cm .pool{fill:#a8dcef;stroke:#fff;stroke-width:2.5;transition:fill .9s,stroke .9s}
+.live .v-cm .pool{fill:#1f7fb8;stroke:#3a5683}
+.v-cm .ripple{fill:none;stroke:rgba(255,255,255,.7);stroke-width:1;stroke-dasharray:6 8;animation:ripple 3s linear infinite paused}
+.live .v-cm .ripple{animation-play-state:running;stroke:rgba(160,220,255,.55)}
+@keyframes ripple{to{stroke-dashoffset:-28}}
+.v-cm .tb rect{fill:#fff;stroke:#b8a98f;stroke-width:1;transition:fill .9s,stroke .9s}
+.live .v-cm .tb rect{fill:#f3e7cf;stroke:#f3e7cf}
+.v-cm .tb circle{fill:#c9a24a}
+.live .v-cm .tb{animation:tin .5s var(--ease-out) both;animation-delay:calc(var(--d)*90ms)}
+@keyframes tin{from{opacity:0;transform:translateY(4px)}}
+.v-cm .pl{fill:#8fb98a;transition:fill .9s}
+.live .v-cm .pl{fill:#3f6b4f}
+.v-cm .ln{fill:#fff;stroke:#c8bda9;stroke-width:.8;transition:fill .9s}
+.live .v-cm .ln{fill:#2d4068;stroke:#40557f}
+.v-cm .lbl{font:500 7px var(--mono);fill:#8a7d66;transition:fill .9s}
+.live .v-cm .lbl{fill:#8ea0c8}
+.v-cm .wire{fill:none;stroke:#cfc4b0;stroke-width:.7;transition:stroke .9s}
+.live .v-cm .wire{stroke:#5d6f96}
+.v-cm .bulb{fill:#e3d9c6;transition:fill .6s}
+.v-cm .halo{fill:#ffd36b;opacity:0;transition:opacity .6s}
+.live .v-cm .bulb{fill:#ffe39a;transition-delay:calc(var(--d)*12ms + .5s)}
+.live .v-cm .halo{opacity:.32;transition-delay:calc(var(--d)*12ms + .5s)}
+.v-cm .tod{right:8%;top:9%;width:min(36%,300px);padding:14px 16px}
+.v-cm .tod .t{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--ink-muted);margin-bottom:10px}
+.v-cm .tod .t b{font-weight:500;font-size:20px;letter-spacing:-.01em;color:var(--ink-deep);font-variant-numeric:tabular-nums}
+.v-cm .sg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);background:var(--ground-muted);border-radius:8px;padding:3px;font-size:12px;text-align:center;color:var(--ink-2)}
+.v-cm .sg i{position:absolute;left:3px;top:3px;bottom:3px;width:calc((100% - 6px)/3);border-radius:6px;background:#fff;box-shadow:var(--shadow-soft);transition:transform .7s var(--ease-out),background .7s}
+.live .v-cm .sg i{transform:translateX(200%);background:var(--ink)}
+.v-cm .sg span{position:relative;padding:6px 0;transition:color .5s}
+.live .v-cm .sg span:last-of-type{color:#fff}
+.v-cm .setup{right:8%;bottom:9%;width:min(40%,330px);padding:14px 16px 8px}
+.v-cm .setup .t{display:flex;justify-content:space-between;font-size:13px;font-weight:500;color:var(--ink-deep);margin-bottom:4px}
+.v-cm .tg{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--rule);font-size:12px;color:var(--ink-2)}
+.v-cm .tg s{position:relative;width:28px;height:16px;border-radius:9px;background:#d6deea;transition:background .35s var(--ease)}
+.v-cm .tg s::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .35s var(--ease-out)}
+.v-cm .tg.on s,.live .v-cm .tg s{background:var(--accent-strong)}
+.v-cm .tg.on s::after,.live .v-cm .tg s::after{transform:translateX(12px)}
+.live .v-cm .tg:nth-of-type(3) s,.live .v-cm .tg:nth-of-type(3) s::after{transition-delay:.35s}
+.live .v-cm .tg:nth-of-type(4) s,.live .v-cm .tg:nth-of-type(4) s::after{transition-delay:.6s}
+.v-cm .chip{left:7%;bottom:4%}
+@media (max-width:700px){.v-cm .plan{left:5%;right:5%;bottom:30%;aspect-ratio:auto;max-width:none}.v-cm .tod{top:auto;bottom:6%;left:5%;right:auto;width:62%}.v-cm .setup,.v-cm .chip{display:none}}
 /* expanded project */
 html:has(.pd[open]){overflow:hidden}
 .pd{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:48px 24px;border:0;background:transparent;overflow-y:auto;overscroll-behavior:contain}
@@ -591,7 +646,7 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
 <section class="work" id="work">
   <div class="guides" aria-hidden="true"><div class="wrap"><span></span><span></span><span></span><span></span></div></div>
   <div class="wrap" style="position:relative">
-    <div class="sec-head reveal"><h2>Selected work. <span>A live product, a train map, a football game, a 3D city, a design tool, and three planning tools I built on my own time.</span></h2></div>
+    <div class="sec-head reveal"><h2>Selected work. <span>A live product, a train map, a football game, two 3D models, a design tool, and three planning tools I built on my own time.</span></h2></div>
     <div class="pgrid">
       <article class="pc w reveal" data-p="ledger-leagues">
         <div class="pc-head"><p class="k">Ledger Leagues</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Private NFL leagues built on weekly head-to-head picks</button></h3></div>
@@ -725,6 +780,20 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
             <div class="roll">Roll new design</div>
           </div>
           <div class="chip pop">Direction locked, layout rerolled</div>
+        </div>
+      </article>
+      <article class="pc cm-c reveal" data-p="casa-monica">
+        <div class="pc-head"><p class="k">Casa Monica Venue Preview</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">See a rehearsal dinner set up in the courtyard before the weekend</button></h3></div>
+        <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
+        <div class="vis v-cm" aria-hidden="true"><div class="field"></div>
+          <div class="fl plan"><div class="t"><span>Pool courtyard</span><span class="mono">rooftop deck, St. Augustine</span></div><svg class="cm-plan" viewBox="0 0 260 172" preserveAspectRatio="xMidYMid meet"></svg></div>
+          <div class="fl tod"><div class="t"><span>Time of day</span><b data-alt="8:30 pm">3:30 pm</b></div><div class="sg"><i></i><span>Day</span><span>Sunset</span><span>Night</span></div></div>
+          <div class="fl setup"><div class="t"><span>Setup</span><span class="mono">rehearsal dinner</span></div>
+            <div class="tg on"><span>Tables and gold chairs (40 seats)</span><s></s></div>
+            <div class="tg"><span>String lights</span><s></s></div>
+            <div class="tg"><span>Candles and hurricanes</span><s></s></div>
+          </div>
+          <div class="chip pop">Tour stop: rehearsal dinner</div>
         </div>
       </article>
     </div>
@@ -881,6 +950,11 @@ const PROJECTS={
     l:['Pick any area on a world map and build it in 3D','Choose a square from 1 to 4 km across','Walk the streets at ground level, or fly over the towers like in Minecraft creative mode','Traffic and people fill in the streets','The Miami demo opens instantly in Photoreal, Google\'s 3D scan of the real city','In the Miami demo you can teleport around the map, speed up the clock, and switch to a Miami Vice or Noir look'],
     cta:[['Build any area','/city/explore.html'],['Open the Miami demo','/city/']],
     f:[['Map data','OpenStreetMap'],['Area','Any 1 to 4 km square you pick'],['Demo','Central Miami, with Google Photorealistic 3D Tiles'],['Controls','Needs a keyboard and mouse']]},
+  'casa-monica':{k:'3D venue model',t:'Casa Monica Venue Preview',
+    p:"A 3D model of the rooftop pool courtyard at the Casa Monica hotel in St. Augustine. I built it to see a welcome party and rehearsal dinner laid out in the real space before the weekend, from where the tables go to how the courtyard looks once the string lights come on.",
+    l:['A guided tour stops at the pavilion, the rehearsal dinner and the welcome party by the pool','Switch between day, sunset and night, with the courtyard lit after dark','Turn each part of the setup on or off, from tables and gold chairs for 40 to string lights and candles','Fly over the courtyard or walk it at deck level','Every table, planter and light lives in one JSON file, so a new layout is an edit and a reload'],
+    cta:[['Open the courtyard','/casa-monica/']],
+    f:[['Built with','three.js'],['Place','The rooftop pool deck at the Casa Monica, above King Street, with Flagler College across the street'],['Layout','Traced from a walkthrough video of the courtyard']]},
   'style-lab':{k:'Design tool',t:'Style Lab',
     p:'I make a lot of decks and websites with AI, and I wanted a faster way to try styles first. Style Lab turns a seed into a full eight-slide deck or a landing page, and every factor that shaped it has its own control.',
     l:['Fourteen factors cover layout, palette, type, shapes and imagery, and you can lock any of them before the next roll','Wildness keeps a roll inside one direction or lets every factor mix freely','The same seed always gives the same design','Copy a design out as an AI prompt, CSS tokens or a style code that brings it back later'],
@@ -944,6 +1018,19 @@ if(pf&&matchMedia('(hover:hover) and (pointer:fine)').matches&&!reduce){
   pf.addEventListener('pointermove',e=>{const r=pf.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;pf.classList.add('on');pf.style.setProperty('--pry',((x-.5)*14).toFixed(2)+'deg');pf.style.setProperty('--prx',((.5-y)*12).toFixed(2)+'deg');pf.style.setProperty('--gx',(x*100).toFixed(1)+'%');pf.style.setProperty('--gy',(y*100).toFixed(1)+'%')});
   pf.addEventListener('pointerleave',()=>{pf.classList.remove('on');pf.style.setProperty('--prx','0deg');pf.style.setProperty('--pry','0deg')});
 }}
+document.querySelectorAll('svg.cm-plan').forEach(svg=>{
+  const X=x=>(x+21)*5.6+12,Z=z=>(z+17)*4.7+6,r=(x1,z1,x2,z2,c,ex='')=>`<rect class="${c}" x="${X(x1).toFixed(1)}" y="${Z(z1).toFixed(1)}" width="${(X(x2)-X(x1)).toFixed(1)}" height="${(Z(z2)-Z(z1)).toFixed(1)}" ${ex}/>`;
+  let o=r(-21,-17,21,15,'deck','rx="4"')+r(-21,-6,-15.5,6,'bld','rx="2"')+`<text class="lbl" x="${X(-20.2)}" y="${Z(7.8)}">pavilion</text>`;
+  o+=r(1,12.6,9,14.2,'bld','rx="1.5"')+`<text class="lbl" x="${X(1)}" y="${Z(11.9)}">bar</text>`+r(14.5,10,18.5,14.2,'bld','rx="1.5"');
+  o+=r(-2.5,-4.25,11.5,4.25,'pool','rx="9"')+`<rect class="ripple" x="${X(-1.4)}" y="${Z(-3.1)}" width="${X(10.4)-X(-1.4)}" height="${Z(3.1)-Z(-3.1)}" rx="7"/>`;
+  for(let i=0;i<6;i++)o+=r(-1+i*2.2,-8.2,.4+i*2.2,-5.6,'ln','rx=".6"');
+  [[-18,-15],[-11,-15],[-4,-15],[3,-15],[10,-15],[17,-15],[19,-8],[19,0],[19,6],[-18,10],[-11,13],[12,13]].forEach(([x,z])=>o+=`<circle class="pl" cx="${X(x)}" cy="${Z(z)}" r="3.4"/>`);
+  for(let t=0;t<5;t++){const z=-12+t*5,x1=-13.5,x2=-5.5;let g=`<g class="tb" style="--d:${t}">`+r(x1,z-.55,x2,z+.55,'','rx=".8"');for(let k=0;k<4;k++){const cx=X(x1+.9+k*2.05);g+=`<circle cx="${cx.toFixed(1)}" cy="${(Z(z)-5).toFixed(1)}" r="1.4"/><circle cx="${cx.toFixed(1)}" cy="${(Z(z)+5).toFixed(1)}" r="1.4"/>`}o+=g+'</g>'}
+  let wires='',bulbs='',n=0;
+  for(let w=0;w<5;w++){const x=-15+w*5.5,a=[X(x-3),Z(-16)],b=[X(x+5),Z(13)],m=[(a[0]+b[0])/2+10,(a[1]+b[1])/2];wires+=`<path class="wire" d="M${a}Q${m} ${b}"/>`;
+    for(let k=1;k<10;k++){const t=k/10,px=(1-t)**2*a[0]+2*(1-t)*t*m[0]+t*t*b[0],py=(1-t)**2*a[1]+2*(1-t)*t*m[1]+t*t*b[1];bulbs+=`<g style="--d:${n++}"><circle class="halo" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5"/><circle class="bulb" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="1.5"/></g>`}}
+  svg.innerHTML=o+wires+bulbs;
+});
 const cards=[...document.querySelectorAll('.pc')];
 cards.forEach(c=>{
   const vis=c.querySelector('.vis');setLive(vis,c,false);
