@@ -1,22 +1,18 @@
 // Data-driven decor. Each entry in decor.json is built by the builder named
 // by its "type". See DECOR.md for the schema and every builder's params.
 import * as THREE from 'three';
-import { shared, Parts, MAT, U, std, colorMat, fabricMat, glowMat, texMat, makeTranslucent, nightLight,
-  addLocalCollider, colliders, floors, mat4, valanceGeometry, hipRoofGeometry, deg } from './common.js?v=d4d7dacaf2';
+import { shared, cushionGeom, Parts, MAT, U, std, colorMat, fabricMat, glowMat, texMat, makeTranslucent, nightLight,
+  addLocalCollider, colliders, floors, mat4, valanceGeometry, hipRoofGeometry, deg } from './common.js?v=fb8378f125';
 import * as T from './textures.js?v=96cba8dc51';
 import * as P from './plants.js?v=f8dd3086a8';
+// The wedding decorations live in their own files but are imported here
+// directly, so the code that builds the layout always has every type.
+import { celebrationBuilders } from './celebration.js?v=3207443d14';
+import { weekendBuilders } from './weekend.js?v=78fac5d76b';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ----------------------------------------------------------------- shared bits
-export function cushionGeom(w, h, d, r = 0.04) {
-  const s = new THREE.Shape();
-  const hw = w / 2 - r, hd = d / 2 - r;
-  s.moveTo(-hw, -hd); s.lineTo(hw, -hd); s.lineTo(hw, hd); s.lineTo(-hw, hd); s.lineTo(-hw, -hd);
-  const g = new THREE.ExtrudeGeometry(s, { depth: h - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 3, curveSegments: 4 });
-  g.rotateX(-Math.PI / 2);
-  g.translate(0, r, 0);
-  return g; // base at y=0
-}
+export { cushionGeom };
 
 function fabricTex(key, map, amount = 1, extra = {}) {
   return texMat('fab' + key, () => makeTranslucent(std({ map, roughness: 0.9, side: THREE.DoubleSide, ...extra }), amount));
@@ -713,7 +709,7 @@ export function buildDecor(scene, data, onError = console.warn) {
   const items = expandItems(data.items || []);
   let built = 0;
   for (const it of items) {
-    const fn = builders[it.type];
+    const fn = builders[it.type] || celebrationBuilders[it.type] || weekendBuilders[it.type];
     if (!fn) { onError(`Unknown decor type "${it.type}"`); continue; }
     let obj;
     try { obj = fn({ ...(it.params || {}), seed: (it.params?.seed ?? 1) + (it._index || 0) }); }
@@ -752,3 +748,5 @@ export function buildDecor(scene, data, onError = console.warn) {
   });
   return { root, groups, count: built };
 }
+
+Object.assign(builders, celebrationBuilders, weekendBuilders);

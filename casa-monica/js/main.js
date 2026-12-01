@@ -23,9 +23,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { U, clearCollidersOwnedBy, animators } from './common.js?v=d4d7dacaf2';
-import './celebration.js?v=ef86c61add';
-import './weekend.js?v=f0087c2a97';
+import { U, clearCollidersOwnedBy, animators } from './common.js?v=fb8378f125';
 import { setAnisotropy, setTextureFactory, prefetchHeavy, redrawFontTextures } from './textures.js?v=96cba8dc51';
 
 // Textures: the generators in textures.js hand finished canvases to this.
@@ -46,7 +44,7 @@ function fillTexture(t, r) {
 import { buildArchitecture } from './building.js?v=c254ea363e';
 import { buildPool } from './pool.js?v=bea7f8bb30';
 import { buildSurroundings } from './surroundings.js?v=aad5ae440d';
-import { buildDecor } from './decor.js?v=7738f41c25';
+import { buildDecor } from './decor.js?v=dec06c5b3f';
 import { SkySystem } from './sky.js?v=0db518bd3d';
 import { Navigator } from './nav.js?v=a81d4cd34c';
 import { BakedLights } from './bakedlight.js?v=5d085c0a5b';

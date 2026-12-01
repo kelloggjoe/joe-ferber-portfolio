@@ -9,10 +9,13 @@
 // monogram photo wall, live music, and tables layered with tapers, menus and
 // coloured glass.
 import * as THREE from 'three';
-import { Parts, MAT, std, colorMat, glowMat, texMat, fabricMat, mat4, animators, nightGlow, makeTranslucent } from './common.js?v=d4d7dacaf2';
-import { builders, cushionGeom } from './decor.js?v=7738f41c25';
-import { BLOOMS, glassMat, goldMat, leafMat, euca, bloom, arrangement } from './celebration.js?v=ef86c61add';
+import { Parts, MAT, std, colorMat, glowMat, texMat, fabricMat, mat4, animators, nightGlow, makeTranslucent, cushionGeom } from './common.js?v=fb8378f125';
+import { BLOOMS, glassMat, goldMat, leafMat, euca, bloom, arrangement } from './celebration.js?v=3207443d14';
 import * as T from './textures.js?v=96cba8dc51';
+
+// Builders for the wedding weekend; decor.js imports and registers them.
+export const weekendBuilders = {};
+const builders = weekendBuilders;
 
 const GREEN = '#14513d', BLUSH = '#e8a48f', CREAM = '#f6f1e6', INK = '#2b2a26';
 const SERIF = '"Cormorant Garamond", "Playfair Display", Didot, Georgia, "Times New Roman", serif';
