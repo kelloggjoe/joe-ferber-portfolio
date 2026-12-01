@@ -4,6 +4,11 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from './textures.js?v=96cba8dc51';
 
+// The pool deck is a rooftop: it sits on the hotel's lower floors, this many
+// meters above the street (the hotel calls it a rooftop pool, and the bar
+// looks out over red tile roofs to Flagler College).
+export const DECK = 7.5;
+
 // ------------------------------------------------------------ global uniforms
 export const U = {
   time: { value: 0 },

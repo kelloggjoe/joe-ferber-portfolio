@@ -1,8 +1,8 @@
-// Fixed architecture: the Moorish-revival hotel wings around the courtyard,
-// the low east loggia building, the south garden wall, and the hotel towers.
+// Fixed architecture: the Moorish-revival hotel wings around the rooftop
+// courtyard, the floors below it, the south parapet, and the hotel towers.
 import * as THREE from 'three';
-import { Parts, MAT, colorMat, glowMat, texMat, makeTranslucent, nightLight, nightGlow, addCollider,
-  hipRoofGeometry, roofTileMat, valanceGeometry, std, mat4 } from './common.js?v=aa159ba58d';
+import { Parts, MAT, colorMat, glowMat, texMat, makeTranslucent, nightLight, nightGlow, addCollider, DECK,
+  hipRoofGeometry, roofTileMat, valanceGeometry, std, mat4 } from './common.js?v=cdb5e95585';
 import * as T from './textures.js?v=96cba8dc51';
 
 export const COURT = { minX: -21, maxX: 21, minZ: -17, maxZ: 15 };
@@ -322,46 +322,6 @@ function addTower(parent, x, z, w, d, baseY, h, roofH, seed) {
   parent.add(g);
 }
 
-// ----------------------------------------------------------------- east loggia building
-function buildLoggia(length, height) {
-  const parts = new Parts();
-  const depth = 10, loggiaD = 2.6;
-  const skin = new THREE.Shape();
-  rectPath(skin, 0, 0, length, height);
-  const aw = 2.3, ah = 3.3, sp = 3.3;
-  const n = Math.floor(length / sp);
-  const off = (length - n * sp) / 2;
-  for (let i = 0; i < n; i++) {
-    const hole = new THREE.Path();
-    ogeePath(hole, off + i * sp + (sp - aw) / 2, 0.0, aw, ah);
-    skin.holes.push(hole);
-  }
-  parts.add(new THREE.ExtrudeGeometry(skin, { depth: 0.45, bevelEnabled: false, curveSegments: 10 }), MAT.stucco, mat4(0, 0, -0.45));
-  // loggia: floor, ceiling, back wall with doors and windows
-  parts.box(length, 0.05, loggiaD, MAT.pavers, length / 2, 0.0, -0.45 - loggiaD / 2);
-  parts.box(length, 0.1, loggiaD, MAT.stuccoShade, length / 2, ah + 0.15, -0.45 - loggiaD / 2);
-  const back = -0.45 - loggiaD;
-  parts.box(length, height, depth - loggiaD, MAT.stuccoShade, length / 2, height / 2, back - (depth - loggiaD) / 2);
-  const wm = windowMats();
-  for (let i = 0; i < n; i++) {
-    const cx = off + (i + 0.5) * sp;
-    const sh = new THREE.Shape();
-    const w = 1.5, h = 2.4;
-    rectPath(sh, cx - w / 2, 0.05, w, h);
-    parts.add(shapeGeomNormalizedUV(sh, cx - w / 2, 0.05, w, h), wm[(i % 3) * 2 + (i % 2)], mat4(0, 0, back + 0.01));
-    parts.box(w + 0.12, 0.08, 0.06, MAT.iron, cx, h + 0.09, back + 0.03);
-    parts.box(0.05, h, 0.05, MAT.iron, cx, h / 2, back + 0.04);
-  }
-  // cornice and parapet cap
-  parts.box(length, 0.25, 0.3, MAT.stucco, length / 2, height - 0.1, 0.05);
-  parts.box(length, 0.9, 0.3, MAT.stucco, length / 2, height + 0.45, -0.1);
-  parts.box(length, 0.1, 0.42, MAT.stucco, length / 2, height + 0.95, -0.1);
-  parts.box(length, 0.05, depth, colorMat('#8a857b', 0.9), length / 2, height + 0.02, -depth / 2);
-  // stepped merlons
-  for (let x = 0.6; x < length; x += 1.2) parts.box(0.5, 0.22, 0.4, MAT.stucco, x, height + 1.1, -0.1);
-  return parts.build();
-}
-
 // ----------------------------------------------------------------- assemble
 export function buildArchitecture(scene, quality) {
   const root = new THREE.Group();
@@ -394,26 +354,54 @@ export function buildArchitecture(scene, quality) {
   east.rotation.y = -Math.PI / 2;
   root.add(east);
 
-  // Low arcaded building behind the bar, south-west: faces north (-z), x = -2 to -21.
-  const loggia = buildLoggia(19, 4.8);
-  loggia.position.set(-2, 0, 15);
-  loggia.rotation.y = Math.PI;
-  root.add(loggia);
-
   // Towers with red tile hip roofs (one rises behind the pavilion)
   addTower(root, -28, -2, 8, 8, H, 6.5, 3.2, 11);
   addTower(root, -27, -24, 7, 7, H, 3.6, 2.6, 12);
   addTower(root, 28, -24, 7.5, 7.5, H, 4.5, 2.8, 13);
 
-  // South garden wall behind the cabanas: x = -2 to 21
+  // Low parapet along the whole south side: behind the bar it is the white
+  // wall in the walkthrough video; past it the deck drops a full storey-and-a-
+  // half to King Street, so only roofs, palm crowns and Flagler College show.
   const wall = new Parts();
-  wall.box(23.2, 1.7, 0.35, MAT.stuccoWarm, 9.5, 0.85, 15.2);
-  wall.box(23.4, 0.1, 0.5, MAT.coping, 9.5, 1.75, 15.2);
-  for (let x = 0; x <= 20; x += 5) {
+  wall.box(42.4, 1.7, 0.35, MAT.stuccoWarm, 0, 0.85, 15.2);
+  wall.box(42.6, 0.1, 0.5, MAT.coping, 0, 1.75, 15.2);
+  for (let x = -20; x <= 20; x += 5) {
     wall.box(0.5, 2.0, 0.5, MAT.stuccoWarm, x, 1.0, 15.2);
     wall.box(0.62, 0.1, 0.62, MAT.coping, x, 2.05, 15.2);
   }
   root.add(wall.build());
+
+  // The floors under the deck: the hotel block from the street up to the
+  // pool level, with rows of windows on its outer faces.
+  const podiumMat = texMat('podium', () => {
+    const m = std({ map: T.drawnTexture('podiumFacade', 512, 512, (g, W, Hh) => {
+      g.fillStyle = '#ece6d8'; g.fillRect(0, 0, W, Hh);
+      const r = T.rng(5);
+      for (let i = 0; i < 9000; i++) { const v = 220 + r() * 25; g.fillStyle = `rgba(${v},${v - 4},${v - 14},0.35)`; g.fillRect(r() * W, r() * Hh, 2, 2); }
+      g.fillStyle = '#ded6c4'; g.fillRect(0, Hh * 0.47, W, 10);      // floor line
+      for (const [y0, arch] of [[44, true], [300, false]]) for (const x0 of [74, 330]) {
+        const w = 108, h = 150;
+        g.fillStyle = '#f7f4ec'; g.fillRect(x0 - 8, y0 - 8, w + 16, h + 16);
+        if (arch) { g.beginPath(); g.arc(x0 + w / 2, y0 - 8, w / 2 + 8, Math.PI, 0); g.fill(); }
+        const grd = g.createLinearGradient(x0, 0, x0 + w, 0);
+        grd.addColorStop(0, '#3a3d3e'); grd.addColorStop(0.5, '#56595a'); grd.addColorStop(1, '#353839');
+        g.fillStyle = grd; g.fillRect(x0, y0, w, h);
+        if (arch) { g.beginPath(); g.arc(x0 + w / 2, y0, w / 2, Math.PI, 0); g.fill(); }
+        g.fillStyle = '#f7f4ec'; g.fillRect(x0 + w / 2 - 3, y0, 6, h); g.fillRect(x0, y0 + h / 2 - 3, w, 6);
+        g.fillStyle = '#d9d1bf'; g.fillRect(x0 - 14, y0 + h + 6, w + 28, 10);  // sill
+      }
+    }, { wrap: true }), roughness: 0.9 });
+    m.userData.worldUV = 7.5; return m;
+  });
+  const podium = new Parts();
+  // Solid under the wings; under the courtyard only the outer wall, so the
+  // pool basin stays open.
+  podium.box(72, DECK, 24.8, podiumMat, 0, -DECK / 2, -29.6);        // under the north wing
+  podium.box(14.8, DECK, 47.4, podiumMat, -28.6, -DECK / 2, 6.5);    // under the west wing
+  podium.box(14.8, DECK, 47.4, podiumMat, 28.6, -DECK / 2, 6.5);     // under the east wing
+  podium.box(42.4, DECK, 0.4, podiumMat, 0, -DECK / 2, 15.2);        // under the south parapet
+  podium.box(72.4, 0.35, 0.3, MAT.stucco, 0, -0.2, 15.55);          // cornice under the parapet
+  root.add(podium.build());
 
   // Walk-mode colliders for the buildings and the wall
   addCollider(-60, 60, -60, -17.2);        // north wing

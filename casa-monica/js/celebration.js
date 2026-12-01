@@ -2,8 +2,8 @@
 // is registered on the shared `builders` table, so decor.json can use them
 // like any other type. See DECOR.md for params.
 import * as THREE from 'three';
-import { Parts, MAT, std, colorMat, glowMat, texMat, mat4, animators } from './common.js?v=aa159ba58d';
-import { builders, cushionGeom } from './decor.js?v=80143e4c5e';
+import { Parts, MAT, std, colorMat, glowMat, texMat, mat4, animators } from './common.js?v=cdb5e95585';
+import { builders, cushionGeom } from './decor.js?v=bb8f500bef';
 import * as T from './textures.js?v=96cba8dc51';
 
 export const BLOOMS = ['#f7f3ec', '#f3d3cf', '#eab0b4', '#f6dcc0', '#efe6d2', '#f9f7f2'];

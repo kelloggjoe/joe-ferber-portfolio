@@ -23,7 +23,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { U, clearCollidersOwnedBy, animators } from './common.js?v=aa159ba58d';
+import { U, clearCollidersOwnedBy, animators } from './common.js?v=cdb5e95585';
 import './celebration.js?v=ef86c61add';
 import './weekend.js?v=f0087c2a97';
 import { setAnisotropy, setTextureFactory, prefetchHeavy, redrawFontTextures } from './textures.js?v=96cba8dc51';
@@ -43,13 +43,13 @@ function fillTexture(t, r) {
   applyTexProps(t, r.p);
   t.image = r.bitmap; t.flipY = false; t.needsUpdate = true;
 }
-import { buildArchitecture } from './building.js?v=36863c1186';
+import { buildArchitecture } from './building.js?v=01f8647b34';
 import { buildPool } from './pool.js?v=bea7f8bb30';
-import { buildSurroundings } from './surroundings.js?v=8ae0a06fa2';
-import { buildDecor } from './decor.js?v=80143e4c5e';
+import { buildSurroundings } from './surroundings.js?v=49732c6570';
+import { buildDecor } from './decor.js?v=bb8f500bef';
 import { SkySystem } from './sky.js?v=eda017d6f6';
 import { Navigator } from './nav.js?v=a81d4cd34c';
-import { STOPS } from './tour.js?v=b4404eef90';
+import { STOPS } from './tour.js?v=f695b8aeb9';
 
 const $ = (s) => document.querySelector(s);
 const ui = {

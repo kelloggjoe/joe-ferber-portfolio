@@ -14,15 +14,15 @@ courtyard, at deck level.
 | Axis | Direction | Courtyard range |
 | --- | --- | --- |
 | `x` | west (−) to east (+) | −21 (west wing, behind the pavilion) to 21 (east wing) |
-| `z` | north (−) to south (+) | −17 (north wing) to 15 (low south side: bar building and garden wall) |
-| `y` | up | 0 is the deck |
+| `z` | north (−) to south (+) | −17 (north wing) to 15 (low parapet on the south side, behind the bar and cabanas) |
+| `y` | up | 0 is the deck. The deck is a rooftop, 7.5 m above the street |
 
 The layout follows the walkthrough video (`reference/original/IMG_9835.MOV`).
 Fixed landmarks to place things around:
 
 - **Pool**: x −2.5 to 11.5, z −4.25 to 4.25 (coping adds 0.45 m all round). Circular steps on the east end.
 - **Tall wings**: north facade at z = −17, west facade at x = −21, east facade at x = 21.
-- **Low south side**: arcaded bar building from x −21 to −2 (front at z = 15), garden wall from x −2 to 21.
+- **South side**: a low parapet along z = 15.2. Past it the deck drops to King Street, with Flagler College just across the street behind the bar.
 
 `rotation` is in degrees around the vertical axis. 0 means the item's "front"
 faces south (+z); 90 turns it to face east; 180 faces north; −90 faces west.

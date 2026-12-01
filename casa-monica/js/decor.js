@@ -2,7 +2,7 @@
 // by its "type". See DECOR.md for the schema and every builder's params.
 import * as THREE from 'three';
 import { Parts, MAT, U, std, colorMat, fabricMat, glowMat, texMat, makeTranslucent, nightLight,
-  addLocalCollider, colliders, floors, mat4, valanceGeometry, hipRoofGeometry, deg } from './common.js?v=aa159ba58d';
+  addLocalCollider, colliders, floors, mat4, valanceGeometry, hipRoofGeometry, deg } from './common.js?v=cdb5e95585';
 import * as T from './textures.js?v=96cba8dc51';
 import * as P from './plants.js?v=f8dd3086a8';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -289,7 +289,7 @@ function moroccanLantern(parts, x, yBottom, z, s = 1, lightRef = null) {
     .map(([r, y]) => new THREE.Vector2(r * s, y * s));
   const outer = new THREE.LatheGeometry(prof, 6);
   parts.add(outer, brassPierced, mat4(x, yBottom, z));
-  const glow = glowMat('#ffab4a', 9, 0.15, { transparent: false });
+  const glow = glowMat('#ffab4a', 4.2, 0.15, { transparent: false });
   const inner = new THREE.LatheGeometry(prof.map(v => new THREE.Vector2(v.x * 0.78, v.y)), 6);
   parts.add(inner, glow, mat4(x, yBottom, z));
   parts.add(new THREE.ConeGeometry(0.03 * s, 0.18 * s, 6), MAT.brass, mat4(x, yBottom - 0.07 * s, z, Math.PI, 0, 0));
@@ -323,21 +323,23 @@ builders.bar = (p = {}) => {
   const bz = z0 - 2.15;
   parts.box(length - 0.8, 0.95, 0.55, zel, 0, 0.475, bz);
   parts.box(length - 0.7, 0.05, 0.62, marble, 0, 0.97, bz);
-  parts.box(length - 0.6, 2.6, 0.08, colorMat('#e9e1cf', 0.9), 0, 1.3, bz - 0.32);
-  for (const y of [1.45, 1.85]) parts.box(length - 1.0, 0.03, 0.3, std({ color: 0xdfe8e6, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.6 }), 0, y, bz - 0.12);
+  // Low back wall, as in the Soltana bar photo: the view opens above it.
+  parts.box(length - 0.6, 1.85, 0.08, colorMat('#e9e1cf', 0.9), 0, 0.925, bz - 0.32);
+  parts.box(length - 0.5, 0.06, 0.16, marble, 0, 1.88, bz - 0.32);
+  parts.box(length - 1.0, 0.12, 0.22, marble, 0, 1.03, bz - 0.16); // riser for a second row of bottles
   // bottles on the back counter and shelves
   const bottleMats = ['#7a3d12', '#a8651c', '#2f5e33', '#d9e4dc', '#22375e', '#8b1c25'].map(c => texMat('bottle' + c, () => std({ color: new THREE.Color(c), roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.88 })));
   const bprof = [[0, 0], [0.035, 0], [0.037, 0.02], [0.037, 0.2], [0.03, 0.24], [0.013, 0.27], [0.013, 0.33], [0, 0.33]].map(([r, y]) => new THREE.Vector2(r, y));
   const bottle = new THREE.LatheGeometry(bprof, 10);
   const br = T.rng(41);
-  for (const [y, zOff] of [[0.995, -0.05], [1.465, -0.12], [1.865, -0.12]]) {
+  for (const [y, zOff] of [[0.995, 0.1], [1.09, -0.16]]) {
     for (let x = -length / 2 + 0.9; x < length / 2 - 0.9; x += 0.09 + br() * 0.05) {
       if (y < 1 && Math.abs(x) < 0.6) continue;
       const sc = 0.8 + br() * 0.35;
       parts.add(bottle, bottleMats[Math.floor(br() * bottleMats.length)], mat4(x, y, bz + zOff + (br() - 0.5) * 0.06, 0, 0, 0, sc, sc, sc));
     }
   }
-  const brassSconce = (x) => { parts.box(0.32, 0.22, 0.04, MAT.brass, x, 2.1, bz - 0.27); parts.box(0.26, 0.16, 0.02, glowMat('#ffb760', 4, 0.2), x, 2.1, bz - 0.24); };
+  const brassSconce = (x) => { parts.box(0.32, 0.22, 0.04, MAT.brass, x, 1.6, bz - 0.27); parts.box(0.26, 0.16, 0.02, glowMat('#ffb760', 4, 0.2), x, 1.6, bz - 0.24); };
   brassSconce(-length / 4); brassSconce(length / 4);
   // stools
   const rat = texMat('rattan', () => { const t = T.rattanTexture('#c29a62'); t.repeat.set(2, 2); return std({ map: t, roughness: 0.9 }); });
@@ -377,7 +379,7 @@ builders.bar = (p = {}) => {
   const g = parts.build();
   for (const [x, y, z] of lights) {
     const L = new THREE.PointLight(0xffa24a, 0, 9, 2);
-    L.position.set(x, y, z); nightLight(L, 8, 0); g.add(L);
+    L.position.set(x, y, z); nightLight(L, 5, 0); g.add(L);
   }
   const gl = new THREE.PointLight(0x3dff8a, 0, 3.5, 2);
   gl.position.set(0, 0.6, z0 + 0.8); nightLight(gl, 2.2, 0); g.add(gl);
