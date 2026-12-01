@@ -34,7 +34,6 @@ Each builder below says what its front is.
 {
   "name": "Everyday",
   "version": 1,
-  "presets": [{ "label": "Evening event", "file": "decor-event.json" }],
   "categories": [{ "id": "furniture", "label": "Furniture" }, { "id": "pool", "label": "Pool" }],
   "toggles": [{ "group": "poolside", "label": "Loungers and umbrellas", "category": "furniture" }],
   "items": [
@@ -46,7 +45,7 @@ Each builder below says what its front is.
 | Field | Meaning |
 | --- | --- |
 | `name` | Label for this layout in the Setup menu. |
-| `presets` | Other layout files (same folder) offered in the Setup menu. Optional. |
+| `presets` | Other layout files (same folder) offered in a Setup menu, e.g. `[{ "label": "Evening event", "file": "decor-event.json" }]`. Optional; with none, there is no menu. |
 | `categories` | Headings in the settings panel, in order. Each heading gets a "Show all / Hide all" button. |
 | `toggles` | On/off switches. Add `"hides": ["group", ...]` to clear other groups while this one is on (their switches lock and come back after), and `"note"` for a line of small text under the label.
 | | On/off switches. Each switches every item with that `group`, and sits under its `category`. Add `"default": false` to start hidden. |

@@ -250,6 +250,17 @@ export function glowMat(hex = '#ffb560', night = 3, day = 0.05, extra = {}) {
 }
 
 // ------------------------------------------------------------ geometry helpers
+// Rounded box for cushions, base at y = 0.
+export function cushionGeom(w, h, d, r = 0.04) {
+  const s = new THREE.Shape();
+  const hw = w / 2 - r, hd = d / 2 - r;
+  s.moveTo(-hw, -hd); s.lineTo(hw, -hd); s.lineTo(hw, hd); s.lineTo(-hw, hd); s.lineTo(-hw, -hd);
+  const g = new THREE.ExtrudeGeometry(s, { depth: h - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 3, curveSegments: 4 });
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, r, 0);
+  return g; // base at y=0
+}
+
 // Scalloped valance strip along local X, hanging from y=0 down to -h.
 export function valanceGeometry(length, h, scallop = 0.5) {
   const count = Math.max(1, Math.round(length / scallop));
