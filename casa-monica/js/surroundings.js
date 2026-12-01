@@ -1,10 +1,11 @@
 // The view beyond the courtyard: Flagler College's spired towers, red tile
 // roofs of old St. Augustine, Washington palms, live oaks and the street.
 import * as THREE from 'three';
-import { Parts, MAT, std, colorMat, texMat, hipRoofGeometry, roofTileMat, mat4 } from './common.js?v=aa159ba58d';
+import { Parts, MAT, std, colorMat, texMat, hipRoofGeometry, roofTileMat, mat4, DECK, nightGlow } from './common.js?v=cdb5e95585';
 import * as T from './textures.js?v=96cba8dc51';
 import * as P from './plants.js?v=f8dd3086a8';
-import { mergeStatic } from './decor.js?v=80143e4c5e';
+import { nightLight } from './common.js?v=cdb5e95585';
+import { mergeStatic } from './decor.js?v=bb8f500bef';
 
 function brick() { return texMat('brick', () => { const m = std({ map: T.brickTexture(), roughness: 0.85 }); m.userData.worldUV = 2.5; return m; }); }
 function coquina() { return texMat('coquina', () => { const m = std({ map: T.coquinaTexture(), roughness: 0.95 }); m.userData.worldUV = 4; return m; }); }
@@ -42,27 +43,64 @@ function flaglerTower(parts, x, z, s = 6.5) {
   }
 }
 
+// Flagler College (the former Ponce de Leon Hotel) across King Street: a long
+// grey coquina wing with arched windows and a red-brick crenellated top, the
+// twin brick towers at the gate, and the tall hall behind, as it appears past
+// the bar in the Soltana photo.
 function flaglerCollege(root) {
   const parts = new Parts();
-  const C = coquina(), B = brick(), D = darkOpening();
-  const cx = 0, cz = 0;
-  // main hall block
-  parts.box(26, 17, 46, C, cx + 8, 8.5, cz);
-  for (let y = 4.5; y < 17; y += 4.2) parts.box(26.1, 0.4, 46.1, B, cx + 8, y, cz);
-  for (let zz = -20; zz <= 20; zz += 3) for (let y = 1.5; y < 15; y += 4.2) parts.box(0.1, 2.2, 1.1, D, cx - 5.05, y + 1, cz + zz);
-  parts.add(hipRoofGeometry(26, 46, 6, 0.6), roofTileMat(), mat4(cx + 8, 17, cz));
-  // central gable entrance between the towers
-  parts.box(12, 21, 10, C, cx - 3, 10.5, cz);
-  parts.add(hipRoofGeometry(12, 10, 4, 0.5), roofTileMat(), mat4(cx - 3, 21, cz));
-  parts.box(0.2, 6, 4, D, cx - 9.05, 3, cz);
-  flaglerTower(parts, cx - 4, cz - 13);
-  flaglerTower(parts, cx - 4, cz + 13);
-  // smaller domed turret
-  parts.box(5, 24, 5, C, cx + 16, 12, cz + 18);
-  parts.add(new THREE.SphereGeometry(2.8, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), roofTileMat(), mat4(cx + 16, 24, cz + 18));
-  // Seen beyond the low south side, behind the bar (as in the Soltana photo).
+  const C = coquina(), B = brick();
+  // windows warm up at night, as the college does
+  const D = texMat('flaglerWin', () => nightGlow(std({ color: 0x2a2420, roughness: 0.6, emissive: new THREE.Color(0xffb66a) }), 1.4, 0));
+  const sash = colorMat('#e9e2d0', 0.6);
+  const L = 50, faceX = -5, H = 14;
+  // long front wing; its face (toward the hotel) is the local -x side
+  parts.box(12, H, L, C, faceX + 6, H / 2, 0);
+  // brick upper storey band, string courses and crenellated parapet
+  parts.box(12.2, 3.2, L + 0.2, B, faceX + 6, H - 1.6, 0);
+  parts.box(0.5, 0.35, L + 0.4, C, faceX - 0.1, H - 3.3, 0);
+  parts.box(0.5, 0.3, L + 0.4, C, faceX - 0.1, 4.9, 0);
+  parts.box(0.6, 0.9, L + 0.4, B, faceX + 0.1, H + 0.45, 0);
+  for (let z = -L / 2 + 0.6; z < L / 2; z += 1.6) parts.box(0.6, 0.6, 0.8, B, faceX + 0.1, H + 1.2, z);
+  // windows: tall arched ones at the ground floor, paired ones above, small in the brick band
+  const arch = new THREE.CylinderGeometry(0.62, 0.62, 0.12, 14, 1, false, 0, Math.PI);
+  const brickArch = new THREE.CylinderGeometry(0.82, 0.82, 0.14, 14, 1, false, 0, Math.PI);
+  for (let z = -L / 2 + 2; z <= L / 2 - 2; z += 3.2) {
+    if (Math.abs(z) < 5) continue; // gate between the towers
+    parts.box(0.14, 2.3, 1.24, B, faceX - 0.06, 2.35, z);
+    parts.add(brickArch, B, mat4(faceX - 0.07, 3.5, z, 0, 0, Math.PI / 2));
+    parts.box(0.12, 2.1, 1.0, D, faceX - 0.1, 2.35, z);
+    parts.add(arch, D, mat4(faceX - 0.11, 3.4, z, 0, 0, Math.PI / 2));
+    for (const dz of [-0.55, 0.55]) { parts.box(0.12, 1.7, 0.75, D, faceX - 0.1, 7.6, z + dz); parts.box(0.14, 0.08, 0.85, sash, faceX - 0.12, 6.75, z + dz); }
+    parts.box(0.12, 1.0, 0.9, D, faceX - 0.1, 11.4, z);
+  }
+  parts.add(hipRoofGeometry(12, L, 2.6, 0.5), roofTileMat(), mat4(faceX + 6, H + 0.9, 0));
+  // tall hall behind the wing
+  parts.box(22, 20, 40, C, faceX + 23, 10, 0);
+  parts.box(22.2, 3, 40.2, B, faceX + 23, 18.5, 0);
+  parts.add(hipRoofGeometry(22, 40, 6, 0.6), roofTileMat(), mat4(faceX + 23, 20, 0));
+  // gate between the towers
+  parts.box(8, 17, 6, C, faceX + 2, 8.5, 0);
+  parts.box(8.2, 3, 6.2, B, faceX + 2, 15.5, 0);
+  parts.add(hipRoofGeometry(8, 6, 3, 0.4), roofTileMat(), mat4(faceX + 2, 17, 0));
+  parts.box(0.2, 4.6, 3, D, faceX - 2.05, 2.3, 0);
+  parts.add(new THREE.CylinderGeometry(1.5, 1.5, 0.2, 16, 1, false, 0, Math.PI), D, mat4(faceX - 2.05, 4.6, 0, 0, 0, Math.PI / 2));
+  flaglerTower(parts, faceX - 1, -6.5, 6.2);
+  flaglerTower(parts, faceX - 1, 6.5, 6.2);
+  // corner turrets with red domes
+  for (const z of [-L / 2, L / 2]) {
+    parts.cyl(2.2, 2.4, H + 4, C, faceX + 1.5, (H + 4) / 2, z, 16);
+    parts.cyl(2.3, 2.3, 2.5, B, faceX + 1.5, H + 2.75, z, 16);
+    parts.add(new THREE.SphereGeometry(2.4, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), roofTileMat(), mat4(faceX + 1.5, H + 4, z));
+  }
   const g = parts.build({ receive: false });
-  g.position.set(-35, 0, 240);
+  for (const z of [-14, 0, 14]) {
+    const L = new THREE.SpotLight(0xffc78a, 0, 40, 0.75, 0.6, 1.2);
+    L.position.set(faceX - 12, 1, z); L.target.position.set(faceX, 12, z);
+    g.add(L, L.target); nightLight(L, 120, 0);
+  }
+  // Just across King Street, behind the bar (as in the Soltana bar photo)
+  g.position.set(-22, 0, 64);
   g.rotation.y = -Math.PI / 2;
   root.add(g);
 }
@@ -76,10 +114,17 @@ function townBuildings(root, seed = 4) {
   const placed = [];
   const blocked = (x, z, rad) => {
     if (x > -45 && x < 40 && z > -40 && z < 36) return true;     // the hotel block itself
-    if (x > -75 && x < 5 && z > 200 && z < 280) return true;     // Flagler College
+    if (x > -56 && x < 12 && z > 46 && z < 96) return true;     // Flagler College
     if (z > 26 && z < 48 && x > -70 && x < 70) return true;      // King Street
     return placed.some(([px, pz, pr]) => Math.hypot(px - x, pz - z) < pr + rad + 3);
   };
+  // The low red-roofed buildings right across King Street from the bar.
+  for (const [x, z, w, d, h, ry] of [[-40, 51.5, 12, 8, 5.5, 0], [16, 52, 13, 9, 6, 0.03], [30, 58, 12, 12, 7, -0.03]]) {
+    const wm = walls[placed.length % walls.length];
+    parts.box(w, h, d, wm, x, h / 2, z, 0, ry, 0);
+    parts.add(hipRoofGeometry(w, d, 2.2, 0.6), roofTileMat(), mat4(x, h, z, 0, ry, 0));
+    placed.push([x, z, Math.max(w, d) * 0.6]);
+  }
   let tries = 0;
   while (placed.length < 130 && tries++ < 6000) {
     const a = r() * Math.PI * 2, d = 38 + Math.pow(r(), 0.9) * 280;
@@ -112,10 +157,9 @@ export function buildSurroundings(scene, quality) {
   const root = new THREE.Group();
   root.name = 'surroundings';
   // Ground with a hole under the courtyard deck, so the pool basin shows.
+  // Street level: the courtyard deck sits DECK meters above it.
+  root.position.y = -DECK;
   const gs = new THREE.Shape().absarc(0, 0, 1800, 0, Math.PI * 2, false);
-  const hole = new THREE.Path();
-  hole.moveTo(-21.5, 17.5); hole.lineTo(21.5, 17.5); hole.lineTo(21.5, -16.5); hole.lineTo(-21.5, -16.5); hole.lineTo(-21.5, 17.5);
-  gs.holes.push(hole);
   const groundMat = texMat('groundTex', () => {
     const c = document.createElement('canvas'); c.width = c.height = 512;
     const g = c.getContext('2d'), n = T.tileNoise(512, 6, 5, 91), id = g.createImageData(512, 512);
@@ -159,7 +203,7 @@ export function buildSurroundings(scene, quality) {
   for (let i = 0; i < 46; i++) {
     const a = tr() * Math.PI * 2, d = 45 + tr() * 250;
     const x = Math.cos(a) * d, z = Math.sin(a) * d;
-    if ((x > -45 && x < 40 && z > -40 && z < 36) || (x > -75 && x < 5 && z > 200 && z < 280) || (z > 26 && z < 48 && Math.abs(x) < 70)) continue;
+    if ((x > -45 && x < 40 && z > -40 && z < 36) || (x > -56 && x < 12 && z > 46 && z < 96) || (z > 26 && z < 48 && Math.abs(x) < 70)) continue;
     oakSpots.push([x, z]);
   }
   oakSpots.forEach(([x, z], i) => { const o = oak[i % 2].clone(); o.position.set(x, 0, z); o.rotation.y = i; o.scale.setScalar(0.85 + (i % 4) * 0.12); root.add(o); });
@@ -168,7 +212,7 @@ export function buildSurroundings(scene, quality) {
   for (let i = 0; i < 26; i++) {
     const a = tr() * Math.PI * 2, d = 42 + tr() * 200;
     const x = Math.cos(a) * d, z = Math.sin(a) * d;
-    if ((x > -45 && x < 40 && z > -40 && z < 36) || (x > -75 && x < 5 && z > 200 && z < 280) || (z > 26 && z < 48 && Math.abs(x) < 70)) continue;
+    if ((x > -45 && x < 40 && z > -40 && z < 36) || (x > -56 && x < 12 && z > 46 && z < 96) || (z > 26 && z < 48 && Math.abs(x) < 70)) continue;
     const p = sabal.clone(); p.position.set(x, 0, z); p.rotation.y = i * 2.1; p.scale.setScalar(0.8 + tr() * 0.5); root.add(p);
   }
   scene.add(root);

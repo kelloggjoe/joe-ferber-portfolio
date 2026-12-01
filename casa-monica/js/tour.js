@@ -44,10 +44,10 @@ export const STOPS = [
   },
   {
     id: 'bar', label: 'Bar', title: 'The bar',
-    caption: 'Green zellige under the scalloped canopy: a clamshell of wine on ice, signature cocktails, citrus, flowers and a string trio nearby.',
+    caption: 'Green zellige under the scalloped canopy, looking across King Street to the towers of Flagler College: a clamshell of wine on ice, signature cocktails, citrus and a string trio nearby.',
     dur: 12,
-    pos: [[-3.6, 2.1, 5.2], [-7.4, 2.2, 6.2], [-8.2, 2.6, 4.4]],
-    target: [[-9.6, 1.4, 11.6], [-9.0, 1.3, 12.4], [-12.6, 0.8, 8.6]],
+    pos: [[-3.6, 2.1, 5.2], [-7.0, 1.75, 9.4], [-8.2, 2.6, 4.4]],
+    target: [[-9.6, 1.4, 11.6], [-13.0, 3.6, 40], [-12.6, 0.8, 8.6]],
   },
   {
     id: 'cabanas', label: 'Cabanas', title: 'Cabanas',

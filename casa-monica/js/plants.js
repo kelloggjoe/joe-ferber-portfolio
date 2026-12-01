@@ -1,7 +1,7 @@
 // Plants: Washington fan palms, Christmas palms, agaves, lady palms,
 // cordylines, shrubs and live oaks. All return a THREE.Group with merged meshes.
 import * as THREE from 'three';
-import { Parts, std, texMat, colorMat, mat4 } from './common.js?v=aa159ba58d';
+import { Parts, std, texMat, colorMat, mat4 } from './common.js?v=cdb5e95585';
 import * as T from './textures.js?v=96cba8dc51';
 
 const UP = new THREE.Vector3(0, 1, 0);

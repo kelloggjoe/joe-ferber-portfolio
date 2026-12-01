@@ -1,7 +1,7 @@
 // Sky, sun, moon, clouds, stars, and the time-of-day model for St. Augustine.
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { U, applyNight } from './common.js?v=aa159ba58d';
+import { U, applyNight } from './common.js?v=cdb5e95585';
 
 const LAT = THREE.MathUtils.degToRad(29.89);
 const DECL = THREE.MathUtils.degToRad(12); // late April
