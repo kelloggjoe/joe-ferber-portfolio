@@ -2,7 +2,7 @@
 // courtyard, the floors below it, the south parapet, and the hotel towers.
 import * as THREE from 'three';
 import { Parts, MAT, colorMat, glowMat, texMat, makeTranslucent, nightLight, nightGlow, addCollider, DECK,
-  hipRoofGeometry, roofTileMat, valanceGeometry, std, mat4 } from './common.js?v=15398e66c2';
+  hipRoofGeometry, roofTileMat, valanceGeometry, std, mat4 } from './common.js?v=d4d7dacaf2';
 import * as T from './textures.js?v=96cba8dc51';
 
 export const COURT = { minX: -21, maxX: 21, minZ: -17, maxZ: 15 };
