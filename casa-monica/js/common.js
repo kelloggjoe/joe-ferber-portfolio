@@ -40,7 +40,7 @@ export function applyNight(n) {
   for (const e of nightEmissive) e.material.emissiveIntensity = e.day + (e.night - e.day) * n;
   for (const l of nightLights) {
     l.light.intensity = l.day + (l.night - l.day) * n;
-    l.light.visible = l.light.intensity > 0.001;
+    if (!l.light.userData.virtual) l.light.visible = l.light.intensity > 0.001; // pooled lamps stay hidden (see lightpool.js)
   }
 }
 

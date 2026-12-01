@@ -2,7 +2,7 @@
 // courtyard, the floors below it, the south parapet, and the hotel towers.
 import * as THREE from 'three';
 import { Parts, MAT, colorMat, glowMat, texMat, makeTranslucent, nightLight, nightGlow, addCollider, DECK,
-  hipRoofGeometry, roofTileMat, valanceGeometry, std, mat4 } from './common.js?v=cdb5e95585';
+  hipRoofGeometry, roofTileMat, valanceGeometry, std, mat4 } from './common.js?v=057ca839fd';
 import * as T from './textures.js?v=96cba8dc51';
 
 export const COURT = { minX: -21, maxX: 21, minZ: -17, maxZ: 15 };
@@ -13,8 +13,10 @@ function windowMats() {
     const list = [];
     for (let v = 0; v < 3; v++) for (const lit of [false, true]) {
       const map = T.curtainTexture(v);
-      const m = new THREE.MeshPhysicalMaterial({
-        map, color: 0xb8b6b0, roughness: 0.55, clearcoat: 1, clearcoatRoughness: 0.04,
+      // glass: a low-roughness standard material reflects the sky like the
+      // clearcoat version did, at a fraction of the cost over whole facades
+      const m = new THREE.MeshStandardMaterial({
+        map, color: 0xb8b6b0, roughness: 0.18, envMapIntensity: 1.3,
         emissive: new THREE.Color(lit ? 0xffc37a : 0x2a2622), emissiveMap: map,
       });
       nightGlow(m, lit ? 2.2 : 0.05, 0);

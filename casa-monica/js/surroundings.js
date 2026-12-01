@@ -1,14 +1,15 @@
 // The view beyond the courtyard: Flagler College's spired towers, red tile
 // roofs of old St. Augustine, Washington palms, live oaks and the street.
 import * as THREE from 'three';
-import { Parts, MAT, std, colorMat, texMat, hipRoofGeometry, roofTileMat, mat4, DECK, nightGlow } from './common.js?v=cdb5e95585';
+import { Parts, MAT, std, colorMat, texMat, hipRoofGeometry, roofTileMat, mat4, DECK, nightGlow } from './common.js?v=057ca839fd';
 import * as T from './textures.js?v=96cba8dc51';
 import * as P from './plants.js?v=f8dd3086a8';
-import { nightLight } from './common.js?v=cdb5e95585';
 import { mergeStatic } from './decor.js?v=7b77c0ad28';
 
-function brick() { return texMat('brick', () => { const m = std({ map: T.brickTexture(), roughness: 0.85 }); m.userData.worldUV = 2.5; return m; }); }
-function coquina() { return texMat('coquina', () => { const m = std({ map: T.coquinaTexture(), roughness: 0.95 }); m.userData.worldUV = 4; return m; }); }
+// Flagler College is floodlit at night: its stone and brick glow softly
+// (emissive), which costs nothing per light.
+function brick() { return texMat('brick', () => { const t = T.brickTexture(); const m = std({ map: t, roughness: 0.85, emissive: new THREE.Color(0xffc48a), emissiveMap: t }); nightGlow(m, 0.22, 0); m.userData.worldUV = 2.5; return m; }); }
+function coquina() { return texMat('coquina', () => { const t = T.coquinaTexture(); const m = std({ map: t, roughness: 0.95, emissive: new THREE.Color(0xffd2a0), emissiveMap: t }); nightGlow(m, 0.26, 0); m.userData.worldUV = 4; return m; }); }
 const darkOpening = () => colorMat('#2a2420', 0.9);
 
 // One Flagler College tower: coquina shaft, brick upper stages, open belfry,
@@ -94,11 +95,6 @@ function flaglerCollege(root) {
     parts.add(new THREE.SphereGeometry(2.4, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), roofTileMat(), mat4(faceX + 1.5, H + 4, z));
   }
   const g = parts.build({ receive: false });
-  for (const z of [-14, 0, 14]) {
-    const L = new THREE.SpotLight(0xffc78a, 0, 40, 0.75, 0.6, 1.2);
-    L.position.set(faceX - 12, 1, z); L.target.position.set(faceX, 12, z);
-    g.add(L, L.target); nightLight(L, 120, 0);
-  }
   // Just across King Street, behind the bar (as in the Soltana bar photo)
   g.position.set(-22, 0, 64);
   g.rotation.y = -Math.PI / 2;
