@@ -1,8 +1,8 @@
 // Data-driven decor. Each entry in decor.json is built by the builder named
 // by its "type". See DECOR.md for the schema and every builder's params.
 import * as THREE from 'three';
-import { Parts, MAT, U, std, colorMat, fabricMat, glowMat, texMat, makeTranslucent, nightLight,
-  addLocalCollider, colliders, floors, mat4, valanceGeometry, hipRoofGeometry, deg } from './common.js?v=15398e66c2';
+import { shared, Parts, MAT, U, std, colorMat, fabricMat, glowMat, texMat, makeTranslucent, nightLight,
+  addLocalCollider, colliders, floors, mat4, valanceGeometry, hipRoofGeometry, deg } from './common.js?v=d4d7dacaf2';
 import * as T from './textures.js?v=96cba8dc51';
 import * as P from './plants.js?v=f8dd3086a8';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -105,7 +105,8 @@ function pyramidCanopy(w, d, rise, { uRepeat = 1, sag = 0.04, segA = 8, segB = 1
 }
 
 // ----------------------------------------------------------------- builders
-export const builders = {};
+// one table of builders for the whole page (see `shared` in common.js)
+export const builders = shared.builders || (shared.builders = {});
 
 // Chaise lounger: dark green metal frame, salmon sling. Head at -z, foot at +z.
 builders.lounger = (p = {}) => {

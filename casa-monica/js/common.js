@@ -4,13 +4,19 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from './textures.js?v=96cba8dc51';
 
+// Page-wide registry. If a host or cache ever loads one of these modules
+// twice under different addresses, every copy still shares the same lists
+// (decor builders, lamps, colliders, animations), so nothing goes missing.
+export const shared = globalThis.__casaMonicaShared || (globalThis.__casaMonicaShared = {});
+const one = (key, make) => shared[key] || (shared[key] = make());
+
 // The pool deck is a rooftop: it sits on the hotel's lower floors, this many
 // meters above the street (the hotel calls it a rooftop pool, and the bar
 // looks out over red tile roofs to Flagler College).
 export const DECK = 7.5;
 
 // ------------------------------------------------------------ global uniforms
-export const U = {
+export const U = one('U', () => ({
   time: { value: 0 },
   translucency: { value: new THREE.Color(0.25, 0.24, 0.22) }, // sun through fabric
   sunDir: { value: new THREE.Vector3(0, 1, 0) },
@@ -18,15 +24,15 @@ export const U = {
   caustics: { value: 1 },
   poolGlow: { value: 0 },
   lampFactor: { value: 0 },   // 0 by day, 1 at night: scales the baked lamp light
-};
+}));
 
 // ------------------------------------------------------------ per-frame animation hooks
 // {owner: Object3D, fn(timeSeconds)}; decor builders push here (pool floats).
-export const animators = [];
+export const animators = one('animators', () => []);
 
 // ------------------------------------------------------------ day/night registry
-const nightEmissive = [];
-const nightLights = [];
+const nightEmissive = one('nightEmissive', () => []);
+const nightLights = one('nightLights', () => []);
 export function nightGlow(material, night, day = 0) {
   nightEmissive.push({ material, night, day });
   material.emissiveIntensity = day;
@@ -48,8 +54,8 @@ export function applyNight(n) {
 }
 
 // ------------------------------------------------------------ colliders (walk mode)
-export const colliders = [];   // {minX, maxX, minZ, maxZ, top?}  blocked unless you stand above top
-export const floors = [];      // {minX, maxX, minZ, maxZ, height(x,z)}
+export const colliders = one('colliders', () => []);   // {minX, maxX, minZ, maxZ, top?}  blocked unless you stand above top
+export const floors = one('floors', () => []);      // {minX, maxX, minZ, maxZ, height(x,z)}
 export function addCollider(minX, maxX, minZ, maxZ) { colliders.push({ minX, maxX, minZ, maxZ }); }
 // Box collider from a local rectangle transformed by an object's world position + yaw
 export function addLocalCollider(obj, cx, cz, w, d, pad = 0.15) {

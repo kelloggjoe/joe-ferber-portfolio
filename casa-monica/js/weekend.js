@@ -9,8 +9,8 @@
 // monogram photo wall, live music, and tables layered with tapers, menus and
 // coloured glass.
 import * as THREE from 'three';
-import { Parts, MAT, std, colorMat, glowMat, texMat, fabricMat, mat4, animators, nightGlow, makeTranslucent } from './common.js?v=15398e66c2';
-import { builders, cushionGeom } from './decor.js?v=7b77c0ad28';
+import { Parts, MAT, std, colorMat, glowMat, texMat, fabricMat, mat4, animators, nightGlow, makeTranslucent } from './common.js?v=d4d7dacaf2';
+import { builders, cushionGeom } from './decor.js?v=7738f41c25';
 import { BLOOMS, glassMat, goldMat, leafMat, euca, bloom, arrangement } from './celebration.js?v=ef86c61add';
 import * as T from './textures.js?v=96cba8dc51';
 
