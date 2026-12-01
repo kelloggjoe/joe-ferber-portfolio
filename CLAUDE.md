@@ -6,6 +6,7 @@ Static site served by GitHub Pages from `main`. There's no build step. Each page
 - `books/index.html`: Book recommendations
 - `trains/`: the Chicago 'L' tracker and its case study (`trains/about/` uses the root `styles.css`)
 - `st-augustine/`: Bridge of Lions traffic simulator (`lib/sim.js` is the engine, tested in `_tests/st-augustine.test.mjs`)
+- `casa-monica/`: 3D model of the Casa Monica pool courtyard. It is generated: edit it in `kelloggjoe/casa-monica-pool-model` and run `python3 tools/deploy_portfolio.py /path/to/joe-ferber-portfolio` there, which copies the site in with `?v=` hashes on every script.
 
 ## Merging
 
