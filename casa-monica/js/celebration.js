@@ -3,7 +3,7 @@
 // like any other type. See DECOR.md for params.
 import * as THREE from 'three';
 import { Parts, MAT, std, colorMat, glowMat, texMat, mat4, animators } from './common.js?v=cdb5e95585';
-import { builders, cushionGeom } from './decor.js?v=bb8f500bef';
+import { builders, cushionGeom } from './decor.js?v=7b77c0ad28';
 import * as T from './textures.js?v=96cba8dc51';
 
 export const BLOOMS = ['#f7f3ec', '#f3d3cf', '#eab0b4', '#f6dcc0', '#efe6d2', '#f9f7f2'];

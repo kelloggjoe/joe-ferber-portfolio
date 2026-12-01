@@ -46,8 +46,8 @@ function fillTexture(t, r) {
 import { buildArchitecture } from './building.js?v=01f8647b34';
 import { buildPool } from './pool.js?v=bea7f8bb30';
 import { buildSurroundings } from './surroundings.js?v=49732c6570';
-import { buildDecor } from './decor.js?v=bb8f500bef';
-import { SkySystem } from './sky.js?v=eda017d6f6';
+import { buildDecor } from './decor.js?v=7b77c0ad28';
+import { SkySystem } from './sky.js?v=0db518bd3d';
 import { Navigator } from './nav.js?v=a81d4cd34c';
 import { STOPS } from './tour.js?v=f695b8aeb9';
 
@@ -283,7 +283,9 @@ async function main() {
   }
 
   // ------------------------------------------------------------ time of day
-  let hour = parseFloat(store.get('hour')) || 15.5;
+  // Opens at night, when the courtyard is lit for the party. A time the
+  // viewer picks is remembered for their next visit.
+  let hour = parseFloat(store.get('hour-v2')) || 22, booting = true;
   let envTimer = 0;
   function fmt(h) {
     const hh = Math.floor(h) % 24, mm = Math.round((h - Math.floor(h)) * 60 / 5) * 5;
@@ -294,7 +296,7 @@ async function main() {
   function setHour(h, final = true) {
     hour = h;
     const { night } = sky.setHour(h);
-    renderer.toneMappingExposure = 0.8 + night * 0.4;
+    renderer.toneMappingExposure = 0.8 + night * 0.45;
     bloom.strength = 0.12 + night * 0.55;
     bloom.threshold = 1.4 - night * 0.75;
     bloom.radius = 0.4 + night * 0.15;
@@ -304,7 +306,7 @@ async function main() {
     const now = performance.now();
     if (final || now - envTimer > 150) { sky.updateEnvironment(); envTimer = now; }
     shadowsDirty();
-    if (final) store.set('hour', h.toFixed(2));
+    if (final && !booting) store.set('hour-v2', h.toFixed(2));
   }
   ui.time.addEventListener('input', () => setHour(parseFloat(ui.time.value), false));
   ui.time.addEventListener('change', () => setHour(parseFloat(ui.time.value), true));
@@ -428,6 +430,7 @@ async function main() {
   mark('first frame (shadows, environment)');
   applyQuality();
   setHour(hour, true);
+  booting = false;
   updateHint();
 
   const clock = new THREE.Clock();

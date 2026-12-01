@@ -272,7 +272,12 @@ builders.cabana = (p = {}) => {
     parts.add(lathe, curM, mat4(x, 0, z));
     parts.add(new THREE.TorusGeometry(0.075, 0.018, 6, 16), fin, mat4(x, tieY, z, Math.PI / 2, 0, 0));
   }
+  // a brass lantern hanging under the peak, lit at night
+  parts.rod([0, height + rise * 0.6, 0], [0, height - 0.15, 0], 0.006, MAT.brass, 4);
+  moroccanLantern(parts, 0, height - 0.95, 0, 0.7);
   const g = parts.build();
+  const L = new THREE.PointLight(0xffb15e, 0, 7, 1.6);
+  L.position.set(0, height - 0.7, 0.2); nightLight(L, 4.5, 0); g.add(L);
   g.userData.collider = { w: width, d: depth };
   g.userData.floor = { w: width - 0.2, d: depth - 0.2, h: 0.33 };
   return g;
@@ -606,7 +611,7 @@ builders.eventTable = (p = {}) => {
 
 // Bistro string lights: catenary between points, glowing bulbs.
 builders.stringLights = (p = {}) => {
-  const { points = [[0, 5, 0], [10, 5, 0]], sag = 0.6, spacing = 0.7, color = '#ffc777' } = p;
+  const { points = [[0, 5, 0], [10, 5, 0]], sag = 0.6, spacing = 0.7, color = '#ffc777', glow = false } = p;
   const parts = new Parts();
   const bulbs = [];
   for (let i = 0; i < points.length - 1; i++) {
@@ -621,6 +626,14 @@ builders.stringLights = (p = {}) => {
   bulbs.forEach((q, i) => bulb.setMatrixAt(i, mat4(q.x, q.y, q.z)));
   bulb.userData.noAO = true;
   g.add(bulb);
+  // glow: the strand also lights the deck below it at night (one soft light
+  // at the middle of the run, so a few strands are enough to fill the courtyard)
+  if (glow && points.length >= 2) {
+    const a = new THREE.Vector3(...points[0]), b = new THREE.Vector3(...points[points.length - 1]);
+    const m = a.clone().lerp(b, 0.5); m.y -= sag + 0.4;
+    const L = new THREE.PointLight(new THREE.Color(color), 0, 30, 1.25);
+    L.position.copy(m); nightLight(L, 13, 0); g.add(L);
+  }
   return g;
 };
 

@@ -166,8 +166,8 @@ export class SkySystem {
     // ambient
     this.hemi.color.setRGB(0.8 - 0.65 * n, 0.88 - 0.7 * n, 1.0 - 0.72 * n).lerp(new THREE.Color(1, 0.8, 0.65), warm * day * 0.35);
     this.hemi.groundColor.setRGB(0.6 - 0.5 * n, 0.56 - 0.47 * n, 0.5 - 0.4 * n);
-    this.hemi.intensity = 0.22 * day + 0.25 * n + 0.08;
-    this.scene.environmentIntensity = 0.6 * day + 0.12;
+    this.hemi.intensity = 0.22 * day + 0.34 * n + 0.08;
+    this.scene.environmentIntensity = 0.6 * day + 0.12 + 0.1 * n;
     // fog / clouds
     const fogDay = new THREE.Color(0xc9d6e3), fogSet = new THREE.Color(0xd9b99c), fogNight = new THREE.Color(0x0b1222);
     this.scene.fog.color.copy(fogDay).lerp(fogSet, warm * day).lerp(fogNight, n);
