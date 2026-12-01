@@ -2,7 +2,7 @@
 // by its "type". See DECOR.md for the schema and every builder's params.
 import * as THREE from 'three';
 import { Parts, MAT, U, std, colorMat, fabricMat, glowMat, texMat, makeTranslucent, nightLight,
-  addLocalCollider, colliders, floors, mat4, valanceGeometry, hipRoofGeometry, deg } from './common.js?v=057ca839fd';
+  addLocalCollider, colliders, floors, mat4, valanceGeometry, hipRoofGeometry, deg } from './common.js?v=15398e66c2';
 import * as T from './textures.js?v=96cba8dc51';
 import * as P from './plants.js?v=f8dd3086a8';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';

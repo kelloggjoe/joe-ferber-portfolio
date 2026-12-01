@@ -23,7 +23,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { U, clearCollidersOwnedBy, animators } from './common.js?v=057ca839fd';
+import { U, clearCollidersOwnedBy, animators } from './common.js?v=15398e66c2';
 import './celebration.js?v=ef86c61add';
 import './weekend.js?v=f0087c2a97';
 import { setAnisotropy, setTextureFactory, prefetchHeavy, redrawFontTextures } from './textures.js?v=96cba8dc51';
@@ -49,7 +49,7 @@ import { buildSurroundings } from './surroundings.js?v=aad5ae440d';
 import { buildDecor } from './decor.js?v=7b77c0ad28';
 import { SkySystem } from './sky.js?v=0db518bd3d';
 import { Navigator } from './nav.js?v=a81d4cd34c';
-import { LightPool } from './lightpool.js?v=787d7bd709';
+import { BakedLights } from './bakedlight.js?v=5d085c0a5b';
 import { STOPS } from './tour.js?v=f695b8aeb9';
 
 const $ = (s) => document.querySelector(s);
@@ -124,7 +124,7 @@ async function main() {
   buildSurroundings(scene, quality);
 
   await step('Placing furniture from decor.json');
-  let decorData = null, decor = null, poolRef = null;
+  let decorData = null, decor = null, baked = null;
   const params = new URLSearchParams(location.search);
   let decorFile = (params.get('decor') || 'decor.json').replace(/[^\w.\-]/g, '');
   async function loadDecor(file) {
@@ -143,19 +143,22 @@ async function main() {
       const ownedByOld = (o) => { let p = o; while (p) { if (p === old) return true; p = p.parent; } return false; };
       clearCollidersOwnedBy(ownedByOld);
       for (let i = animators.length - 1; i >= 0; i--) if (ownedByOld(animators[i].owner)) animators.splice(i, 1);
-      poolRef?.forget(ownedByOld);
+      baked?.forget(ownedByOld);
       scene.remove(old);
       old.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
       decor = null;
     }
     if (!data) return;
     decor = buildDecor(scene, data, notice);
-    if (poolRef) { sky.setHour(sky.hour); poolRef.collect(decor.root); } // new lamps take the current time of day
+    if (baked) { sky.setHour(sky.hour); baked.collect(decor.root); baked.patchMaterials(decor.root); baked.bake(); } // new lamps take the current time of day
     renderToggles(data);
     shadowsDirty();
   }
   // Switches for each decor group, grouped under the categories listed in
   // decor.json ("categories": [{id, label}], toggles carry "category").
+  // a switch changes which lamps exist: rebuild the baked light once things settle
+  let rebakeTimer = 0;
+  const rebakeSoon = () => { clearTimeout(rebakeTimer); rebakeTimer = setTimeout(() => baked?.bake(), 60); };
   function renderToggles(data) {
     ui.toggles.replaceChildren();
     const cats = [...(data.categories || [])];
@@ -215,7 +218,7 @@ async function main() {
           g.visible = input.checked;
           store.set('toggle:' + t.group, input.checked ? '1' : '0');
           applyHides(t, input.checked);
-          shadowsDirty(); sync();
+          shadowsDirty(); sync(); rebakeSoon();
         });
         inputs.push(input);
         sec.appendChild(row);
@@ -251,9 +254,12 @@ async function main() {
   }
 
   // ------------------------------------------------------------ lights
-  const lightPool = new LightPool(scene, 8);
-  lightPool.collect(scene);
-  poolRef = lightPool;
+  // Lamp light is baked into a grid once (see bakedlight.js) instead of
+  // being computed per pixel per frame.
+  baked = new BakedLights(scene);
+  baked.collect(scene);
+  baked.patchMaterials();
+  baked.bake();
 
   // ------------------------------------------------------------ post-processing
   mark('post-processing');
@@ -455,19 +461,31 @@ async function main() {
   const wake = () => { lastActive = performance.now(); };
   for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) window.addEventListener(ev, wake, { passive: true });
   const lastCam = new THREE.Matrix4();
-  const frameTimes = []; let lastFrameAt = 0, calmWindows = 0;
+  const frameTimes = []; let lastFrameAt = 0, calmWindows = 0, raises = 0;
   function adaptResolution(now) {
     if (lastFrameAt) frameTimes.push(now - lastFrameAt);
     lastFrameAt = now;
     if (frameTimes.length < 90) return;
     const sorted = [...frameTimes].sort((a, b) => a - b), med = sorted[45];
     frameTimes.length = 0;
-    if (med > 22 && basePixelRatio() * resScale > 0.701) { resScale = Math.max(0.7 / basePixelRatio(), resScale - 0.15); calmWindows = 0; applyPixelRatio(); resize(); }
-    else if (med < 12 && resScale < 1) { if (++calmWindows >= 2) { resScale = Math.min(1, resScale + 0.15); calmWindows = 0; applyPixelRatio(); resize(); } }
+    // Each change reallocates the render buffers (a brief hitch), so step down
+    // when frames are clearly slow, and step back up only after a long calm
+    // stretch, at most twice, so it never bounces back and forth.
+    if (med > 24 && basePixelRatio() * resScale > 0.701) { resScale = Math.max(0.7 / basePixelRatio(), resScale - 0.15); calmWindows = 0; applyPixelRatio(); resize(); }
+    else if (med < 10 && resScale < 1 && raises < 2) { if (++calmWindows >= 4) { resScale = Math.min(1, resScale + 0.15); calmWindows = 0; raises++; applyPixelRatio(); resize(); } }
     else calmWindows = 0;
   }
+  // ?fps in the address shows the frame rate and render size, for tuning.
+  const fpsEl = new URLSearchParams(location.search).has('fps') ? document.getElementById('fps') : null;
+  if (fpsEl) fpsEl.hidden = false;
+  let fpsFrames = 0, fpsSince = performance.now();
   renderer.setAnimationLoop(() => {
     const now = performance.now();
+    if (fpsEl && ++fpsFrames && now - fpsSince > 1000) {
+      const b = renderer.getDrawingBufferSize(new THREE.Vector2());
+      fpsEl.textContent = `${Math.round(fpsFrames * 1000 / (now - fpsSince))} fps · ${b.x}×${b.y} · ${quality}`;
+      fpsFrames = 0; fpsSince = now;
+    }
     if (!camera.matrixWorld.equals(lastCam) || hourAnim || nav.mode === 'walk' && (nav.keys.size || nav.stick.x || nav.stick.y)) { lastCam.copy(camera.matrixWorld); wake(); }
     if (now - lastActive > 3000) { skip = !skip; if (skip) return; lastFrameAt = 0; } else adaptResolution(now);
     const dt = Math.min(clock.getDelta(), 0.1);
@@ -484,7 +502,6 @@ async function main() {
     if (nav.mode === 'orbit') clampT(nav.orbit.target);
     if (camera.position.y < 0.25 && nav.mode === 'orbit') camera.position.y = 0.25;
     sky.update(camera);
-    lightPool.update(camera, dt);
     if (shadowFrames > 0) { renderer.shadowMap.needsUpdate = true; shadowFrames--; }
     composer.render(dt);
     if (first) {
@@ -495,7 +512,7 @@ async function main() {
       window.__casaMonicaReady = true;
     }
   });
-  window.__casaMonica = { scene, camera, renderer, composer, nav, tour, sky, setHour, applyDecor, STOPS, pool: lightPool };
+  window.__casaMonica = { scene, camera, renderer, composer, nav, tour, sky, setHour, applyDecor, STOPS, baked };
 }
 
 main().catch((e) => {

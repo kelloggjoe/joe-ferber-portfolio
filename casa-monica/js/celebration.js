@@ -2,7 +2,7 @@
 // is registered on the shared `builders` table, so decor.json can use them
 // like any other type. See DECOR.md for params.
 import * as THREE from 'three';
-import { Parts, MAT, std, colorMat, glowMat, texMat, mat4, animators } from './common.js?v=057ca839fd';
+import { Parts, MAT, std, colorMat, glowMat, texMat, mat4, animators } from './common.js?v=15398e66c2';
 import { builders, cushionGeom } from './decor.js?v=7b77c0ad28';
 import * as T from './textures.js?v=96cba8dc51';
 
