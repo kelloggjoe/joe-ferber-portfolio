@@ -23,7 +23,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { U, clearCollidersOwnedBy, animators } from './common.js?v=cdb5e95585';
+import { U, clearCollidersOwnedBy, animators } from './common.js?v=057ca839fd';
 import './celebration.js?v=ef86c61add';
 import './weekend.js?v=f0087c2a97';
 import { setAnisotropy, setTextureFactory, prefetchHeavy, redrawFontTextures } from './textures.js?v=96cba8dc51';
@@ -43,12 +43,13 @@ function fillTexture(t, r) {
   applyTexProps(t, r.p);
   t.image = r.bitmap; t.flipY = false; t.needsUpdate = true;
 }
-import { buildArchitecture } from './building.js?v=01f8647b34';
+import { buildArchitecture } from './building.js?v=c254ea363e';
 import { buildPool } from './pool.js?v=bea7f8bb30';
-import { buildSurroundings } from './surroundings.js?v=49732c6570';
+import { buildSurroundings } from './surroundings.js?v=aad5ae440d';
 import { buildDecor } from './decor.js?v=7b77c0ad28';
 import { SkySystem } from './sky.js?v=0db518bd3d';
 import { Navigator } from './nav.js?v=a81d4cd34c';
+import { LightPool } from './lightpool.js?v=787d7bd709';
 import { STOPS } from './tour.js?v=f695b8aeb9';
 
 const $ = (s) => document.querySelector(s);
@@ -79,7 +80,9 @@ window.__casaMonicaTimings = timings;
 const step = (text) => { mark(text); ui.loaderText.textContent = text; return new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); };
 
 const touch = matchMedia('(pointer: coarse)').matches;
-let quality = store.get('quality') || (touch || innerWidth < 900 ? 'standard' : 'high');
+// Standard detail by default; High detail (ambient occlusion, 4x anti-aliasing,
+// full retina resolution) is a switch in Settings.
+let quality = store.get('quality-v2') || 'standard';
 
 async function main() {
   // ------------------------------------------------------------ renderer
@@ -121,7 +124,7 @@ async function main() {
   buildSurroundings(scene, quality);
 
   await step('Placing furniture from decor.json');
-  let decorData = null, decor = null;
+  let decorData = null, decor = null, poolRef = null;
   const params = new URLSearchParams(location.search);
   let decorFile = (params.get('decor') || 'decor.json').replace(/[^\w.\-]/g, '');
   async function loadDecor(file) {
@@ -140,12 +143,14 @@ async function main() {
       const ownedByOld = (o) => { let p = o; while (p) { if (p === old) return true; p = p.parent; } return false; };
       clearCollidersOwnedBy(ownedByOld);
       for (let i = animators.length - 1; i >= 0; i--) if (ownedByOld(animators[i].owner)) animators.splice(i, 1);
+      poolRef?.forget(ownedByOld);
       scene.remove(old);
       old.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
       decor = null;
     }
     if (!data) return;
     decor = buildDecor(scene, data, notice);
+    if (poolRef) { sky.setHour(sky.hour); poolRef.collect(decor.root); } // new lamps take the current time of day
     renderToggles(data);
     shadowsDirty();
   }
@@ -245,6 +250,11 @@ async function main() {
     });
   }
 
+  // ------------------------------------------------------------ lights
+  const lightPool = new LightPool(scene, 8);
+  lightPool.collect(scene);
+  poolRef = lightPool;
+
   // ------------------------------------------------------------ post-processing
   mark('post-processing');
   const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
@@ -272,9 +282,12 @@ async function main() {
   // cannot keep up (frames over ~22 ms), and back up when it can.
   let resScale = 1;
   const basePixelRatio = () => Math.min(devicePixelRatio, quality === 'high' ? 2 : 1.25);
-  function applyPixelRatio() { renderer.setPixelRatio(Math.max(1, basePixelRatio() * resScale)); }
+  // never below 0.7 of a CSS pixel; only reached on devices that cannot keep up
+  function applyPixelRatio() { renderer.setPixelRatio(Math.max(0.7, basePixelRatio() * resScale)); }
   function applyQuality() {
     gtao.enabled = quality === 'high';
+    const samples = quality === 'high' ? 4 : 2;
+    for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== samples) { t.samples = samples; t.dispose(); }
     applyPixelRatio();
     sky.setShadowSize(quality === 'high' ? 4096 : 2048);
     resize();
@@ -404,7 +417,7 @@ async function main() {
     tour.goTo(i); updateControls();
   });
 
-  ui.quality.addEventListener('change', () => { quality = ui.quality.checked ? 'high' : 'standard'; store.set('quality', quality); applyQuality(); });
+  ui.quality.addEventListener('change', () => { quality = ui.quality.checked ? 'high' : 'standard'; store.set('quality-v2', quality); applyQuality(); });
   ui.panelBtn.addEventListener('click', () => {
     const open = ui.panel.dataset.open !== 'true';
     ui.panel.dataset.open = open; ui.panelBtn.setAttribute('aria-expanded', open);
@@ -449,7 +462,7 @@ async function main() {
     if (frameTimes.length < 90) return;
     const sorted = [...frameTimes].sort((a, b) => a - b), med = sorted[45];
     frameTimes.length = 0;
-    if (med > 22 && basePixelRatio() * resScale > 1.001) { resScale = Math.max(1 / basePixelRatio(), resScale - 0.15); calmWindows = 0; applyPixelRatio(); resize(); }
+    if (med > 22 && basePixelRatio() * resScale > 0.701) { resScale = Math.max(0.7 / basePixelRatio(), resScale - 0.15); calmWindows = 0; applyPixelRatio(); resize(); }
     else if (med < 12 && resScale < 1) { if (++calmWindows >= 2) { resScale = Math.min(1, resScale + 0.15); calmWindows = 0; applyPixelRatio(); resize(); } }
     else calmWindows = 0;
   }
@@ -471,6 +484,7 @@ async function main() {
     if (nav.mode === 'orbit') clampT(nav.orbit.target);
     if (camera.position.y < 0.25 && nav.mode === 'orbit') camera.position.y = 0.25;
     sky.update(camera);
+    lightPool.update(camera, dt);
     if (shadowFrames > 0) { renderer.shadowMap.needsUpdate = true; shadowFrames--; }
     composer.render(dt);
     if (first) {
@@ -481,7 +495,7 @@ async function main() {
       window.__casaMonicaReady = true;
     }
   });
-  window.__casaMonica = { scene, camera, renderer, composer, nav, tour, sky, setHour, applyDecor, STOPS };
+  window.__casaMonica = { scene, camera, renderer, composer, nav, tour, sky, setHour, applyDecor, STOPS, pool: lightPool };
 }
 
 main().catch((e) => {
