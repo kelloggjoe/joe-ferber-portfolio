@@ -47,7 +47,8 @@ import { buildSurroundings } from './surroundings.js?v=aad5ae440d';
 import { buildDecor } from './decor.js?v=dec06c5b3f';
 import { SkySystem } from './sky.js?v=0db518bd3d';
 import { Navigator } from './nav.js?v=a81d4cd34c';
-import { BakedLights } from './bakedlight.js?v=5d085c0a5b';
+import { BakedLights, bakeUniforms } from './bakedlight.js?v=c25c7884ba';
+import { LightPool } from './lightpool.js?v=787d7bd709';
 import { STOPS } from './tour.js?v=f695b8aeb9';
 
 const $ = (s) => document.querySelector(s);
@@ -122,7 +123,7 @@ async function main() {
   buildSurroundings(scene, quality);
 
   await step('Placing furniture from decor.json');
-  let decorData = null, decor = null, baked = null;
+  let decorData = null, decor = null, baked = null, lightPool = null, lighting = 'baked';
   const params = new URLSearchParams(location.search);
   let decorFile = (params.get('decor') || 'decor.json').replace(/[^\w.\-]/g, '');
   async function loadDecor(file) {
@@ -142,13 +143,14 @@ async function main() {
       clearCollidersOwnedBy(ownedByOld);
       for (let i = animators.length - 1; i >= 0; i--) if (ownedByOld(animators[i].owner)) animators.splice(i, 1);
       baked?.forget(ownedByOld);
+      lightPool?.forget(ownedByOld);
       scene.remove(old);
       old.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
       decor = null;
     }
     if (!data) return;
     decor = buildDecor(scene, data, notice);
-    if (baked) { sky.setHour(sky.hour); baked.collect(decor.root); baked.patchMaterials(decor.root); baked.bake(); } // new lamps take the current time of day
+    if (baked) { sky.setHour(sky.hour); baked.collect(decor.root); baked.patchMaterials(decor.root); baked.bake(); lightPool?.collect(decor.root); } // new lamps take the current time of day
     renderToggles(data);
     shadowsDirty();
   }
@@ -258,6 +260,15 @@ async function main() {
   baked.collect(scene);
   baked.patchMaterials();
   baked.bake();
+  // If this device does not show the baked light (or ?lights=realtime is in
+  // the address), light the courtyard with 8 real lights that follow the camera.
+  const forceRealtime = new URLSearchParams(location.search).get('lights') === 'realtime';
+  if (forceRealtime || !baked.selfTest(renderer)) {
+    lighting = 'realtime';
+    bakeUniforms.uBakeOn.value = 0;
+    lightPool = new LightPool(scene, 8);
+    lightPool.collect(scene);
+  }
 
   // ------------------------------------------------------------ post-processing
   mark('post-processing');
@@ -481,7 +492,7 @@ async function main() {
     const now = performance.now();
     if (fpsEl && ++fpsFrames && now - fpsSince > 1000) {
       const b = renderer.getDrawingBufferSize(new THREE.Vector2());
-      fpsEl.textContent = `${Math.round(fpsFrames * 1000 / (now - fpsSince))} fps · ${b.x}×${b.y} · ${quality}`;
+      fpsEl.textContent = `${Math.round(fpsFrames * 1000 / (now - fpsSince))} fps · ${b.x}×${b.y} · ${quality} · ${lighting} lights`;
       fpsFrames = 0; fpsSince = now;
     }
     if (!camera.matrixWorld.equals(lastCam) || hourAnim || nav.mode === 'walk' && (nav.keys.size || nav.stick.x || nav.stick.y)) { lastCam.copy(camera.matrixWorld); wake(); }
@@ -500,6 +511,7 @@ async function main() {
     if (nav.mode === 'orbit') clampT(nav.orbit.target);
     if (camera.position.y < 0.25 && nav.mode === 'orbit') camera.position.y = 0.25;
     sky.update(camera);
+    if (lightPool) lightPool.update(camera, dt);
     if (shadowFrames > 0) { renderer.shadowMap.needsUpdate = true; shadowFrames--; }
     composer.render(dt);
     if (first) {
@@ -510,7 +522,7 @@ async function main() {
       window.__casaMonicaReady = true;
     }
   });
-  window.__casaMonica = { scene, camera, renderer, composer, nav, tour, sky, setHour, applyDecor, STOPS, baked };
+  window.__casaMonica = { scene, camera, renderer, composer, nav, tour, sky, setHour, applyDecor, STOPS, baked, get lighting() { return lighting; }, get lightPool() { return lightPool; } };
 }
 
 main().catch((e) => {
