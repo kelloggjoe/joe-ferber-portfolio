@@ -21,17 +21,18 @@ export const bakeUniforms = {
   uBakeSize: { value: MAX.clone().sub(MIN) },
   uBakeRes: { value: new THREE.Vector3() },
   uBakeK: U.lampFactor,
+  uBakeOn: { value: 1 },   // 0 when this device cannot use the baked light (see selfTest)
 };
 
 const GLSL_PARS = `
 uniform highp sampler3D uBakeTex;
-uniform vec3 uBakeMin; uniform vec3 uBakeSize; uniform vec3 uBakeRes; uniform float uBakeK;
+uniform vec3 uBakeMin; uniform vec3 uBakeSize; uniform vec3 uBakeRes; uniform float uBakeK; uniform float uBakeOn;
 vec3 bakeFace( float f, vec3 uvw ) {
   float x = ( clamp( uvw.x * uBakeRes.x, 0.5, uBakeRes.x - 0.5 ) + f * uBakeRes.x ) / ( 6.0 * uBakeRes.x );
   return texture( uBakeTex, vec3( x, uvw.y, uvw.z ) ).rgb;
 }`;
 const GLSL_MAIN = `
-if ( uBakeK > 0.0 ) {
+if ( uBakeK * uBakeOn > 0.0 ) {
   vec3 bakeN = inverseTransformDirection( normal, viewMatrix );
   vec3 bakeP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz;
   vec3 bakeUVW = ( bakeP - uBakeMin ) / uBakeSize;
@@ -91,6 +92,49 @@ export class BakedLights {
   // Give every lit material in the scene the baked-light lookup.
   patchMaterials(root = this.scene) {
     root.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(addBakedLight); });
+  }
+
+  // Check that this device actually shows the baked light: render a small
+  // white patch just under a lamp, with nothing else lighting it, and read the
+  // pixel back. Some graphics drivers handle the 3D light texture differently;
+  // when the patch comes back dark the page switches to real-time lights.
+  selfTest(renderer) {
+    let best = null, bestI = 0;
+    const p = new THREE.Vector3();
+    for (const L of this.lamps) {
+      const I = L.userData.nightIntensity ?? 0;
+      L.getWorldPosition(p);
+      const inside = p.x > MIN.x + 1 && p.x < MAX.x - 1 && p.y > MIN.y + 1.2 && p.y < MAX.y - 0.5 && p.z > MIN.z + 1 && p.z < MAX.z - 1;
+      if (inside && I > bestI && L.distance > 1.5) { best = p.clone(); bestI = I; }
+    }
+    if (!best) return true; // nothing to test against
+    const scene = new THREE.Scene();
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
+    addBakedLight(mat);
+    const patch = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), mat);
+    patch.rotation.x = -Math.PI / 2;
+    patch.position.copy(best).add(new THREE.Vector3(0, -0.6, 0));
+    scene.add(patch);
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 5);
+    cam.position.copy(patch.position).add(new THREE.Vector3(0, 0.25, 0.001));
+    cam.lookAt(patch.position);
+    const rt = new THREE.WebGLRenderTarget(4, 4);
+    const prevK = U.lampFactor.value, prevOn = bakeUniforms.uBakeOn.value, prevRT = renderer.getRenderTarget();
+    const prevAuto = renderer.shadowMap.autoUpdate;
+    U.lampFactor.value = 1; bakeUniforms.uBakeOn.value = 1;
+    let level = 0;
+    try {
+      renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, cam);
+      const px = new Uint8Array(4 * 16);
+      renderer.readRenderTargetPixels(rt, 0, 0, 4, 4, px);
+      for (let i = 0; i < px.length; i += 4) level = Math.max(level, px[i], px[i + 1], px[i + 2]);
+    } catch (e) { level = 0; }
+    renderer.setRenderTarget(prevRT);
+    renderer.shadowMap.autoUpdate = prevAuto;
+    U.lampFactor.value = prevK; bakeUniforms.uBakeOn.value = prevOn;
+    rt.dispose(); mat.dispose(); patch.geometry.dispose();
+    this.testLevel = level;
+    return level > 6;
   }
 
   bake() {
