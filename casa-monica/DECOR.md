@@ -222,7 +222,7 @@ Use the same position and rotation as the cabana. `count` 3, `initials` `["J", "
 
 ### Wedding weekend (`js/weekend.js`)
 
-Everything for the welcome party (pavilion and pool) and the rehearsal dinner (pavilion) is in the one group `weekend`, under one switch. While it is on, the everyday loungers/umbrellas and bistro tables are cleared to make room.
+Everything for the welcome party (pavilion and pool) and the rehearsal dinner (pavilion) is in the one group `weekend`, under one switch. While it is on, the everyday bistro tables are cleared to make room; the loungers and umbrellas stay.
 
 | Builder | Where in the default layout |
 | --- | --- |
@@ -233,14 +233,11 @@ Everything for the welcome party (pavilion and pool) and the rehearsal dinner (p
 | `dinnerLayers` | each dinner table: brass tapers, menus, place cards, green goblets, chair-back sprigs with blush ribbon |
 | `welcomeSign` | easel by the entrance |
 | `floorLanterns` (`sizes`) | lantern path from the entrance to the porch |
-| `neonWall` | boxwood wall with a blush neon "J & C", north wing (photo spot) |
 | `escortDisplay`, `guestbookTable` | porch under the pavilion |
 | `lemonTree` | porch and north wall |
-| `loungeVignette` (`seed`, `pillows`) | four kilim-rug lounges along the north and east sides |
-| `champagneTower` (`levels`) | east side of the pool |
-| `gelatoCart` | east side, near the cabanas |
+| `champagneTower` (`levels`) | south-west corner of the pool, near the bar |
+| `gelatoCart` | south-east corner, past the cabanas |
 | `floatingBlooms` (`blooms`, `candles`) | drifting on the pool |
-| `musicians` | string trio between the pavilion and the bar |
 | `cocktailSign`, `citrusBowl` (`fruit`), `canopyGarland` (`length`) | the bar |
 | `monogramProjection` (`size`) | "J & C" light projected on the east wing at night |
 
