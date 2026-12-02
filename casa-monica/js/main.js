@@ -42,14 +42,14 @@ function fillTexture(t, r) {
   t.image = r.bitmap; t.flipY = false; t.needsUpdate = true;
 }
 import { buildArchitecture } from './building.js?v=c254ea363e';
-import { buildPool } from './pool.js?v=bea7f8bb30';
+import { buildPool } from './pool.js?v=6e0ad0c871';
 import { buildSurroundings } from './surroundings.js?v=aad5ae440d';
 import { buildDecor } from './decor.js?v=dec06c5b3f';
-import { SkySystem } from './sky.js?v=0db518bd3d';
+import { SkySystem } from './sky.js?v=af44862bcf';
 import { Navigator } from './nav.js?v=a81d4cd34c';
 import { BakedLights, bakeUniforms } from './bakedlight.js?v=c25c7884ba';
 import { LightPool } from './lightpool.js?v=787d7bd709';
-import { STOPS } from './tour.js?v=f695b8aeb9';
+import { STOPS } from './tour.js?v=adc8d4d22f';
 
 const $ = (s) => document.querySelector(s);
 const ui = {

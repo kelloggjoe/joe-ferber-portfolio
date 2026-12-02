@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { colliders, floors } from './common.js?v=fb8378f125';
-import { Tour } from './tour.js?v=f695b8aeb9';
+import { Tour } from './tour.js?v=adc8d4d22f';
 
 export const VIEWS = {
   overview: { label: 'Overview', pos: [30, 40, 36], target: [0, 0, 0] },

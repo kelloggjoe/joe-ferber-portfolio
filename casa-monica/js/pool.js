@@ -235,7 +235,7 @@ export function buildPool(scene) {
   // Underwater lights at night
   const pl = new THREE.PointLight(0x6fe3ff, 0, 14, 1.6);
   pl.position.set(POOL.cx, -0.3, POOL.cz);
-  nightLight(pl, 14, 0);
+  nightLight(pl, 8, 0);
   root.add(pl);
 
   // Sign + life ring on the north wing wall

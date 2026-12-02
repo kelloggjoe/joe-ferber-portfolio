@@ -162,7 +162,7 @@ export class SkySystem {
     U.sunColor.value.copy(lightCol).multiplyScalar(Math.max(lightI / 3.6, 0.0));
     U.translucency.value.copy(lightCol).multiplyScalar(0.09 * lightI);
     U.caustics.value = day;
-    U.poolGlow.value = THREE.MathUtils.smoothstep(n, 0.3, 0.9) * 1.6;
+    U.poolGlow.value = THREE.MathUtils.smoothstep(n, 0.3, 0.9) * 0.9;
     // ambient
     this.hemi.color.setRGB(0.8 - 0.65 * n, 0.88 - 0.7 * n, 1.0 - 0.72 * n).lerp(new THREE.Color(1, 0.8, 0.65), warm * day * 0.35);
     this.hemi.groundColor.setRGB(0.6 - 0.5 * n, 0.56 - 0.47 * n, 0.5 - 0.4 * n);
