@@ -16,6 +16,7 @@ import { project } from "./route.js";
 import { RIVER } from "./eggs.js";
 import {
   PARKS, LAKEFRONT, AIRPORTS, INDUSTRY, RAILYARDS, LOOP, CORE, EXPRESSWAYS, DIAGONALS, LANDMARKS,
+  EVANSTON_CORE, CAMPUS, EVANSTON_SOUTH,
 } from "./city-data.js";
 
 export const ISO_C = Math.SQRT1_2;
@@ -83,6 +84,7 @@ const WALLS = {
   glass: ["#6e9cc4", "#5b84ae", "#86b3d3", "#4c6d8c", "#7fa6a8", "#5f7e98"],
   concrete: ["#d8d3c8", "#c9c3b6", "#e6e1d6", "#b7b1a5", "#cfc6b4"],
   dark: ["#3a4049", "#454b52", "#2f353d"],
+  leafy: ["#efe9dc", "#d9d2bf", "#b9c4b0", "#a9b8c4", "#c98f6b", "#e3d6b4", "#9fae9a", "#b55b45", "#d6c3a8"],
   plain: ["#b9b3a6", "#a99f8f", "#c8b89b", "#9da3a8", "#b2654b", "#c4bcae"],
 };
 const ROOFS = ["#8c8a85", "#9b9891", "#b3b0a8", "#7e7b76", "#c8c5bd", "#a7a39b"];
@@ -228,6 +230,8 @@ export function createCity(net) {
   const rail = RAILYARDS.map(rect);
   const loop = rect(LOOP);
   const core = CORE.map(rect);
+  const evCore = rect(EVANSTON_CORE);
+  const campus = rect(CAMPUS);
   // The model covers the system plus a margin; beyond it is plain land.
   const aoi = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   for (const t of net.tracks) {
@@ -336,7 +340,7 @@ export function createCity(net) {
   // -------------------------------------------------------------------------
   // Blocks
 
-  const ZONE_MAX = { loop: 340, core: 240, highrise: 180, park: 30, cemetery: 20, industrial: 50, airport: 20 };
+  const ZONE_MAX = { loop: 340, core: 240, highrise: 180, evcore: 110, campus: 45, park: 30, cemetery: 20, industrial: 50, airport: 20 };
   const blocks = new Map();
   let contentCount = 0;
 
@@ -350,15 +354,18 @@ export function createCity(net) {
     const lat = latOf(y);
     for (const a of airports) if (inR(a, x, y)) return "airport";
     for (const p of parks) if (inR(p, x, y)) return p.cemetery ? "cemetery" : "park";
+    if (inR(campus, x, y)) return "campus";
     const sd = shoreDist(x, y);
     const pw = parkWidth(lat);
     if (sd < pw) return "park";
     for (const r of rail) if (inR(r, x, y)) return "rail";
     if (inR(loop, x, y)) return "loop";
     for (const r of core) if (inR(r, x, y)) return "core";
+    if (inR(evCore, x, y)) return "evcore";
     if (lat > 41.895 && lat < 42.0 && sd < pw + 420) return "highrise";
     if (lat > 41.76 && lat < 41.8 && sd < pw + 220) return "highrise";
     for (const r of industry) if (inR(r, x, y)) return "industrial";
+    if (lat > EVANSTON_SOUTH) return "leafy";
     return Math.hypot(x - GX, y - GY) < 10500 ? "dense" : "bungalow";
   }
 
@@ -409,8 +416,9 @@ export function createCity(net) {
     const out = { objs: [], ground: [] };
     const rnd = rng(hash(b.i, b.j, 1));
     const z = b.zone;
-    if (z === "dense" || z === "bungalow") { if (lod < 3) growHouses(b, rnd, lod, out); }
-    else if (z === "loop" || z === "core" || z === "highrise") growDowntown(b, rnd, lod, out);
+    if (z === "dense" || z === "bungalow" || z === "leafy") { if (lod < 3) growHouses(b, rnd, lod, out); }
+    else if (z === "loop" || z === "core" || z === "highrise" || z === "evcore") growDowntown(b, rnd, lod, out);
+    else if (z === "campus") { if (lod < 3) growCampus(b, rnd, lod, out); }
     else if (z === "industrial") { if (lod < 3) growIndustry(b, rnd, lod, out); }
     else if (z === "park" || z === "cemetery") { if (lod < 3) growPark(b, rnd, lod, out); }
     else if (z === "rail") growRail(b, rnd, lod, out);
@@ -419,8 +427,13 @@ export function createCity(net) {
     return out;
   }
 
+  // Houses are built a row at a time, the way Chicago blocks mostly were:
+  // one type and one brick down a side of the block, with the odd
+  // exception, so neighborhoods read as calm texture rather than noise.
+  // Evanston gets bigger lots, pitched roofs and a lot more trees.
   function growHouses(b, rnd, lod, out) {
-    const dense = b.zone === "dense";
+    const z = b.zone;
+    const dense = z === "dense", leafy = z === "leafy";
     const mid = (b.bx0 + b.bx1) / 2;
     const rows = [
       { x0: b.bx0, x1: mid - 2, face: "w", art: mod(b.i, 8) === 0 },
@@ -428,28 +441,37 @@ export function createCity(net) {
     ];
     const artN = mod(b.j, 4) === 0, artS = mod(b.j + 1, 4) === 0;
     const len = b.by1 - b.by0;
-    const n = Math.max(1, Math.floor(len / (dense ? 7.6 : 9.8)));
+    const n = Math.max(1, Math.floor(len / (leafy ? 15 : dense ? 7.6 : 9.8)));
     const lw = len / n;
-    const brickish = () => (rnd() < 0.72 ? pick(rnd, WALLS.brick) : rnd() < 0.5 ? pick(rnd, WALLS.grey) : pick(rnd, WALLS.light));
     const lotFp = (row, setback, depth, ly0, ly1) => row.face === "w"
       ? { x0: row.x0 + setback, x1: Math.min(row.x1 - 0.5, row.x0 + setback + depth), y0: ly0, y1: ly1 }
       : { x1: row.x1 - setback, x0: Math.max(row.x0 + 0.5, row.x1 - setback - depth), y0: ly0, y1: ly1 };
+    const storeWall = pick(rnd, WALLS.brick);
 
     for (const row of rows) {
+      const rowWall = dense ? (rnd() < 0.7 ? pick(rnd, WALLS.brick) : pick(rnd, WALLS.grey)) : pick(rnd, WALLS.bungalow);
+      const rowRoof = pick(rnd, ROOFS);
+      const rowShingle = pick(rnd, SHINGLES);
+      const rowTall = rnd() < 0.5;
+      const streetX = row.face === "w" ? b.bx0 : b.bx1;
+      const out1 = row.face === "w" ? -1 : 1;
+      const parkway = (k) => {
+        const p = leafy ? 0.95 : dense ? 0.55 : 0.7;
+        if (rnd() >= p) return;
+        const tx = streetX + out1 * 3, ty = b.by0 + (k + 0.5) * lw + (rnd() - 0.5) * 3;
+        const r = lod >= 2 ? 5.5 : leafy ? 4.5 + rnd() * 2 : 2.8 + rnd() * 1.6;
+        if (clear(tx, ty, 2)) out.objs.push({ k: "tree", x: tx, y: ty, r, h: r * 2.2 + 3 });
+      };
       if (lod >= 2) {
         // Far out, a run of houses reads as one long roofline.
         let k = 0;
         while (k < n) {
-          const k1 = Math.min(n, k + 3 + Math.floor(rnd() * 4));
+          const k1 = Math.min(n, k + (leafy ? 2 : 4) + Math.floor(rnd() * 3));
           const store = row.art || (artN && k < 2) || (artS && k1 > n - 2);
-          const h = store ? 9 + rnd() * 4 : dense ? 7 + rnd() * 5 : 5 + rnd() * 2;
-          const fp = lotFp(row, store ? 0 : dense ? 4 : 7, store ? 22 : dense ? 19 : 15, b.by0 + k * lw + 0.6, b.by0 + k1 * lw - 0.6);
-          if (usable(b, fp)) out.objs.push({ k: "box", ...fp, z0: 0, h, wall: dense || store ? brickish() : pick(rnd, WALLS.bungalow), roof: pick(rnd, ROOFS), mat: "plain" });
-          if (rnd() < 0.5) {
-            const ty = b.by0 + (k + rnd() * (k1 - k)) * lw;
-            const tx = row.face === "w" ? b.bx0 - 3 : b.bx1 + 3;
-            if (clear(tx, ty, 2)) out.objs.push({ k: "tree", x: tx, y: ty, r: 5.5, h: 9 });
-          }
+          const h = store ? 10 : leafy ? 7 : dense ? (rowTall ? 11 : 8) : 5.5;
+          const fp = lotFp(row, store ? 0 : leafy ? 9 : dense ? 4 : 7, store ? 22 : leafy ? 13 : dense ? 19 : 15, b.by0 + k * lw + 0.6, b.by0 + k1 * lw - 0.6);
+          if (usable(b, fp)) out.objs.push({ k: "box", ...fp, z0: 0, h, wall: store ? storeWall : leafy ? pick(rnd, WALLS.leafy) : rowWall, roof: leafy ? rowShingle : rowRoof, mat: "plain" });
+          if (rnd() < (leafy ? 0.9 : 0.5)) parkway(k + Math.floor(rnd() * (k1 - k)));
           k = k1;
         }
         continue;
@@ -458,61 +480,80 @@ export function createCity(net) {
         const ly0 = b.by0 + k * lw, ly1 = ly0 + lw;
         const cy = (ly0 + ly1) / 2;
         const store = row.art || (artN && k < 2) || (artS && k >= n - 2);
-        const streetX = row.face === "w" ? b.bx0 : b.bx1;
-        const out1 = row.face === "w" ? -1 : 1;
-        if (!store && rnd() < (dense ? 0.62 : 0.8)) {
-          const tx = streetX + out1 * 3, ty = cy + (rnd() - 0.5) * 3;
-          if (clear(tx, ty, 2)) out.objs.push({ k: "tree", x: tx, y: ty, r: 2.8 + rnd() * 1.6, h: 7 + rnd() * 4 });
-        }
-        if (lod === 0 && rnd() < (store ? 0.5 : 0.28)) {
-          const cx2 = streetX + out1 * 5.4;
-          if (clear(cx2, cy, 3)) out.objs.push({ k: "car", x: cx2, y: cy + (rnd() - 0.5) * 2, dir: 1, color: pick(rnd, CARS) });
-        }
-        if (!store && rnd() < 0.05) {
-          if (rnd() < 0.6) out.objs.push({ k: "tree", x: (row.x0 + row.x1) / 2, y: cy, r: 4 + rnd() * 2, h: 10 });
-          continue;
-        }
+        if (!store) parkway(k);
         let o;
         if (store) {
-          const floors = 2 + (rnd() < 0.45 ? 1 : 0);
-          o = { ...lotFp(row, 0, 22, ly0 + 0.15, ly1 - 0.15), h: floors * 3.7 + 0.8, wall: brickish(), mat: "brick", fh: 3.7, store: pick(rnd, AWNINGS), storeFace: row.face === "e" ? "e" : (artS && k >= n - 2 ? "s" : "w") };
+          o = { ...lotFp(row, 0, 22, ly0 + 0.15, ly1 - 0.15), h: (rowTall ? 3 : 2) * 3.7 + 0.8, wall: storeWall, mat: "brick", fh: 3.7, store: pick(rnd, AWNINGS), storeFace: row.face === "e" ? "e" : "w" };
           if (artS && k === n - 1) o.storeFace = "s";
+        } else if (leafy) {
+          o = { ...lotFp(row, 9, 13, ly0 + 2.5, ly1 - 2.5), h: 7, wall: pick(rnd, WALLS.leafy), mat: "frame", fh: 3.4, roofT: rnd() < 0.55 ? "gable" : "hip", rh: 4.2, roof: pick(rnd, SHINGLES) };
         } else if (dense) {
-          const r = rnd();
-          if (r < 0.18) o = { ...lotFp(row, 5, 14, ly0 + 0.9, ly1 - 0.9), h: 4.2, wall: pick(rnd, WALLS.frame), mat: "frame", fh: 3.3, roofT: "gable", rh: 3.4, roof: pick(rnd, SHINGLES) };
-          else if (r < 0.58) o = { ...lotFp(row, 4.5, 19, ly0 + 0.4, ly1 - 0.4), h: 7.8, wall: brickish(), mat: "brick", fh: 3.5 };
-          else if (r < 0.9 || k + 1 >= n) o = { ...lotFp(row, 4, 20, ly0 + 0.3, ly1 - 0.3), h: 11.4, wall: rnd() < 0.45 ? pick(rnd, WALLS.grey) : brickish(), mat: "brick", fh: 3.5 };
-          else {
-            o = { ...lotFp(row, 3, 30, ly0 + 0.4, ly1 + lw - 0.4), h: 12.5, wall: brickish(), mat: "brick", fh: 3.4 };
-            k++;
-          }
+          const tall = rnd() < 0.85 ? rowTall : !rowTall;
+          const wall = rnd() < 0.85 ? rowWall : pick(rnd, WALLS.grey);
+          o = tall
+            ? { ...lotFp(row, 4, 20, ly0 + 0.3, ly1 - 0.3), h: 11.4, wall, mat: "brick", fh: 3.5, roof: rowRoof }
+            : { ...lotFp(row, 4.5, 19, ly0 + 0.4, ly1 - 0.4), h: 7.8, wall, mat: "brick", fh: 3.5, roof: rowRoof };
         } else {
-          const r = rnd();
-          if (r < 0.72) o = { ...lotFp(row, 7, 15, ly0 + 1.6, ly1 - 1.6), h: 4.4, wall: pick(rnd, WALLS.bungalow), mat: "brick", fh: 3.6, roofT: "hip", rh: 3.0, roof: pick(rnd, SHINGLES) };
-          else if (r < 0.88) o = { ...lotFp(row, 6, 18, ly0 + 0.8, ly1 - 0.8), h: 7.6, wall: brickish(), mat: "brick", fh: 3.5 };
-          else o = { ...lotFp(row, 7, 14, ly0 + 1.8, ly1 - 1.8), h: 5.6, wall: pick(rnd, WALLS.frame), mat: "frame", fh: 3.1, roofT: "gable", rh: 3.6, roof: pick(rnd, SHINGLES) };
+          o = { ...lotFp(row, 7, 15, ly0 + 1.6, ly1 - 1.6), h: 4.4, wall: rnd() < 0.85 ? rowWall : pick(rnd, WALLS.bungalow), mat: "brick", fh: 3.6, roofT: "hip", rh: 3.0, roof: rowShingle };
         }
-        o.k = "box"; o.z0 = 0; o.roof = o.roof || pick(rnd, ROOFS); o.seed = hash(b.i, b.j, k * 2 + (row.face === "e" ? 1 : 0));
+        o.k = "box"; o.z0 = 0; o.roof = o.roof || rowRoof; o.seed = hash(b.i, b.j, k * 2 + (row.face === "e" ? 1 : 0));
         if (!usable(b, o)) continue;
         out.objs.push(o);
-        if (!store && rnd() < (dense ? 0.35 : 0.7)) {
-          const gy0 = cy - 3, gy1 = cy + 3;
-          const g = row.face === "w" ? { x0: row.x1 - 6.5, x1: row.x1 - 0.5, y0: gy0, y1: gy1 } : { x0: row.x0 + 0.5, x1: row.x0 + 6.5, y0: gy0, y1: gy1 };
-          if (usable(b, g)) out.objs.push({ k: "box", ...g, z0: 0, h: 3, wall: rnd() < 0.5 ? pick(rnd, WALLS.frame) : pick(rnd, WALLS.brick), roof: pick(rnd, ROOFS), mat: "plain" });
-        }
-        if (rnd() < 0.32) {
-          const tx = row.face === "w" ? row.x1 - 10 : row.x0 + 10;
-          if (clear(tx, cy, 3)) out.objs.push({ k: "tree", x: tx, y: cy + (rnd() - 0.5) * 3, r: 3.5 + rnd() * 2.5, h: 9 + rnd() * 5 });
+        const yardTrees = leafy ? 1 + (rnd() < 0.6 ? 1 : 0) : rnd() < (dense ? 0.25 : 0.3) ? 1 : 0;
+        for (let t = 0; t < yardTrees; t++) {
+          const tx = row.face === "w" ? row.x1 - 6 - rnd() * 6 : row.x0 + 6 + rnd() * 6;
+          const ty = cy + (rnd() - 0.5) * lw * 0.6;
+          const r = leafy ? 4.5 + rnd() * 2.5 : 3.5 + rnd() * 2;
+          if (clear(tx, ty, 3)) out.objs.push({ k: "tree", x: tx, y: ty, r, h: r * 2.2 + 4 });
         }
       }
+    }
+  }
+
+  // Northwestern: collegiate Gothic halls in limestone with slate roofs,
+  // set around lawns, and the odd newer building in glass.
+  function growCampus(b, rnd, lod, out) {
+    const STONE = ["#d9cfb3", "#cbbfa3", "#d4c8aa", "#c2b493"];
+    const d = b.by1 - b.by0;
+    const mx = (b.bx0 + b.bx1) / 2;
+    if (lod <= 1) {
+      out.ground.push({ x0: mx - 1.5, x1: mx + 1.5, y0: b.by0, y1: b.by1, c: "#dcd5c4" });
+      out.ground.push({ x0: b.bx0, x1: b.bx1, y0: b.by0 + d / 2 - 1.5, y1: b.by0 + d / 2 + 1.5, c: "#dcd5c4" });
+    }
+    const halls = [
+      { x0: b.bx0 + 2, x1: b.bx0 + 16, y0: b.by0 + 8, y1: b.by0 + d * 0.45 },
+      { x0: b.bx0 + 2, x1: b.bx0 + 16, y0: b.by0 + d * 0.55, y1: b.by1 - 8 },
+      { x0: b.bx1 - 16, x1: b.bx1 - 2, y0: b.by0 + 8, y1: b.by0 + d * 0.45 },
+      { x0: b.bx0 + 22, x1: b.bx1 - 22, y0: b.by0 + 2, y1: b.by0 + 15 },
+      { x0: b.bx0 + 22, x1: b.bx1 - 22, y0: b.by1 - 15, y1: b.by1 - 2 },
+    ];
+    for (const fp of halls) {
+      if (rnd() < 0.3 || !usable(b, fp)) continue;
+      const alongY = fp.y1 - fp.y0 > fp.x1 - fp.x0;
+      const modern = rnd() < 0.15;
+      out.objs.push(modern
+        ? { k: "box", ...fp, z0: 0, h: 18 + rnd() * 10, wall: pick(rnd, ["#a9c2d2", "#e6e9ea", "#7fa6a8"]), roof: "#b3b0a8", mat: "glass", fh: 4.2, seed: hash(b.i, b.j, fp.x0 | 0) }
+        : { k: "box", ...fp, z0: 0, h: 11 + rnd() * 7, wall: pick(rnd, STONE), roof: "#5a6470", mat: "brick", fh: 4.2, roofT: alongY ? "gable" : "hip", rh: 6, seed: hash(b.i, b.j, fp.y0 | 0) });
+      if (!modern && rnd() < 0.25) {
+        const tx = alongY ? (fp.x0 + fp.x1) / 2 : fp.x1 - 5, ty = alongY ? fp.y1 - 5 : (fp.y0 + fp.y1) / 2;
+        out.objs.push({ k: "box", x0: tx - 3.5, x1: tx + 3.5, y0: ty - 3.5, y1: ty + 3.5, z0: 0, h: 24, wall: pick(rnd, STONE), roof: "#5a6470", mat: "brick", fh: 4.2, roofT: "hip", rh: 6, key: tx + ty + 0.5 });
+      }
+    }
+    const trees = lod <= 1 ? 14 : 5;
+    for (let k = 0; k < trees; k++) {
+      const x = b.bx0 + 20 + rnd() * (b.bx1 - b.bx0 - 40), y = b.by0 + 18 + rnd() * (d - 36);
+      if (Math.abs(x - mx) < 3 || !clear(x, y, 4) || (b.mixed && inLake(x, y))) continue;
+      const r = lod >= 2 ? 7 : 3.5 + rnd() * 3;
+      out.objs.push({ k: "tree", x, y, r, h: r * 2.3 + 3 });
     }
   }
 
   function growDowntown(b, rnd, lod, out) {
     const z = b.zone;
     const bw = b.bx1 - b.bx0, bd = b.by1 - b.by0;
-    const nx = bw > 70 && rnd() < 0.45 ? 2 : 1;
-    const ny = 2 + (rnd() < 0.5 ? 1 : 0);
+    // Downtown blocks hold one or two big buildings, not a crowd of small ones.
+    const nx = z === "highrise" && bw > 70 && rnd() < 0.3 ? 2 : 1;
+    const ny = z === "loop" ? 1 + (rnd() < 0.6 ? 1 : 0) : 2;
     for (let gx = 0; gx < nx; gx++) {
       for (let gy = 0; gy < ny; gy++) {
         const fp = {
@@ -529,12 +570,13 @@ export function createCity(net) {
         }
         if (!usable(b, fp, 0.55)) continue;
         let H, mat;
-        if (z === "loop") H = 40 + 270 * rnd() ** 2.3;
-        else if (z === "core") H = 15 + 190 * rnd() ** 2.6;
+        if (z === "loop") H = 70 + 230 * rnd() ** 1.5;
+        else if (z === "core") H = 25 + 180 * rnd() ** 1.8;
+        else if (z === "evcore") H = 12 + 75 * rnd() ** 2.2;
         else H = rnd() < 0.5 ? 35 + 130 * rnd() ** 1.5 : 12 + 14 * rnd();
         if (lod === 3 && H < 30) continue;
         const r1 = rnd();
-        if (z === "highrise") mat = H > 30 ? (r1 < 0.5 ? "concrete" : r1 < 0.8 ? "glass" : "brick") : "brick";
+        if (z === "highrise" || z === "evcore") mat = H > 30 ? (r1 < 0.5 ? "concrete" : r1 < 0.8 ? "glass" : "brick") : "brick";
         else if (H > 120) mat = r1 < 0.6 ? "glass" : r1 < 0.85 ? "concrete" : "dark";
         else mat = r1 < 0.35 ? "glass" : r1 < 0.7 ? "concrete" : "brick";
         const wall = mat === "brick" ? (rnd() < 0.6 ? pick(rnd, WALLS.brick) : pick(rnd, WALLS.light)) : pick(rnd, WALLS[mat]);
@@ -559,7 +601,7 @@ export function createCity(net) {
         } else {
           out.objs.push({ k: "box", ...cur, z0, h: H - z0, wall, roof: pick(rnd, ROOFS), mat, fh, seed, tank: mat === "brick" && H < 70 && rnd() < 0.3 });
         }
-        if (lod <= 1 && H > 20) {
+        if (lod <= 1 && H > 20 && rnd() < 0.5) {
           const cw = (cur.x1 - cur.x0) * (0.25 + rnd() * 0.2), cd = (cur.y1 - cur.y0) * (0.25 + rnd() * 0.2);
           const cx = (cur.x0 + cur.x1) / 2 + (rnd() - 0.5) * 4, cy = (cur.y0 + cur.y1) / 2 + (rnd() - 0.5) * 4;
           out.objs.push({ k: "box", x0: cx - cw / 2, x1: cx + cw / 2, y0: cy - cd / 2, y1: cy + cd / 2, z0: H, h: 3 + rnd() * 4, wall: "#c9c6bf", roof: "#a9a7a1", mat: "plain" });
@@ -802,7 +844,7 @@ export function createCity(net) {
         }
         const b = block(i, j);
         if (b.zone === "water" || !hits(b, b.maxH)) continue;
-        if (lod === 3 && !(b.zone === "loop" || b.zone === "core" || b.zone === "highrise")) continue;
+        if (lod === 3 && !(b.zone === "loop" || b.zone === "core" || b.zone === "highrise" || b.zone === "evcore")) continue;
         const ct = contents(b, lod);
         if (lod < 3) for (const g of ct.ground) groundItem(R, g, b);
         for (const o of ct.objs) objs.push(o);
@@ -826,25 +868,27 @@ export function createCity(net) {
 
   function groundBlock(b, lod, quad, lamps, R) {
     const z = b.zone;
-    if (z === "park" || z === "cemetery") { quad(0, z === "park" ? GROUND.grass : GROUND.cem, b.x0, b.y0, b.x1, b.y1); return; }
+    if (z === "park" || z === "cemetery" || (z === "campus" && lod === 3)) { quad(0, z === "cemetery" ? GROUND.cem : GROUND.grass, b.x0, b.y0, b.x1, b.y1); return; }
     if (z === "airport") { quad(0, GROUND.concrete, b.x0, b.y0, b.x1, b.y1); return; }
     if (lod === 3) {
       const tones = {
         dense: ["#c2a98f", "#bca48c", "#c7b097", "#b9a68f"], bungalow: ["#b4b28c", "#aeb087", "#b9b591", "#a9ad84"],
-        loop: ["#c9c4bb"], core: ["#c4beb3", "#c9c2b6"], highrise: ["#bfbcaa", "#c6c0ad"],
+        loop: ["#c9c4bb"], core: ["#c4beb3", "#c9c2b6"], highrise: ["#bfbcaa", "#c6c0ad"], evcore: ["#c4beb3"],
+        leafy: ["#9db87c", "#a4bd82", "#98b478"], campus: ["#a3c27a"],
         industrial: ["#b5b1a8", "#aeaaa1"], rail: ["#a39884"],
       }[z] || ["#bdb6a6"];
       quad(1, tones[b.tone % tones.length], b.bx0 - 3, b.by0 - 3, b.bx1 + 3, b.by1 + 3);
       if (R.pal.night && (mod(b.i, 8) === 0 || mod(b.j, 4) === 0)) quad(5, LAMP, b.x0 - 5, b.y0 - 5, b.x0 + 5, b.y0 + 5);
       return;
     }
-    const green = z === "dense" || z === "bungalow" || z === "highrise";
+    if (z === "campus") { quad(0, "#9cc66a", b.x0, b.y0, b.x1, b.y1); return; }
+    const green = z === "dense" || z === "bungalow" || z === "highrise" || z === "leafy";
     quad(1, green ? GROUND.parkway : GROUND.sidewalk, b.bx0 - 4, b.by0 - 4, b.bx1 + 4, b.by1 + 4);
     if (green) quad(2, GROUND.sidewalk, b.bx0 - 2, b.by0 - 2, b.bx1 + 2, b.by1 + 2);
-    const lot = { dense: GROUND.yard, bungalow: GROUND.yardB, highrise: GROUND.yard, loop: GROUND.plaza, core: GROUND.plaza, industrial: GROUND.ind, rail: GROUND.rail }[z] || GROUND.yard;
+    const lot = { dense: GROUND.yard, bungalow: GROUND.yardB, leafy: "#98c066", highrise: GROUND.yard, evcore: GROUND.plaza, loop: GROUND.plaza, core: GROUND.plaza, industrial: GROUND.ind, rail: GROUND.rail }[z] || GROUND.yard;
     if (z === "rail") quad(3, lot, b.x0, b.y0, b.x1, b.y1);
     else quad(3, lot, b.bx0, b.by0, b.bx1, b.by1);
-    if (z === "dense" || z === "bungalow") {
+    if (z === "dense" || z === "bungalow" || z === "leafy") {
       const mid = (b.bx0 + b.bx1) / 2;
       quad(4, GROUND.alley, mid - 2, b.by0, mid + 2, b.by1);
     }
@@ -963,7 +1007,8 @@ function landmarkPart(p, cx, cy) {
     silver: { wall: "#a9c3d6", roof: "#9aa9b5", mat: "glass", fh: 3.6 },
   };
   if (p.t === "box") {
-    const s = STYLE[p.style] || { wall: p.color, roof: p.roof || "#a7a39b", mat: p.columns ? "columns" : "brick", fh: p.fh || 4 };
+    const s = STYLE[p.style] || { wall: p.color, roof: p.roof || "#a7a39b", mat: p.mat || (p.columns ? "columns" : "brick"), fh: p.fh || 4 };
+    if (p.roofT) Object.assign(s, { roofT: p.roofT, rh: p.rh, roof: p.roof || s.roof });
     return withKey({ k: "box", x0: x - p.w / 2, x1: x + p.w / 2, y0: y - p.d / 2, y1: y + p.d / 2, z0, h: p.h, ...s, seed: hash(x | 0, y | 0) });
   }
   if (p.t === "frustum") return withKey({ k: "frustum", x, y, w: p.w, d: p.d, tw: p.tw, td: p.td, z0, h: p.h, xbrace: p.xbrace });

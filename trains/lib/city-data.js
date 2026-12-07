@@ -87,7 +87,6 @@ export const CORE = [
   [41.8780, 41.8900, -87.6600, -87.6420],
   [41.8600, 41.8725, -87.6420, -87.6230],
   [41.9030, 41.9100, -87.6350, -87.6230],
-  [42.0430, 42.0520, -87.6880, -87.6770],
   [41.8840, 41.8900, -87.6245, -87.6150],
 ];
 
@@ -128,6 +127,12 @@ export const DIAGONALS = [
   [[41.8930, -87.6550], [41.9150, -87.6680], [41.9350, -87.6900], [41.9550, -87.7200], [41.9700, -87.7400]],
   // Vincennes / South Chicago are left out: they'd mostly run through park.
 ];
+
+// Downtown Evanston, Northwestern's lakefront campus, and the line south of
+// which Evanston's big old houses give way to Chicago's.
+export const EVANSTON_CORE = [42.0440, 42.0520, -87.6870, -87.6780];
+export const CAMPUS = [42.0495, 42.0680, -87.6795, -87.6700];
+export const EVANSTON_SOUTH = 42.0190;
 
 // Landmarks are built from simple solids. Sizes are meters; `at` is the
 // footprint centre. Each part: box (dx, dy offsets from centre, w east-west,
@@ -260,5 +265,161 @@ export const LANDMARKS = [
   {
     name: "Cloud Gate", at: [41.8827, -87.6233], foot: [20, 12],
     parts: [{ t: "bean" }],
+  },
+  // ---- More of downtown
+  {
+    name: "St. Regis Chicago", at: [41.8868, -87.6185], foot: [60, 36],
+    parts: [
+      { t: "box", w: 54, d: 30, h: 120, color: "#6faeb4", mat: "glass" },
+      { t: "box", dx: 3, w: 48, d: 26, z0: 120, h: 110, color: "#6faeb4", mat: "glass" },
+      { t: "box", dx: -2, w: 42, d: 22, z0: 230, h: 133, color: "#6faeb4", mat: "glass" },
+    ],
+  },
+  {
+    name: "Two Prudential Plaza", at: [41.8847, -87.6228], foot: [44, 44],
+    parts: [
+      { t: "box", w: 40, d: 40, h: 228, color: "#d3ccbf", mat: "concrete" },
+      { t: "box", w: 30, d: 30, z0: 228, h: 22, color: "#d3ccbf", mat: "concrete", roofT: "hip", rh: 34, roof: "#cfc9bd" },
+      { t: "spire", z0: 284, h: 20 },
+    ],
+  },
+  {
+    name: "One Prudential Plaza", at: [41.8837, -87.6232], foot: [62, 36],
+    parts: [{ t: "box", w: 58, d: 32, h: 183, color: "#cbc3b1", mat: "concrete" }, { t: "spire", dx: 10, z0: 183, h: 50 }],
+  },
+  {
+    name: "Aqua", at: [41.8865, -87.6197], foot: [40, 40],
+    parts: [{ t: "box", w: 38, d: 38, h: 262, color: "#e9ece8", mat: "white" }],
+  },
+  {
+    name: "Wrigley Building", at: [41.8892, -87.6245], foot: [60, 40],
+    parts: [
+      { t: "box", w: 55, d: 34, h: 45, color: "#f3efe4", mat: "white" },
+      { t: "box", dx: -12, w: 18, d: 18, z0: 45, h: 36, color: "#f3efe4", mat: "white" },
+      { t: "box", dx: -12, w: 11, d: 11, z0: 81, h: 10, color: "#f3efe4", mat: "white", roofT: "hip", rh: 9, roof: "#c2a865" },
+    ],
+  },
+  {
+    name: "Tribune Tower", at: [41.8904, -87.6234], foot: [46, 40],
+    parts: [
+      { t: "box", w: 44, d: 38, h: 92, color: "#d8ccad", fh: 4 },
+      { t: "box", w: 28, d: 26, z0: 92, h: 30, color: "#d8ccad", fh: 4 },
+      { t: "spire", dx: -12, dy: -11, z0: 122, h: 14, color: "#d8ccad" }, { t: "spire", dx: 12, dy: -11, z0: 122, h: 14, color: "#d8ccad" },
+      { t: "spire", dx: -12, dy: 11, z0: 122, h: 14, color: "#d8ccad" }, { t: "spire", dx: 12, dy: 11, z0: 122, h: 14, color: "#d8ccad" },
+    ],
+  },
+  {
+    name: "Chicago Board of Trade", at: [41.8779, -87.6324], foot: [56, 46],
+    parts: [
+      { t: "box", w: 54, d: 44, h: 118, color: "#cfc2a0", fh: 4 },
+      { t: "box", w: 34, d: 30, z0: 118, h: 26, color: "#cfc2a0", fh: 4 },
+      { t: "box", w: 20, d: 18, z0: 144, h: 8, color: "#cfc2a0", roofT: "hip", rh: 24, roof: "#5f7a6a" },
+      { t: "spire", z0: 176, h: 9, color: "#d8c27a" },
+    ],
+  },
+  {
+    name: "311 South Wacker", at: [41.8773, -87.6360], foot: [56, 56],
+    parts: [
+      { t: "box", w: 54, d: 54, h: 218, color: "#d6b9a5", mat: "concrete" },
+      { t: "box", w: 40, d: 40, z0: 218, h: 44, color: "#d6b9a5", mat: "concrete" },
+      { t: "cyl", r: 17, z0: 262, h: 30, color: "#e9f1f5", glass: true },
+    ],
+  },
+  {
+    name: "Franklin Center", at: [41.8806, -87.6350], foot: [52, 52],
+    parts: [
+      { t: "box", w: 50, d: 50, h: 200, color: "#a2705c" },
+      { t: "box", w: 36, d: 36, z0: 200, h: 60, color: "#a2705c" },
+      { t: "box", w: 24, d: 24, z0: 260, h: 44, color: "#a2705c" },
+      { t: "spire", dx: -9, dy: -9, z0: 304, h: 12 }, { t: "spire", dx: 9, dy: -9, z0: 304, h: 12 },
+      { t: "spire", dx: -9, dy: 9, z0: 304, h: 12 }, { t: "spire", dx: 9, dy: 9, z0: 304, h: 12 },
+    ],
+  },
+  {
+    name: "Chase Tower", at: [41.8814, -87.6297], foot: [62, 40],
+    parts: [{ t: "box", w: 60, d: 38, h: 259, color: "#bdb6a8", mat: "concrete" }],
+  },
+  {
+    name: "Daley Center", at: [41.8842, -87.6310], foot: [64, 42],
+    parts: [{ t: "box", w: 60, d: 40, h: 198, color: "#7a4a33", mat: "dark", fh: 5.5 }],
+  },
+  {
+    name: "CNA Center", at: [41.8770, -87.6247], foot: [52, 36],
+    parts: [{ t: "box", w: 50, d: 34, h: 183, color: "#b53a2c", mat: "concrete" }],
+  },
+  {
+    name: "Water Tower Place", at: [41.8977, -87.6224], foot: [72, 52],
+    parts: [
+      { t: "box", w: 70, d: 50, h: 40, color: "#e4dfd4", mat: "white" },
+      { t: "box", dx: 12, w: 40, d: 38, z0: 40, h: 222, color: "#e4dfd4", mat: "white" },
+    ],
+  },
+  {
+    name: "900 North Michigan", at: [41.8996, -87.6248], foot: [56, 46],
+    parts: [
+      { t: "box", w: 54, d: 44, h: 262, color: "#d9cdb2", mat: "concrete" },
+      ...[[-18, -14], [18, -14], [-18, 14], [18, 14]].map(([dx, dy]) => (
+        { t: "box", dx, dy, w: 10, d: 10, z0: 262, h: 4, color: "#e6ddc8", roofT: "hip", rh: 12, roof: "#e6ddc8" })),
+    ],
+  },
+  {
+    name: "Art Institute of Chicago", at: [41.8796, -87.6237], foot: [120, 62],
+    parts: [{ t: "box", w: 118, d: 58, h: 22, color: "#e3dbc8", roof: "#7a9a86", columns: true }],
+  },
+  {
+    name: "Union Station", at: [41.8787, -87.6403], foot: [100, 70],
+    parts: [{ t: "box", w: 98, d: 68, h: 30, color: "#d6cdb6", roof: "#9aa7a3", columns: true }],
+  },
+  {
+    name: "NEMA Chicago", at: [41.8673, -87.6245], foot: [34, 34],
+    parts: [{ t: "box", w: 32, d: 32, h: 271, color: "#e6e9ea", mat: "white" }],
+  },
+  {
+    name: "One Museum Park", at: [41.8668, -87.6230], foot: [36, 36],
+    parts: [{ t: "box", w: 34, d: 34, h: 221, color: "#a9c2d2", mat: "glass" }],
+  },
+
+  // ---- Evanston
+  {
+    name: "Grosse Point Lighthouse", at: [42.0638, -87.6797], foot: [30, 24],
+    parts: [
+      { t: "box", dx: -10, w: 14, d: 10, h: 7, color: "#e9e2d0", roofT: "gable", rh: 4, roof: "#8b4a3a" },
+      { t: "cyl", dx: 6, r: 3.6, h: 30, color: "#f4f1ea" },
+      { t: "cyl", dx: 6, r: 2.6, z0: 30, h: 4, color: "#3d4148", glass: true, dome: "#b33a2e" },
+    ],
+  },
+  {
+    name: "Deering Library", at: [42.0524, -87.6743], foot: [74, 30],
+    parts: [
+      { t: "box", w: 70, d: 24, h: 18, color: "#d9cfb3", roofT: "gable", rh: 10, roof: "#5a6470", fh: 5 },
+      { t: "box", dx: 0, dy: 10, w: 13, d: 10, h: 30, color: "#d9cfb3", roofT: "hip", rh: 6, roof: "#5a6470", fh: 5 },
+    ],
+  },
+  {
+    name: "Alice Millar Chapel", at: [42.0505, -87.6772], foot: [24, 56],
+    parts: [
+      { t: "box", w: 18, d: 44, h: 17, color: "#cbbfa3", roofT: "gable", rh: 10, roof: "#5a6470", fh: 6 },
+      { t: "box", dy: 25, w: 9, d: 9, h: 40, color: "#cbbfa3", fh: 6 },
+      { t: "spire", dy: 25, z0: 40, h: 14, color: "#cbbfa3" },
+    ],
+  },
+  {
+    name: "University Hall", at: [42.0511, -87.6757], foot: [24, 38],
+    parts: [
+      { t: "box", w: 20, d: 34, h: 15, color: "#cdbf9a", roofT: "gable", rh: 8, roof: "#5a6470", fh: 5 },
+      { t: "box", dy: 18, w: 8, d: 8, h: 30, color: "#cdbf9a", roofT: "hip", rh: 8, roof: "#5a6470", fh: 5 },
+    ],
+  },
+  {
+    name: "Ryan Field", at: [42.0656, -87.6923], foot: [150, 200],
+    field: { w: 60, d: 110 },
+    parts: [
+      { t: "box", dx: -55, w: 34, d: 170, h: 22, color: "#5b3d82", roof: "#8b8f96" },
+      { t: "box", dx: 55, w: 34, d: 170, h: 18, color: "#5b3d82", roof: "#8b8f96" },
+    ],
+  },
+  {
+    name: "Welsh-Ryan Arena", at: [42.0640, -87.6890], foot: [90, 76],
+    parts: [{ t: "box", w: 86, d: 72, h: 22, color: "#a5724f", roof: "#c9c6be", fh: 6 }],
   },
 ];

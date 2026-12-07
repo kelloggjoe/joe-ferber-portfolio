@@ -120,7 +120,7 @@ async function init() {
   bindInput();
   bindViewSwitch();
   resize();
-  fit();
+  startView();
   addEventListener("resize", () => { resize(); clampView(); });
   if (FEED_URL) pollFeed();
   tickClock();
@@ -195,6 +195,16 @@ function fit() {
     return;
   }
   setView((minX + maxX) / 2, (minY + maxY) / 2 - shiftDown, state.fitMpp);
+}
+
+// The city opens close in on downtown, the Loop and the river in front;
+// the fit button still shows the whole system.
+function startView() {
+  if (!state.city.on || new URLSearchParams(location.search).has("fit")) return fit();
+  state.fitMpp = fitMpp();
+  const p = project(41.8850, -87.6290, state.net.origin);
+  const cssMpp = Math.min(4, Math.max(1.8, 4200 / innerWidth));
+  setView(p.x, p.y, cssMpp * state.fb.scale);
 }
 
 function setView(cx, cy, mpp) {
@@ -778,15 +788,27 @@ function drawCity(now) {
     }
   }
   // Draw what's missing, nearest the middle first, within a frame's budget.
+  // With nothing coarser to stand in, a tile two levels up goes first:
+  // it costs about one tile and covers sixteen.
   missing.sort((a, b) => a.d - b.d);
+  const coarse = new Map();
+  for (const t of missing) {
+    const ptx = Math.floor(t.tx / 4), pty = Math.floor(t.ty / 4);
+    const key = `${lvl + 2}:${ptx}:${pty}`;
+    if (!c.tiles.has(key) && !c.tiles.has(`${lvl + 1}:${Math.floor(t.tx / 2)}:${Math.floor(t.ty / 2)}`)) {
+      coarse.set(key, { tx: ptx, ty: pty, key, lv: lvl + 2 });
+    }
+  }
+  missing.unshift(...coarse.values());
   const start = performance.now();
   for (const t of missing) {
     if (performance.now() - start > 12) break;
+    const lv = t.lv ?? lvl;
     const tile = document.createElement("canvas");
     tile.width = tile.height = TILE;
-    model.render(tile.getContext("2d", { alpha: false }), t.tx * span, t.ty * span, 2 ** lvl, TILE, phase);
+    model.render(tile.getContext("2d", { alpha: false }), t.tx * TILE * 2 ** lv, t.ty * TILE * 2 ** lv, 2 ** lv, TILE, phase);
     c.tiles.set(t.key, tile);
-    ctx.drawImage(tile, ...place(lvl, t.tx, t.ty));
+    if (lv === lvl) ctx.drawImage(tile, ...place(lvl, t.tx, t.ty));
   }
   // A few screens' worth of tiles stay cached for panning back.
   const keep = ((tx1 - tx0 + 1) * (ty1 - ty0 + 1)) * 3 + 12;
@@ -1070,11 +1092,14 @@ function drawCar3D(t, px, py, z, lineCol, night) {
   }
 }
 
+const VIEW_KEY = "trains-view-2";
+
 function bindViewSwitch() {
   const param = new URLSearchParams(location.search).get("view");
   let saved = null;
-  try { saved = localStorage.getItem("trains-view"); } catch {}
-  const start = param === "city" || param === "map" ? param : saved;
+  try { saved = localStorage.getItem(VIEW_KEY); } catch {}
+  // The city is the default; the flat map is one tap away and remembered.
+  const start = param === "city" || param === "map" ? param : saved || "city";
   document.querySelectorAll("#view-switch button").forEach((b) =>
     b.addEventListener("click", () => setCityView(b.dataset.view === "city", true)));
   setCityView(start === "city", false);
@@ -1085,7 +1110,7 @@ function setCityView(on, save) {
   document.documentElement.dataset.view = on ? "city" : "map";
   document.querySelectorAll("#view-switch button").forEach((b) =>
     b.setAttribute("aria-pressed", String((b.dataset.view === "city") === on)));
-  if (save) { try { localStorage.setItem("trains-view", on ? "city" : "map"); } catch {} }
+  if (save) { try { localStorage.setItem(VIEW_KEY, on ? "city" : "map"); } catch {} }
   if (c.on === on) return;
   if (on) ensureCity();
   // Keep the same spot and roughly the same zoom across the switch.
