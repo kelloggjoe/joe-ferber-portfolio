@@ -8,6 +8,7 @@ import { parsePositions, parseArrivals } from "./lib/cta.js";
 import { ICONS, PLACES } from "./lib/places.js";
 import { sunElevation, skyPhase } from "./lib/sky.js";
 import { toggleFavorite, loadFavorites, saveFavorites } from "./lib/favorites.js";
+import { createCity, isoX, isoY, fromIso, ISO_Z, segDist } from "./lib/city.js";
 
 const LINES = [
   ["red", "Red"], ["blue", "Blue"], ["brn", "Brown"], ["g", "Green"],
@@ -53,6 +54,7 @@ function updateSky() {
   readColors();
   document.querySelector('meta[name="theme-color"]').content = color("--ground");
   state.bgDirty = true;
+  state.city.tiles.clear();
 }
 
 const FRAMES = Object.fromEntries(Object.entries(SPRITES).map(([k, frames]) => [k, frames.map(parseSprite)]));
@@ -88,6 +90,8 @@ const state = {
   board: { open: false, line: "red", station: null, list: [], dataAt: 0, askedAt: 0, live: false, failedAt: 0, rows: [] },
   hover: null,
   selected: null,
+  // The city view: an isometric model drawn in cached tiles (lib/city.js).
+  city: { on: false, model: null, tiles: new Map(), phase: "", iso: null },
   live: { prev: new Map(), curr: new Map(), at: 0, ok: false, failed: false },
 };
 
@@ -114,6 +118,7 @@ async function init() {
   buildLegend();
   buildBoard();
   bindInput();
+  bindViewSwitch();
   resize();
   fit();
   addEventListener("resize", () => { resize(); clampView(); });
@@ -140,7 +145,7 @@ function indexTracks(net) {
     }
     for (const lane of t.lanes) {
       for (let i = 0; i + 3 < t.pts.length; i += 2) {
-        state.segsByLine[lane.code].push({ ax: t.pts[i], ay: t.pts[i + 1], bx: t.pts[i + 2], by: t.pts[i + 3], off: lane.off });
+        state.segsByLine[lane.code].push({ ax: t.pts[i], ay: t.pts[i + 1], bx: t.pts[i + 2], by: t.pts[i + 3], off: lane.off, t });
       }
     }
   }
@@ -152,7 +157,7 @@ function indexTracks(net) {
 
 function resize() {
   const dpr = devicePixelRatio || 1;
-  const cssPx = 2;
+  const cssPx = state.city.on ? 1 : 2;
   const devPx = Math.max(1, Math.round(cssPx * dpr));
   const w = Math.ceil((innerWidth * dpr) / devPx);
   const h = Math.ceil((innerHeight * dpr) / devPx);
@@ -172,6 +177,10 @@ function fitMpp() {
   const { w, h } = state.fb;
   // Leave room for the header and legend on small screens.
   const usableH = innerWidth < 700 ? h * 0.72 : h * 0.9;
+  if (state.city.on) {
+    const b = state.city.iso;
+    return Math.max((b.x1 - b.x0) / (w * 0.9), (b.y1 - b.y0) / usableH);
+  }
   return Math.max((maxX - minX) / (w * 0.9), (maxY - minY) / usableH);
 }
 
@@ -179,6 +188,12 @@ function fit() {
   const { minX, minY, maxX, maxY } = state.bounds;
   state.fitMpp = fitMpp();
   const shiftDown = innerWidth < 700 ? state.fitMpp * state.fb.h * 0.02 : 0;
+  if (state.city.on) {
+    const b = state.city.iso;
+    const c = fromIso((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 - shiftDown);
+    setView(c.x, c.y, state.fitMpp);
+    return;
+  }
   setView((minX + maxX) / 2, (minY + maxY) / 2 - shiftDown, state.fitMpp);
 }
 
@@ -197,24 +212,42 @@ function clampView() {
 }
 
 function clampMpp(mpp) {
-  return Math.min(Math.max(mpp, 4), state.fitMpp * 1.6);
+  // The city lets you get close enough to count windows: 0.15 m per CSS pixel.
+  const min = state.city.on ? 0.15 * state.fb.scale : 4;
+  return Math.min(Math.max(mpp, min), state.fitMpp * 1.6);
 }
 
 function zoomAt(factor, fx = state.fb.w / 2, fy = state.fb.h / 2) {
-  const before = toWorld(fx, fy);
-  const mpp = clampMpp(state.view.mpp / factor);
   // Keep the point under the cursor fixed while zooming.
-  setView(before.x - (fx - state.fb.w / 2) * mpp, before.y - (fy - state.fb.h / 2) * mpp, mpp);
+  const before = toWorld(fx, fy);
+  state.view.mpp = clampMpp(state.view.mpp / factor);
+  const after = toWorld(fx, fy);
+  setView(state.view.cx + before.x - after.x, state.view.cy + before.y - after.y, state.view.mpp);
 }
 
-function toPx(x, y) {
+// Map meters to canvas pixels. In the city view, z lifts a point off the ground.
+function toPx(x, y, z = 0) {
   const v = state.view;
+  if (state.city.on) {
+    return [(isoX(x, y) - isoX(v.cx, v.cy)) / v.mpp + state.fb.w / 2,
+      (isoY(x, y, z) - isoY(v.cx, v.cy)) / v.mpp + state.fb.h / 2];
+  }
   return [(x - v.cx) / v.mpp + state.fb.w / 2, (y - v.cy) / v.mpp + state.fb.h / 2];
 }
 
 function toWorld(px, py) {
   const v = state.view;
+  if (state.city.on) {
+    return fromIso((px - state.fb.w / 2) * v.mpp + isoX(v.cx, v.cy), (py - state.fb.h / 2) * v.mpp + isoY(v.cx, v.cy));
+  }
   return { x: (px - state.fb.w / 2) * v.mpp + v.cx, y: (py - state.fb.h / 2) * v.mpp + v.cy };
+}
+
+// How far the map moves when the pointer drags (dx, dy) canvas pixels.
+function panBy(cx, cy, dx, dy) {
+  const a = toWorld(state.fb.w / 2, state.fb.h / 2);
+  const b = toWorld(state.fb.w / 2 + dx, state.fb.h / 2 + dy);
+  setView(cx - (b.x - a.x), cy - (b.y - a.y), state.view.mpp);
 }
 
 // ---------------------------------------------------------------------------
@@ -651,16 +684,442 @@ function panelRects() {
 }
 
 // ---------------------------------------------------------------------------
+// City view. The ground and buildings come from lib/city.js as 512-pixel
+// tiles, cached per zoom level and drawn a few per frame; the track,
+// stations and trains go on top every frame.
+
+const TILE = 512;
+const EL_Z = 8; // the 'L' structure, in meters
+// Real CTA colours read better on the daytime city than the lifted ones.
+const CTA_RGB = Object.fromEntries(Object.entries({
+  red: "#c60c30", blue: "#00a1de", brn: "#62361b", g: "#009b3a", o: "#f9461c", p: "#522398", pnk: "#e27ea6", y: "#f9e300",
+}).map(([k, v]) => [k, rgb(v)]));
+const cityLine = (code) => (document.documentElement.dataset.sky === "day" ? CTA_RGB[code] : LINE_RGB[code]);
+
+function ensureCity() {
+  const c = state.city;
+  if (c.model) return c.model;
+  c.model = createCity(state.net);
+  c.iso = c.model.isoBounds();
+  for (const t of state.net.tracks) {
+    t.level = c.model.trackLevel(t);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let i = 0; i < t.pts.length; i += 2) {
+      const X = isoX(t.pts[i], t.pts[i + 1]), Y = isoY(t.pts[i], t.pts[i + 1]);
+      x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y);
+    }
+    t.iso = { x0, x1, y0: y0 - EL_Z, y1 };
+  }
+  for (const s of state.net.stations) {
+    const seg = nearestSeg(s.l[0], s.x, s.y);
+    s.level = seg ? seg.t.level : "el";
+    s.ang = seg ? Math.atan2(seg.by - seg.ay, seg.bx - seg.ax) : 0;
+  }
+  return c.model;
+}
+
+function nearestSeg(line, x, y) {
+  let best = null, bestD = Infinity;
+  for (const s of state.segsByLine[line] || []) {
+    const d = segDist(x, y, s.ax, s.ay, s.bx, s.by);
+    if (d < bestD) { bestD = d; best = s; }
+  }
+  return best;
+}
+
+const levelZ = (level) => (level === "el" ? EL_Z : level === "grade" ? 0.4 : 0);
+function stationZ(s) { return levelZ(s.level) + (s.level === "sub" ? 0 : 0.6); }
+
+function drawCity(now) {
+  const model = ensureCity();
+  const c = state.city;
+  const phase = document.documentElement.dataset.sky || "day";
+  if (c.phase !== phase) { c.tiles.clear(); c.phase = phase; }
+  const { w, h } = state.fb;
+  const v = state.view;
+  const lvl = Math.floor(Math.log2(v.mpp));
+  const VX = isoX(v.cx, v.cy), VY = isoY(v.cx, v.cy);
+  ctx.fillStyle = phase === "night" ? "#1c2333" : phase === "dusk" ? "#6d6378" : "#b4b28c";
+  ctx.fillRect(0, 0, w, h);
+  ctx.imageSmoothingEnabled = true;
+
+  const place = (lv, tx, ty) => {
+    const span = TILE * 2 ** lv;
+    const x0 = Math.round((tx * span - VX) / v.mpp + w / 2);
+    const y0 = Math.round((ty * span - VY) / v.mpp + h / 2);
+    const x1 = Math.round(((tx + 1) * span - VX) / v.mpp + w / 2);
+    const y1 = Math.round(((ty + 1) * span - VY) / v.mpp + h / 2);
+    return [x0, y0, x1 - x0, y1 - y0];
+  };
+  const span = TILE * 2 ** lvl;
+  const tx0 = Math.floor((VX - (w / 2) * v.mpp) / span), tx1 = Math.floor((VX + (w / 2) * v.mpp) / span);
+  const ty0 = Math.floor((VY - (h / 2) * v.mpp) / span), ty1 = Math.floor((VY + (h / 2) * v.mpp) / span);
+  const missing = [];
+  for (let tx = tx0; tx <= tx1; tx++) {
+    for (let ty = ty0; ty <= ty1; ty++) {
+      const key = `${lvl}:${tx}:${ty}`;
+      const tile = c.tiles.get(key);
+      if (tile) {
+        c.tiles.delete(key); c.tiles.set(key, tile); // most recently used last
+        ctx.drawImage(tile, ...place(lvl, tx, ty));
+        continue;
+      }
+      missing.push({ tx, ty, key, d: Math.hypot(tx + 0.5 - (tx0 + tx1 + 1) / 2, ty + 0.5 - (ty0 + ty1 + 1) / 2) });
+      // Until it's drawn, stretch a coarser tile we already have.
+      for (let up = 1; up <= 4; up++) {
+        const k = 2 ** up;
+        const ptx = Math.floor(tx / k), pty = Math.floor(ty / k);
+        const parent = c.tiles.get(`${lvl + up}:${ptx}:${pty}`);
+        if (!parent) continue;
+        const sub = TILE / k;
+        ctx.drawImage(parent, (tx - ptx * k) * sub, (ty - pty * k) * sub, sub, sub, ...place(lvl, tx, ty));
+        break;
+      }
+    }
+  }
+  // Draw what's missing, nearest the middle first, within a frame's budget.
+  missing.sort((a, b) => a.d - b.d);
+  const start = performance.now();
+  for (const t of missing) {
+    if (performance.now() - start > 12) break;
+    const tile = document.createElement("canvas");
+    tile.width = tile.height = TILE;
+    model.render(tile.getContext("2d", { alpha: false }), t.tx * span, t.ty * span, 2 ** lvl, TILE, phase);
+    c.tiles.set(t.key, tile);
+    ctx.drawImage(tile, ...place(lvl, t.tx, t.ty));
+  }
+  // A few screens' worth of tiles stay cached for panning back.
+  const keep = ((tx1 - tx0 + 1) * (ty1 - ty0 + 1)) * 3 + 12;
+  for (const key of c.tiles.keys()) {
+    if (c.tiles.size <= keep) break;
+    c.tiles.delete(key);
+  }
+
+  drawCityRail();
+  drawCityStations();
+  drawCityTrains(now);
+  state.eggs = [];
+}
+
+// A screen polyline nudged sideways, for lines sharing track.
+function offsetLine(pts, off) {
+  if (!off) return pts;
+  const out = [];
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    out.push([pts[i][0] - ((b[1] - a[1]) / len) * off, pts[i][1] + ((b[0] - a[0]) / len) * off]);
+  }
+  return out;
+}
+
+function strokeLine(pts) {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.stroke();
+}
+
+function cityLanePx() {
+  return Math.max(2.4, 3.4 / state.view.mpp);
+}
+
+function drawCityRail() {
+  const { w, h } = state.fb;
+  const v = state.view;
+  const mpp = v.mpp;
+  const VX = isoX(v.cx, v.cy), VY = isoY(v.cx, v.cy);
+  const X0 = VX - (w / 2) * mpp - 50, X1 = VX + (w / 2) * mpp + 50;
+  const Y0 = VY - (h / 2) * mpp - 50, Y1 = VY + (h / 2) * mpp + 50;
+  const night = document.documentElement.dataset.sky === "night";
+  const gap = cityLanePx();
+  const lw = Math.max(2, 1.5 / mpp);
+  const shown = state.net.tracks.filter((t) => t.iso.x1 > X0 && t.iso.x0 < X1 && t.iso.y1 > Y0 && t.iso.y0 < Y1);
+  const screen = (t, z) => {
+    const out = [];
+    for (let i = 0; i < t.pts.length; i += 2) out.push(toPx(t.pts[i], t.pts[i + 1], z));
+    return out;
+  };
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  // Shadows on the ground give the structure its height from far out.
+  ctx.strokeStyle = night ? "rgba(0,0,0,0.35)" : "rgba(40,40,50,0.22)";
+  for (const t of shown) {
+    if (t.level !== "el") continue;
+    ctx.lineWidth = t.lanes.length * gap + 1;
+    strokeLine(screen(t, 0));
+  }
+  if (mpp < 1.8) {
+    // Steel columns every 20 meters.
+    ctx.strokeStyle = night ? "#2a3138" : "#4d554c";
+    ctx.lineWidth = Math.max(1, 0.7 / mpp);
+    ctx.beginPath();
+    for (const t of shown) {
+      if (t.level !== "el") continue;
+      for (let i = 0; i + 3 < t.pts.length; i += 2) {
+        const ax = t.pts[i], ay = t.pts[i + 1], bx = t.pts[i + 2], by = t.pts[i + 3];
+        const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 20));
+        for (let k = 0; k < n; k++) {
+          const x = ax + ((bx - ax) * k) / n, y = ay + ((by - ay) * k) / n;
+          const [gx, gy] = toPx(x, y, 0);
+          const [ex, ey] = toPx(x, y, EL_Z);
+          ctx.moveTo(gx, gy); ctx.lineTo(ex, ey);
+        }
+      }
+    }
+    ctx.stroke();
+  }
+  for (const t of shown) {
+    if (t.level === "sub") continue;
+    const z = levelZ(t.level);
+    const pts = screen(t, z);
+    if (mpp < 5) {
+      ctx.strokeStyle = t.level === "el" ? (night ? "#262d33" : "#3f483f") : night ? "#3a3a3a" : "#8d877c";
+      ctx.lineWidth = t.lanes.length * gap + Math.max(2, 3 / mpp);
+      strokeLine(pts);
+    }
+    for (const lane of t.lanes) {
+      const hidden = state.hidden.has(lane.code);
+      const col = hidden ? mix(cityLine(lane.code), rgb("#8a8a8a"), 0.75) : cityLine(lane.code);
+      ctx.strokeStyle = css32(col);
+      ctx.lineWidth = lw;
+      strokeLine(offsetLine(pts, lane.off * gap));
+    }
+  }
+  // Subways show as dashes on the street above.
+  ctx.setLineDash([4, 4]);
+  for (const t of shown) {
+    if (t.level !== "sub") continue;
+    const pts = screen(t, 0);
+    for (const lane of t.lanes) {
+      ctx.strokeStyle = css32(mix(cityLine(lane.code), rgb("#ffffff"), state.hidden.has(lane.code) ? 0.75 : 0.25));
+      ctx.lineWidth = Math.max(1.5, lw * 0.7);
+      strokeLine(offsetLine(pts, lane.off * gap));
+    }
+  }
+  ctx.setLineDash([]);
+  ctx.lineCap = "butt";
+}
+
+function worldQuad(x, y, ang, len, wid, z) {
+  const ca = Math.cos(ang), sa = Math.sin(ang);
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) =>
+    toPx(x + (ca * u * len) / 2 - (sa * v * wid) / 2, y + (sa * u * len) / 2 + (ca * v * wid) / 2, z));
+}
+
+function fillPoly(pts) {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawCityStations() {
+  const { w, h } = state.fb;
+  const mpp = state.view.mpp;
+  const near = mpp < 2.2;
+  const night = document.documentElement.dataset.sky === "night";
+  const labels = [];
+  for (const s of state.net.stations) {
+    if (stationHidden(s)) continue;
+    const z = stationZ(s);
+    const [sx, sy] = toPx(s.x, s.y, z);
+    if (sx < -80 || sy < -80 || sx > w + 80 || sy > h + 80) continue;
+    const col = css32(cityLine(s.l[0]));
+    if (near && s.level !== "sub") {
+      const wid = s.l.length * 3.4 + 9;
+      ctx.fillStyle = night ? "#5b5f66" : "#d9d3c6";
+      ctx.strokeStyle = "rgba(30,30,40,0.5)";
+      ctx.lineWidth = 1;
+      fillPoly(worldQuad(s.x, s.y, s.ang, 120, wid, z));
+      ctx.stroke();
+      ctx.fillStyle = col;
+      fillPoly(worldQuad(s.x, s.y, s.ang, 70, wid - 2, z + 3.6));
+      ctx.fillStyle = "rgba(255,255,255,0.35)";
+      fillPoly(worldQuad(s.x, s.y, s.ang, 70, (wid - 2) * 0.35, z + 3.7));
+    } else {
+      const r = near ? 5 : mpp > 12 ? 1.5 : 3;
+      ctx.fillStyle = "#0e1424";
+      ctx.fillRect(Math.round(sx) - r - 1, Math.round(sy) - r - 1, r * 2 + 2, r * 2 + 2);
+      ctx.fillStyle = s.level === "sub" ? col : "#ffffff";
+      ctx.fillRect(Math.round(sx) - r, Math.round(sy) - r, r * 2, r * 2);
+    }
+    if (mpp < 1.3) labels.push({ s, x: sx, y: sy - (near ? 6 / mpp : 8) });
+  }
+  // Names close in, skipping any that would overlap one already placed.
+  ctx.font = `${Math.round(1400 / 75)}px "Jersey 10", ui-monospace, monospace`;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+  const taken = [];
+  for (const l of labels) {
+    const tw = ctx.measureText(l.s.name).width;
+    const box = { x0: l.x - tw / 2 - 5, x1: l.x + tw / 2 + 5, y0: l.y - 22, y1: l.y - 2 };
+    if (taken.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0)) continue;
+    taken.push(box);
+    ctx.fillStyle = "rgba(14,20,36,0.88)";
+    ctx.fillRect(Math.round(box.x0), Math.round(box.y0), Math.round(box.x1 - box.x0), 20);
+    ctx.fillStyle = "#f2f5fc";
+    ctx.fillText(l.s.name, Math.round(l.x), Math.round(box.y0 + 10));
+  }
+  ctx.textAlign = "start";
+}
+
+function drawCityTrains(now) {
+  const { w, h } = state.fb;
+  const mpp = state.view.mpp;
+  const gap = cityLanePx();
+  const blinkOn = reduceMotion.matches || Math.floor(now / 350) % 2 === 0;
+  const night = document.documentElement.dataset.sky === "night";
+  state.drawn = [];
+  let selected = null;
+  const list = [];
+  for (const t of state.trains) {
+    if (state.hidden.has(t.line)) continue;
+    const seg = nearestSeg(t.line, t.x, t.y);
+    const level = seg ? seg.t.level : "el";
+    const z = levelZ(level) + 0.3;
+    const [fx, fy] = toPx(t.x, t.y, z);
+    if (fx < -60 || fy < -60 || fx > w + 60 || fy > h + 60) continue;
+    // Lane offset, the same sideways nudge the track got.
+    let ox = 0, oy = 0;
+    if (seg && seg.off) {
+      const [ax, ay] = toPx(seg.ax, seg.ay, z), [bx, by] = toPx(seg.bx, seg.by, z);
+      const len = Math.hypot(bx - ax, by - ay) || 1;
+      ox = (-(by - ay) / len) * seg.off * gap; oy = ((bx - ax) / len) * seg.off * gap;
+    }
+    list.push({ t, z, level, px: fx + ox, py: fy + oy });
+  }
+  // Back to front, so nearer trains overlap farther ones.
+  list.sort((a, b) => a.py - b.py);
+  for (const it of list) {
+    const { t, z, px, py, level } = it;
+    const base = t.holiday ? HOLIDAY_LIGHTS[Math.floor(now / 400) % HOLIDAY_LIGHTS.length] : cityLine(t.line);
+    if (level === "sub") ctx.globalAlpha = 0.6;
+    if (mpp < 2.5) {
+      drawCar3D(t, px, py, z, base, night);
+    } else {
+      const r = mpp < 8 ? 4 : 3;
+      ctx.fillStyle = "#0e1424";
+      ctx.beginPath(); ctx.arc(px, py, r + 1.2, 0, 7); ctx.fill();
+      ctx.fillStyle = css32(base);
+      ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
+      const [ax, ay] = toPx(t.x, t.y, z);
+      const [hx, hy] = toPx(t.x + Math.cos(t.angle) * 10 * mpp, t.y + Math.sin(t.angle) * 10 * mpp, z);
+      const dl = Math.hypot(hx - ax, hy - ay) || 1;
+      ctx.fillStyle = HEADLIGHT;
+      ctx.fillRect(Math.round(px + ((hx - ax) / dl) * (r - 1)) - 1, Math.round(py + ((hy - ay) / dl) * (r - 1)) - 1, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+    state.drawn.push({ train: t, px, py });
+    if (state.selected === t.id) selected = { px, py };
+  }
+  ctx.lineWidth = 2;
+  const b = state.board;
+  if (b.open && b.station && blinkOn) {
+    const s = state.net.stations.find((x) => x.id === b.station);
+    const [sx, sy] = toPx(s.x, s.y, stationZ(s));
+    ctx.strokeStyle = css32(cityLine(b.line));
+    ctx.beginPath(); ctx.arc(sx, sy, 11, 0, 7); ctx.stroke();
+  }
+  if (selected && blinkOn) {
+    ctx.strokeStyle = night ? "#f2f5fc" : "#0e1424";
+    ctx.beginPath(); ctx.arc(selected.px, selected.py, mpp < 2.5 ? Math.max(12, 32 / mpp) : 9, 0, 7); ctx.stroke();
+  }
+}
+
+// A train close in: a few stainless cars with a stripe in the line colour.
+function drawCar3D(t, px, py, z, lineCol, night) {
+  const cars = t.line === "y" ? 2 : 4;
+  const L = 14.6, W = 2.9, H = 3.6;
+  const ca = Math.cos(t.angle), sa = Math.sin(t.angle);
+  // Work in meters around the train, then shift onto its lane.
+  const [cx0, cy0] = toPx(t.x, t.y, z);
+  const shiftX = px - cx0, shiftY = py - cy0;
+  const P = (u, s, zz) => {
+    const [x, y] = toPx(t.x + ca * u - sa * s, t.y + sa * u + ca * s, z + zz);
+    return [x + shiftX, y + shiftY];
+  };
+  const steel = night ? "#7d8590" : "#d3d7dc";
+  const steelDark = night ? "#5a616b" : "#9aa0a8";
+  for (let k = 0; k < cars; k++) {
+    const u0 = (k - cars / 2) * (L + 0.8), u1 = u0 + L;
+    const corners = [[u1, -W / 2], [u1, W / 2], [u0, W / 2], [u0, -W / 2]];
+    for (let i = 0; i < 4; i++) {
+      const [ua, s0] = corners[i], [ub, s1] = corners[(i + 1) % 4];
+      const mu = (ua + ub) / 2, ms = (s0 + s1) / 2;
+      const nx = ca * mu - sa * ms, ny = sa * mu + ca * ms;
+      // Only the sides facing the viewer (toward +x +y) show.
+      if (nx + ny <= 0) continue;
+      ctx.fillStyle = nx - ny > 0 ? steelDark : steel;
+      fillPoly([P(ua, s0, 0.6), P(ub, s1, 0.6), P(ub, s1, H), P(ua, s0, H)]);
+      ctx.fillStyle = css32(lineCol);
+      fillPoly([P(ua, s0, 1.1), P(ub, s1, 1.1), P(ub, s1, 1.6), P(ua, s0, 1.6)]);
+      const q = Math.abs(ua - ub) > 3 ? 0.06 : 0.22;
+      const a = (f) => [ua + (ub - ua) * f, s0 + (s1 - s0) * f];
+      const [p0, p1] = [a(q), a(1 - q)];
+      ctx.fillStyle = night ? "#ffe6a8" : "#3b4656";
+      fillPoly([P(p0[0], p0[1], 2.0), P(p1[0], p1[1], 2.0), P(p1[0], p1[1], 2.9), P(p0[0], p0[1], 2.9)]);
+    }
+    ctx.fillStyle = night ? "#6b727c" : "#b5bac0";
+    fillPoly(corners.map(([u, s]) => P(u, s, H)));
+    if (k === cars - 1) {
+      ctx.fillStyle = HEADLIGHT;
+      const [hx, hy] = P(u1, 0, 1.4);
+      ctx.fillRect(hx - 1.5, hy - 1.5, 3, 3);
+    }
+  }
+}
+
+function bindViewSwitch() {
+  const param = new URLSearchParams(location.search).get("view");
+  let saved = null;
+  try { saved = localStorage.getItem("trains-view"); } catch {}
+  const start = param === "city" || param === "map" ? param : saved;
+  document.querySelectorAll("#view-switch button").forEach((b) =>
+    b.addEventListener("click", () => setCityView(b.dataset.view === "city", true)));
+  setCityView(start === "city", false);
+}
+
+function setCityView(on, save) {
+  const c = state.city;
+  document.documentElement.dataset.view = on ? "city" : "map";
+  document.querySelectorAll("#view-switch button").forEach((b) =>
+    b.setAttribute("aria-pressed", String((b.dataset.view === "city") === on)));
+  if (save) { try { localStorage.setItem("trains-view", on ? "city" : "map"); } catch {} }
+  if (c.on === on) return;
+  if (on) ensureCity();
+  // Keep the same spot and roughly the same zoom across the switch.
+  const hadView = state.fb.w > 0;
+  const wasFit = state.view.mpp >= state.fitMpp * 0.9;
+  const cssMpp = state.view.mpp / (state.fb.scale || 1);
+  const { cx, cy } = state.view;
+  c.on = on;
+  canvas.setAttribute("aria-label", on
+    ? "Isometric model of Chicago with the ’L’ on its elevated tracks and a marker for each train"
+    : "Map of Chicago’s ’L’ lines with a dot for each train");
+  if (!hadView) return;
+  resize();
+  state.fitMpp = fitMpp();
+  if (wasFit) fit();
+  else setView(cx, cy, cssMpp * state.fb.scale);
+  showTip(null);
+}
+
+// ---------------------------------------------------------------------------
 // Frame loop
 
 let lastCounts = "";
 function frame(now) {
   const wall = Date.now();
   state.trains = currentTrains(wall);
-  if (state.bgDirty) paintBackground();
-  ctx.putImageData(state.bg, 0, 0);
-  drawEggs(now);
-  drawTrains(now);
+  if (state.city.on) {
+    drawCity(now);
+  } else {
+    if (state.bgDirty) paintBackground();
+    ctx.putImageData(state.bg, 0, 0);
+    drawEggs(now);
+    drawTrains(now);
+  }
   updateCounts();
   updateCard();
   updateBoard(wall);
@@ -973,7 +1432,7 @@ function updateCard(force) {
 
 function hitTest(px, py) {
   let best = null;
-  let bestD = 5;
+  let bestD = state.city.on ? 10 : 5;
   for (const d of state.drawn) {
     const dist = Math.hypot(d.px - px, d.py - py);
     if (dist < bestD) { bestD = dist; best = d.train; }
@@ -981,8 +1440,8 @@ function hitTest(px, py) {
   if (best) return { kind: "train", train: best };
   for (const s of state.net.stations) {
     if (stationHidden(s)) continue;
-    const [sx, sy] = toPx(s.x, s.y);
-    if (Math.hypot(sx - px, sy - py) < 3) return { kind: "station", station: s };
+    const [sx, sy] = state.city.on ? toPx(s.x, s.y, stationZ(s)) : toPx(s.x, s.y);
+    if (Math.hypot(sx - px, sy - py) < (state.city.on ? Math.max(6, 30 / state.view.mpp) : 3)) return { kind: "station", station: s };
   }
   for (let i = state.eggs.length - 1; i >= 0; i--) {
     const e = state.eggs[i];
@@ -1052,8 +1511,7 @@ function bindInput() {
       if (Math.hypot(dx, dy) > 4) drag.moved = true;
       if (drag.moved) {
         canvas.classList.add("dragging");
-        const k = state.view.mpp / state.fb.scale;
-        setView(drag.cx - dx * k, drag.cy - dy * k, state.view.mpp);
+        panBy(drag.cx, drag.cy, dx / state.fb.scale, dy / state.fb.scale);
         showTip(null);
       }
       return;
@@ -1097,10 +1555,9 @@ function bindInput() {
   }, { passive: false });
 
   canvas.addEventListener("keydown", (e) => {
-    const step = 40 * state.view.mpp;
     const v = state.view;
-    const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
-    if (moves[e.key]) setView(v.cx + moves[e.key][0], v.cy + moves[e.key][1], v.mpp);
+    const moves = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] };
+    if (moves[e.key]) panBy(v.cx, v.cy, ...moves[e.key]);
     else if (e.key === "+" || e.key === "=") zoomAt(1.5);
     else if (e.key === "-") zoomAt(1 / 1.5);
     else if (e.key === "0") fit();

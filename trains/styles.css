@@ -353,6 +353,38 @@ select:hover { border-color: var(--ink-2); }
 .zoom button:hover { background: rgb(255 255 255 / 0.06); }
 .zoom svg { width: 21px; height: 21px; }
 
+/* Map or city: a two-stop slider. The thumb slides under whichever is on. */
+
+.view-switch {
+  right: 16px;
+  bottom: 160px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 2px;
+  isolation: isolate;
+}
+.view-switch::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  background: var(--ink);
+  transition: transform 180ms steps(4, end);
+}
+:root[data-view="city"] .view-switch::before { transform: translateX(100%); }
+.view-switch button {
+  min-width: 52px;
+  height: 32px;
+  padding: 0 8px;
+  color: var(--ink-2);
+}
+.view-switch button[aria-pressed="true"] { color: var(--ground); }
+.view-switch button[aria-pressed="false"]:hover { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .view-switch::before { transition: none; } }
+
 /* Selected train */
 
 .card {
@@ -448,6 +480,8 @@ select:hover { border-color: var(--ink-2); }
     bottom: max(10px, env(safe-area-inset-bottom));
   }
   .zoom button { width: 40px; height: 36px; }
+  .view-switch { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 88px); }
+  .view-switch button { min-width: 46px; height: 30px; }
   .zoom [data-zoom="fit"] { display: none; }
 
   .card {
