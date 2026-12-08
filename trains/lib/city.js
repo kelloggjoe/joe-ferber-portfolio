@@ -116,7 +116,12 @@ const PHASES = {
   dusk: { to: [74, 56, 110], k: 0.34, mul: 0.92 },
   night: { to: [10, 17, 40], k: 0.7, mul: 0.9 },
 };
+const PALETTES = new Map();
 export function palette(phase = "day") {
+  if (!PALETTES.has(phase)) PALETTES.set(phase, makePalette(phase));
+  return PALETTES.get(phase);
+}
+function makePalette(phase) {
   const ph = PHASES[phase] || PHASES.day;
   const cache = new Map();
   const c = (hex, f = 1) => {
@@ -700,7 +705,6 @@ export function createCity(net) {
       p.lineTo(px(x1, y0), py(x1, y0));
       p.lineTo(px(x1, y1), py(x1, y1));
       p.lineTo(px(x0, y1), py(x0, y1));
-      p.closePath();
     };
     const blockRange = (Ya, Yb) => {
       const pts = [fromIso(X0, Ya), fromIso(X1, Ya), fromIso(X0, Yb), fromIso(X1, Yb)];
@@ -869,7 +873,39 @@ export function createCity(net) {
       objs.push(f);
     }
     objs.sort((a, b) => a.key - b.key);
-    for (const o of objs) drawObj(R, o);
+    if (lod >= 2) {
+      // Far out, houses and trees are a few pixels each: draw them as flat
+      // batches by colour, then the tall buildings in order on top.
+      const walls = new Map(), roofs = new Map(), trees = new Map();
+      const add = (map, col, pts) => {
+        let p = map.get(col);
+        if (!p) map.set(col, (p = new Path2D()));
+        p.moveTo(pts[0][0], pts[0][1]);
+        for (let k = 1; k < pts.length; k++) p.lineTo(pts[k][0], pts[k][1]);
+      };
+      const tall = [];
+      for (const o of objs) {
+        if (o.k === "tree") {
+          const tx = px(o.x, o.y), ty = py(o.x, o.y, o.h * 0.62), r = Math.max(0.8, o.r / m);
+          const col = c(o.tone ? "#5d8f3c" : "#4c8a3b", 0.82);
+          let p = trees.get(col);
+          if (!p) trees.set(col, (p = new Path2D()));
+          p.rect(tx - r, ty - r, r * 2, r * 2);
+        } else if (o.k === "box" && (o.z0 || 0) + o.h + (o.rh || 0) <= 16) {
+          const { x0, y0, x1, y1 } = o;
+          const z0 = o.z0 || 0, z1 = z0 + o.h, zt = z1 + (o.rh || 0) * 0.6;
+          const A = [px(x0, y1), py(x0, y1, z0)], B = [px(x1, y1), py(x1, y1, z0)], Cc = [px(x1, y0), py(x1, y0, z0)];
+          const A2 = [A[0], py(x0, y1, z1)], B2 = [B[0], py(x1, y1, z1)], C2 = [Cc[0], py(x1, y0, z1)];
+          add(walls, c(o.wall, 1), [A, B, B2, A2]);
+          add(walls, c(o.wall, 0.76), [B, Cc, C2, B2]);
+          add(roofs, c(o.roof || "#7a5546", o.roofT ? 0.95 : 1), [[A[0], py(x0, y1, zt)], [B[0], py(x1, y1, zt)], [Cc[0], py(x1, y0, zt)], [px(x0, y0), py(x0, y0, zt)]]);
+        } else tall.push(o);
+      }
+      for (const [col, p] of walls) { ctx.fillStyle = col; ctx.fill(p); }
+      for (const [col, p] of roofs) { ctx.fillStyle = col; ctx.fill(p); }
+      for (const [col, p] of trees) { ctx.fillStyle = col; ctx.fill(p); }
+      for (const o of tall) drawObj(R, o);
+    } else for (const o of objs) drawObj(R, o);
 
     function rectHits(r, top) {
       const bx0 = (r.x0 - r.y1) * ISO_C, bx1 = (r.x1 - r.y0) * ISO_C;
@@ -919,7 +955,7 @@ export function createCity(net) {
 
   // Lit windows and streetlights for a block (or a group of blocks) seen from
   // far out: a few dots by how busy the zone is, and the arterials as lines.
-  const GLOW = { loop: 3, core: 2.4, evcore: 1.8, highrise: 1.3, dense: 0.8, bungalow: 0.6, leafy: 0.45, industrial: 0.3, rail: 0.15, campus: 0.35, airport: 0.4 };
+  const GLOW = { loop: 0.9, core: 0.9, evcore: 0.8, highrise: 0.8, dense: 0.8, bungalow: 0.6, leafy: 0.45, industrial: 0.3, rail: 0.15, campus: 0.35, airport: 0.4 };
   function glowBlock(b, R) {
     const { px, py, m, glow } = R;
     const w = b.x1 - b.x0, h = b.y1 - b.y0;
@@ -1144,18 +1180,27 @@ function faceDetail(R, o, ax, ay, bx, by, z0, z1, side) {
   if ((fh * ISO_Z) / m < 2.2 || L < 2) {
     // Too far out for windows; at night, scatter lit ones instead.
     if (!pal.lit || o.mat === "ind" || o.mat === "plain") return;
-    // Same share of lit window at every zoom, so the city doesn't flicker
-    // between dark and bright as tiles change level.
+    // Lit windows as short strips on rows a couple of pixels apart, so they
+    // read as floors and leave most of the wall dark enough to see its shape.
     const seed = (o.seed ?? o.x0 * 7 + o.y0 * 13) | 0;
-    const s = m >= 1.5 ? 2 : 1;
-    const want = (L * (z1 - z0)) / (m * m * (o.mat === "row" ? 45 : m >= 16 ? 10 : 30)) * (s === 1 ? 4 : m < 8 ? 1.4 : 1);
-    const n = Math.min(400, Math.floor(want + (hash(seed, 99, side === "s" ? 3 : 4) % 100) / 100));
-    ctx.fillStyle = pal.lit;
+    const sideK = side === "s" ? 3 : 4;
+    const w = m >= 16 ? 2 : m >= 1.5 ? 3 : 2, hh = m >= 16 ? 2 : 1;
+    const rowZ = (2.5 * m) / ISO_Z;
+    const rows = Math.max(z1 - z0 >= 4 ? 1 : 0, Math.floor((z1 - z0 - 1.5) / rowZ));
+    if (rows < 1) return;
+    const rz = Math.min(rowZ, (z1 - z0 - 1) / rows);
+    const cov = o.mat === "row" || o.roofT ? 0.1 : m >= 16 ? 0.22 : 0.1;
+    const want = ((L / m) * rows * 2.5 * cov) / (w * hh);
+    const n = Math.min(300, Math.floor(want + (hash(seed, 99, sideK) % 100) / 100));
+    if (!n) return;
+    const path = new Path2D();
     for (let k = 0; k < n; k++) {
-      const hsh = hash(seed, k, side === "s" ? 3 : 4);
-      const [x, y] = at(((hsh >>> 3) % 1000) / 1000, z0 + 2 + (((hsh >>> 13) % 1000) / 1000) * (z1 - z0 - 3));
-      ctx.fillRect(x, y, s, m < 8 ? Math.max(1, s * 0.6) : s);
+      const hsh = hash(seed, k, sideK);
+      const [x, y] = at(((hsh >>> 3) % 1000) / 1000, z0 + 1 + ((hsh % rows) + 0.5) * rz);
+      path.rect(Math.round(x - w / 2), Math.round(y), w, hh);
     }
+    ctx.fillStyle = pal.lit;
+    ctx.fill(path);
     return;
   }
   const nF = Math.floor((z1 - z0 - 0.5) / fh);
@@ -1197,7 +1242,7 @@ function faceDetail(R, o, ax, ay, bx, by, z0, z1, side) {
         const t0 = ((hsh >>> 4) % 70) / 100, t1 = Math.min(1, t0 + 0.1 + ((hsh >>> 12) % 30) / 100);
         const zb = z0 + f * fh + 0.4, zt = zb + fh - 0.9;
         const pts = [at(t0, zb), at(t1, zb), at(t1, zt), at(t0, zt)];
-        ctx.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < 4; k++) ctx.lineTo(pts[k][0], pts[k][1]); ctx.closePath();
+        ctx.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < 4; k++) ctx.lineTo(pts[k][0], pts[k][1]);
       }
       ctx.fill();
     }
@@ -1209,7 +1254,7 @@ function faceDetail(R, o, ax, ay, bx, by, z0, z1, side) {
     ctx.beginPath();
     for (let t = 2; t < L - 1; t += 4) {
       const pts = [at(t / L, z0 + 2), at((t + 1.6) / L, z0 + 2), at((t + 1.6) / L, z1 - 3), at(t / L, z1 - 3)];
-      ctx.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < 4; k++) ctx.lineTo(pts[k][0], pts[k][1]); ctx.closePath();
+      ctx.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < 4; k++) ctx.lineTo(pts[k][0], pts[k][1]);
     }
     ctx.fill();
     return;
@@ -1238,7 +1283,7 @@ function faceDetail(R, o, ax, ay, bx, by, z0, z1, side) {
       // Too small for single windows: one band per floor.
       const pts = [at(0.08, zb), at(0.92, zb), at(0.92, zt), at(0.08, zt)];
       const target = lit && hash(o.seed | 0, f, side.charCodeAt(0)) % 2 === 0 ? on : dark;
-      target.moveTo(pts[0][0], pts[0][1]); for (let q = 1; q < 4; q++) target.lineTo(pts[q][0], pts[q][1]); target.closePath();
+      target.moveTo(pts[0][0], pts[0][1]); for (let q = 1; q < 4; q++) target.lineTo(pts[q][0], pts[q][1]);
       continue;
     }
     for (let cI = 0; cI < k; cI++) {
@@ -1246,7 +1291,7 @@ function faceDetail(R, o, ax, ay, bx, by, z0, z1, side) {
       const t0 = tc - ww / (2 * L), t1 = tc + ww / (2 * L);
       const pts = [at(t0, zb), at(t1, zb), at(t1, zt), at(t0, zt)];
       const target = lit && hash(o.seed | 0, f * 31 + cI, side.charCodeAt(0)) % 100 < 55 ? on : dark;
-      target.moveTo(pts[0][0], pts[0][1]); for (let q = 1; q < 4; q++) target.lineTo(pts[q][0], pts[q][1]); target.closePath();
+      target.moveTo(pts[0][0], pts[0][1]); for (let q = 1; q < 4; q++) target.lineTo(pts[q][0], pts[q][1]);
     }
   }
   ctx.fillStyle = pal.c(o.mat === "white" ? "#8c9aa8" : "#45536a", shade);
@@ -1571,3 +1616,4 @@ export function segDist(x, y, ax, ay, bx, by) {
   const u = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / den));
   return Math.hypot(ax + u * dx - x, ay + u * dy - y);
 }
+
