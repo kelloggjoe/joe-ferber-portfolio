@@ -470,7 +470,7 @@ export function createCity(net) {
           const store = row.art || (artN && k < 2) || (artS && k1 > n - 2);
           const h = store ? 10 : leafy ? 7 : dense ? (rowTall ? 11 : 8) : 5.5;
           const fp = lotFp(row, store ? 0 : leafy ? 9 : dense ? 4 : 7, store ? 22 : leafy ? 13 : dense ? 19 : 15, b.by0 + k * lw + 0.6, b.by0 + k1 * lw - 0.6);
-          if (usable(b, fp)) out.objs.push({ k: "box", ...fp, z0: 0, h, wall: store ? storeWall : leafy ? pick(rnd, WALLS.leafy) : rowWall, roof: leafy ? rowShingle : rowRoof, mat: "plain" });
+          if (usable(b, fp)) out.objs.push({ k: "box", ...fp, z0: 0, h, wall: store ? storeWall : leafy ? pick(rnd, WALLS.leafy) : rowWall, roof: leafy ? rowShingle : rowRoof, mat: "row" });
           if (rnd() < (leafy ? 0.9 : 0.5)) parkway(k + Math.floor(rnd() * (k1 - k)));
           k = k1;
         }
@@ -684,7 +684,9 @@ export function createCity(net) {
     const X1 = X0 + S * m, Y1 = Y0 + S * m;
     const px = (x, y) => ((x - y) * ISO_C - X0) / m;
     const py = (x, y, z = 0) => ((x + y) * ISO_C * 0.5 - z * ISO_Z - Y0) / m;
-    const R = { ctx, m, pal, lod, px, py, X0, Y0 };
+    // Far out at dusk and night, the city reads as lit streets and windows.
+    const glow = pal.lit && lod >= 2 ? { dots: new Path2D(), hot: new Path2D(), streets: new Path2D() } : null;
+    const R = { ctx, m, pal, lod, px, py, X0, Y0, glow };
 
     ctx.fillStyle = c(lod === 3 ? "#b4b28c" : GROUND.street);
     ctx.fillRect(0, 0, S, S);
@@ -728,7 +730,7 @@ export function createCity(net) {
         if (coarse) {
           const b = block(i + si / 2, j + sj / 2);
           if (b.zone === "water") continue;
-          const big = { ...b, x0, y0, x1: x0 + SX * si, y1: y0 + SY * sj, bx0: x0, by0: y0, bx1: x0 + SX * si, by1: y0 + SY * sj };
+          const big = { ...b, i, j, x0, y0, x1: x0 + SX * si, y1: y0 + SY * sj, bx0: x0, by0: y0, bx1: x0 + SX * si, by1: y0 + SY * sj };
           if (hits(big, 0)) groundBlock(big, lod, quad, null, R);
           continue;
         }
@@ -781,6 +783,16 @@ export function createCity(net) {
     }
     if (lod <= 1) drawBridges(R);
     if (lamps) { ctx.fillStyle = "rgba(255,214,140,0.9)"; ctx.fill(lamps); }
+    if (glow) {
+      ctx.lineCap = "round";
+      ctx.strokeStyle = night ? "rgba(255,170,80,0.42)" : "rgba(255,190,110,0.35)";
+      ctx.lineWidth = 1.6;
+      ctx.stroke(glow.streets);
+      ctx.fillStyle = night ? "rgba(255,214,140,0.8)" : "rgba(255,214,150,0.55)";
+      ctx.fill(glow.dots);
+      ctx.fillStyle = night ? "#fff1c4" : "rgba(255,236,190,0.8)";
+      ctx.fill(glow.hot);
+    }
 
     // The lake, with a sandy edge, a lighter shelf and a few whitecaps.
     const lakePath = new Path2D();
@@ -878,10 +890,10 @@ export function createCity(net) {
         industrial: ["#b5b1a8", "#aeaaa1"], rail: ["#a39884"],
       }[z] || ["#bdb6a6"];
       quad(1, tones[b.tone % tones.length], b.bx0 - 3, b.by0 - 3, b.bx1 + 3, b.by1 + 3);
-      if (R.pal.night && (mod(b.i, 8) === 0 || mod(b.j, 4) === 0)) quad(5, LAMP, b.x0 - 5, b.y0 - 5, b.x0 + 5, b.y0 + 5);
+      if (R.glow) glowBlock(b, R);
       return;
     }
-    if (z === "campus") { quad(0, "#9cc66a", b.x0, b.y0, b.x1, b.y1); return; }
+    if (z === "campus") { quad(0, "#9cc66a", b.x0, b.y0, b.x1, b.y1); if (R.glow) glowBlock(b, R); return; }
     const green = z === "dense" || z === "bungalow" || z === "highrise" || z === "leafy";
     quad(1, green ? GROUND.parkway : GROUND.sidewalk, b.bx0 - 4, b.by0 - 4, b.bx1 + 4, b.by1 + 4);
     if (green) quad(2, GROUND.sidewalk, b.bx0 - 2, b.by0 - 2, b.bx1 + 2, b.by1 + 2);
@@ -896,11 +908,33 @@ export function createCity(net) {
       // Crosswalks at the corner of an arterial.
       for (let s = -6; s <= 6; s += 1.6) quad(5, GROUND.lane, b.x0 - 4 + s, b.y0 - 8, b.x0 - 4 + s + 0.7, b.y0 - 5);
     }
+    if (R.glow) glowBlock(b, R);
     if (lamps) {
       const { px, py } = R;
-      const r = Math.max(0.7, 1.4 / R.m);
+      const r = Math.max(1, 1.4 / R.m);
       if (mod(b.i, 8) === 0) for (let y = b.by0; y < b.by1; y += 40) { lamps.moveTo(px(b.bx0 - 3, y) + r, py(b.bx0 - 3, y, 6)); lamps.arc(px(b.bx0 - 3, y), py(b.bx0 - 3, y, 6), r, 0, 7); }
       if (mod(b.j, 4) === 0) for (let x = b.bx0; x < b.bx1; x += 40) { lamps.moveTo(px(x, b.by0 - 3) + r, py(x, b.by0 - 3, 6)); lamps.arc(px(x, b.by0 - 3), py(x, b.by0 - 3, 6), r, 0, 7); }
+    }
+  }
+
+  // Lit windows and streetlights for a block (or a group of blocks) seen from
+  // far out: a few dots by how busy the zone is, and the arterials as lines.
+  const GLOW = { loop: 3, core: 2.4, evcore: 1.8, highrise: 1.3, dense: 0.8, bungalow: 0.6, leafy: 0.45, industrial: 0.3, rail: 0.15, campus: 0.35, airport: 0.4 };
+  function glowBlock(b, R) {
+    const { px, py, m, glow } = R;
+    const w = b.x1 - b.x0, h = b.y1 - b.y0;
+    const k = GLOW[b.zone] || 0;
+    if (mod(b.i, 8) === 0) { glow.streets.moveTo(px(b.x0, b.y0), py(b.x0, b.y0)); glow.streets.lineTo(px(b.x0, b.y1), py(b.x0, b.y1)); }
+    if (mod(b.j, 4) === 0) { glow.streets.moveTo(px(b.x0, b.y0), py(b.x0, b.y0)); glow.streets.lineTo(px(b.x1, b.y0), py(b.x1, b.y0)); }
+    if (!k) return;
+    const s = 2;
+    const areaPx = (w * h) / (m * m);
+    const n = Math.min(60, Math.floor((areaPx * k) / 130 + (hash(b.i, b.j, 7) % 100) / 100));
+    for (let q = 0; q < n; q++) {
+      const hsh = hash(b.i * 131 + q, b.j, 11);
+      const x = b.x0 + 6 + ((hsh & 1023) / 1024) * (w - 12);
+      const y = b.y0 + 6 + (((hsh >>> 10) & 1023) / 1024) * (h - 12);
+      (hsh % 7 === 0 ? glow.hot : glow.dots).rect(Math.round(px(x, y)), Math.round(py(x, y)), s, s);
     }
   }
 
@@ -1069,7 +1103,7 @@ function drawBox(R, o) {
   poly(ctx, [a, b, b2, a2]); ctx.fill();
   ctx.fillStyle = pal.c(o.wall, dark);
   poly(ctx, [b, c, c2, b2]); ctx.fill();
-  if (lod <= 1 || (lod === 2 && o.h > 40)) {
+  if (lod <= 1 || (lod === 2 && o.h > 40) || pal.lit) {
     faceDetail(R, o, x0, y1, x1, y1, z0, z1, "s");
     faceDetail(R, o, x1, y1, x1, y0, z0, z1, "e");
   }
@@ -1110,14 +1144,17 @@ function faceDetail(R, o, ax, ay, bx, by, z0, z1, side) {
   if ((fh * ISO_Z) / m < 2.2 || L < 2) {
     // Too far out for windows; at night, scatter lit ones instead.
     if (!pal.lit || o.mat === "ind" || o.mat === "plain") return;
-    const n = Math.min(400, Math.floor((L * (z1 - z0)) / (m * m * 14)));
-    const s = Math.max(1, 1.2 / m);
+    // Same share of lit window at every zoom, so the city doesn't flicker
+    // between dark and bright as tiles change level.
+    const seed = (o.seed ?? o.x0 * 7 + o.y0 * 13) | 0;
+    const s = m >= 1.5 ? 2 : 1;
+    const want = (L * (z1 - z0)) / (m * m * (o.mat === "row" ? 45 : m >= 16 ? 10 : 30)) * (s === 1 ? 4 : m < 8 ? 1.4 : 1);
+    const n = Math.min(400, Math.floor(want + (hash(seed, 99, side === "s" ? 3 : 4) % 100) / 100));
     ctx.fillStyle = pal.lit;
     for (let k = 0; k < n; k++) {
-      const hsh = hash(o.seed | 0, k, side === "s" ? 3 : 4);
-      if (hsh % 5 > 1) continue;
+      const hsh = hash(seed, k, side === "s" ? 3 : 4);
       const [x, y] = at(((hsh >>> 3) % 1000) / 1000, z0 + 2 + (((hsh >>> 13) % 1000) / 1000) * (z1 - z0 - 3));
-      ctx.fillRect(x, y, s, s);
+      ctx.fillRect(x, y, s, m < 8 ? Math.max(1, s * 0.6) : s);
     }
     return;
   }
@@ -1200,7 +1237,7 @@ function faceDetail(R, o, ax, ay, bx, by, z0, z1, side) {
     if (winPx < 1.1) {
       // Too small for single windows: one band per floor.
       const pts = [at(0.08, zb), at(0.92, zb), at(0.92, zt), at(0.08, zt)];
-      const target = lit && hash(o.seed | 0, f, side.charCodeAt(0)) % 3 === 0 ? on : dark;
+      const target = lit && hash(o.seed | 0, f, side.charCodeAt(0)) % 2 === 0 ? on : dark;
       target.moveTo(pts[0][0], pts[0][1]); for (let q = 1; q < 4; q++) target.lineTo(pts[q][0], pts[q][1]); target.closePath();
       continue;
     }
@@ -1208,7 +1245,7 @@ function faceDetail(R, o, ax, ay, bx, by, z0, z1, side) {
       const tc = (cI + 0.5) / k;
       const t0 = tc - ww / (2 * L), t1 = tc + ww / (2 * L);
       const pts = [at(t0, zb), at(t1, zb), at(t1, zt), at(t0, zt)];
-      const target = lit && hash(o.seed | 0, f * 31 + cI, side.charCodeAt(0)) % 100 < 40 ? on : dark;
+      const target = lit && hash(o.seed | 0, f * 31 + cI, side.charCodeAt(0)) % 100 < 55 ? on : dark;
       target.moveTo(pts[0][0], pts[0][1]); for (let q = 1; q < 4; q++) target.lineTo(pts[q][0], pts[q][1]); target.closePath();
     }
   }
