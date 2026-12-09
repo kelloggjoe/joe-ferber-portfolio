@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Tank, GENES, G, crossover, mutate, mulberry32, describe, geneDistance, W, H } from "../fish/lib/sim.js";
+import {
+  Tank, GENES, G, crossover, mutate, mulberry32, describe, geneDistance, W, H,
+  think, NW, NH, BRAIN_IN, BRAIN_OUT, crossoverBrain, mutateBrain, PLANS, planName, PARTS, hasPart,
+} from "../fish/lib/sim.js";
 
 const runs = [11, 22, 33].map((seed) => {
   const tank = new Tank({ seed });
@@ -57,7 +60,7 @@ test("babies inherit each gene from one parent before mutation", () => {
 
 test("family records link babies to living or remembered parents", () => {
   const { tank } = runs[0];
-  const born = tank.fish.filter((f) => f.rec.parents.length === 2);
+  const born = tank.fish.filter((f) => f.rec.parents.length > 0);
   assert.ok(born.length > 0);
   for (const f of born) {
     for (const pid of f.rec.parents) assert.ok(tank.records.has(pid), `parent ${pid} of ${f.id} was forgotten`);
@@ -73,5 +76,53 @@ test("kinds get readable names and the history strip fills in", () => {
   }
   const g = GENES.map(() => 0.5);
   g[G.hunter] = 0.9;
-  assert.match(describe(g), /jaw$/);
+  assert.match(describe(g), /toothy/);
+});
+
+test("a brain turns senses into steering, the same way every time", () => {
+  const rng = mulberry32(5);
+  const w = Array.from({ length: NW }, () => rng() * 2 - 1);
+  const input = [...BRAIN_IN.map(() => rng() * 2 - 1), 1];
+  const a = think(w, input, new Array(NH), new Array(BRAIN_OUT.length));
+  const b = think(w, input, new Array(NH), new Array(BRAIN_OUT.length));
+  assert.deepEqual(a, b);
+  assert.ok(a[0] >= -1 && a[0] <= 1 && a[1] >= -1 && a[1] <= 1 && a[2] >= 0 && a[2] <= 1);
+  const x = w.map(() => 0.3), y = w.map(() => -0.3);
+  const kid = crossoverBrain(x, y, mulberry32(6));
+  assert.equal(kid.length, NW);
+  assert.ok(kid.every((v) => v === 0.3 || v === -0.3) && kid.includes(0.3) && kid.includes(-0.3));
+  const m = mutateBrain(kid.slice(), mulberry32(7));
+  assert.equal(m.length, NW);
+  assert.ok(m.some((v, i) => v !== kid[i]));
+});
+
+test("brains get better at finding food over ten minutes", () => {
+  const avg = (a) => a.reduce((s, x) => s + x.skill, 0) / a.length;
+  let early = 0, late = 0;
+  for (const seed of [11, 14, 17, 20]) {
+    const t = new Tank({ seed });
+    t.advance(120); const e = avg(t.skill.slice(-8));
+    t.advance(480); const l = avg(t.skill.slice(-8));
+    assert.ok(l > e + 0.2, `seed ${seed}: ${e.toFixed(2)} -> ${l.toFixed(2)}`);
+    early += e; late += l;
+  }
+  assert.ok(late > 2 * early, `early ${early.toFixed(2)}, late ${late.toFixed(2)}`);
+});
+
+test("tanks grow different body plans and parts", () => {
+  const plans = new Set(), parts = new Set();
+  for (const { tank } of runs) for (const f of tank.fish) {
+    plans.add(planName(f.g));
+    for (const p of PARTS) if (hasPart(f.g, p)) parts.add(p);
+  }
+  assert.ok(plans.size >= 3, `plans: ${[...plans]}`);
+  assert.ok(parts.size >= 3, `parts: ${[...parts]}`);
+  assert.ok(PLANS.length === 6);
+});
+
+test("the sim avoids built-in math that rounds differently between browsers", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const src = await readFile(new URL("../fish/lib/sim.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /Math\.(sin|cos|tan|exp|log|tanh|atan2?|hypot|pow|cbrt|expm1|log1p)\(/);
+  assert.doesNotMatch(src, /\*\*/);
 });

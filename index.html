@@ -819,13 +819,13 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
         <div class="vis v-fish" aria-hidden="true"><div class="field"></div>
           <div class="fl tankw"><div class="bar"><i></i><i></i><i></i><span>joeferber.com/fish</span></div>
-            <div class="tk"><img class="a" src="assets/fish/before.png" alt="" loading="lazy" width="384" height="216"><img class="b" src="assets/fish/after.png" alt="" loading="lazy" width="384" height="216"></div>
+            <div class="tk"><img class="a" src="assets/fish/before.png?v=2" alt="" loading="lazy" width="384" height="216"><img class="b" src="assets/fish/after.png?v=2" alt="" loading="lazy" width="384" height="216"></div>
           </div>
-          <div class="fl gen"><div class="t"><span>Tank #2</span><span class="mono">tank time</span></div><b data-alt="12:00">0:00</b>
-            <div class="r"><span>Generation</span><strong data-alt="15">0</strong></div>
-            <div class="r"><span>Kinds</span><strong data-alt="7">4</strong></div>
+          <div class="fl gen"><div class="t"><span>Tank #20</span><span class="mono">tank time</span></div><b data-alt="10:00">0:00</b>
+            <div class="r"><span>Swim straight at food</span><strong data-alt="69%">20%</strong></div>
+            <div class="r"><span>Generation</span><strong data-alt="26">0</strong></div>
           </div>
-          <div class="chip pop">Striped red drifters lead the tank</div>
+          <div class="chip pop">Ribbon sky discs lead the tank</div>
         </div>
       </article>
     </div>
@@ -988,10 +988,10 @@ const PROJECTS={
     cta:[['Open the courtyard','/casa-monica/']],
     f:[['Built with','three.js'],['Place','The rooftop pool deck at the Casa Monica, above King Street, with Flagler College across the street'],['Layout','Traced from a walkthrough video of the courtyard']]},
   'fish-tank':{k:'Simulation',t:'Fish Tank',
-    p:"A pixel-art fish tank where the fish evolve on their own. Every visit starts a new tank. The fish eat, breed and die without any help, and each baby gets a mix of its parents' genes plus a few random mutations, so over a few minutes the tank fills with whatever suits it.",
-    l:['Each fish is drawn from its own 17 genes, which set everything from body shape and fins to colors and pattern','Hunters, camouflage, a cluttered reef and food that shifts between the surface and the floor decide which fish make it','Click a fish to see its genes, its parents and its grandparents','Kinds of fish get names from how they look, and the names change when the fish do','Each tank is numbered, and its link replays it exactly'],
+    p:"A pixel-art fish tank where the fish evolve on their own. Every visit starts a new tank. Each fish has genes for its body and a small neural network for a brain, and the first fish start out with random brains. They eat, breed and die without any help, and each baby gets a mix of its parents' genes and wiring plus a few random changes. Nobody trains the brains, but the fish that steer toward food have more babies, so over about ten minutes most tanks get noticeably better at finding food.",
+    l:['Each fish is drawn from its own 23 genes, which set its body plan, mouth, fins, colors, pattern and extras like whiskers, a glowing lure, spines or ribbon fins','Each extra helps in its own way, so different kinds of fish can share a tank','A chart on the page tracks how many fish swim straight at food they can see','Click a fish to see its genes, a live diagram of its brain, its parents and its grandparents','Each tank is numbered, and its link replays it exactly'],
     cta:[['Open the tank','/fish/']],
-    f:[['Built with','HTML, canvas and JavaScript with no build step'],['Art','Pixel art drawn in code from each fish\'s genes'],['Preview','Tank #2 at the start and after 12 minutes']]},
+    f:[['Built with','HTML, canvas and JavaScript with no build step'],['Art','Pixel art drawn in code from each fish\'s genes'],['Preview','Tank #20 at the start and after 10 minutes']]},
   'style-lab':{k:'Design tool',t:'Style Lab',
     p:'I make a lot of decks and websites with AI, and I wanted a faster way to try styles first. Style Lab turns a seed into a full eight-slide deck or a landing page, and every factor that shaped it has its own control.',
     l:['Fourteen factors cover layout, palette, type, shapes and imagery, and you can lock any of them before the next roll','Wildness keeps a roll inside one direction or lets every factor mix freely','The same seed always gives the same design','Copy a design out as an AI prompt, CSS tokens or a style code that brings it back later'],
