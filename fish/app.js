@@ -1,6 +1,7 @@
 import {
   Tank, W, H, SURFACE, FLOOR, DT, GENES, G, waterColor, SAND, bodyColor, accentColor,
   describe, patternName, tailName, colorName, mulberry32, traits, kindLabel,
+  planName, mouthName, hasPart, PARTS, BRAIN_IN, BRAIN_OUT, NH, wIn, wOut, wSkip,
 } from "./lib/sim.js";
 
 // ---------- small helpers ----------
@@ -18,40 +19,63 @@ function hash3(a, b, c) {
 // ---------- fish sprites ----------
 // Pixel-art fish built from the genome, facing right. wag in {-1, 0, 1} bends the tail.
 const NAVY = [12, 16, 44], WHITE = [255, 255, 255];
+
+// Body outline for each plan: how far the body reaches above and below the centre line at
+// t (0 = tail end, 1 = nose), as a share of half the body height.
+function profile(plan, t, shape) {
+  const torp = (c, p) => (t < c ? 0.32 + 0.68 * Math.sin(((t / c) * Math.PI) / 2) : Math.sqrt(Math.max(0, 1 - Math.pow((t - c) / (1 - c), p))));
+  const round = (c, lo) => Math.max(t < 0.12 ? lo : 0, Math.sqrt(Math.max(0, 1 - ((t - c) / (t < c ? c : 1 - c)) ** 2)));
+  switch (plan) {
+    case "disc": return [round(0.5, 0.3), round(0.5, 0.3)];
+    case "puffer": return [round(0.55, 0.28), round(0.55, 0.28)];
+    case "kite": { const v = t < 0.45 ? 0.3 + 0.7 * Math.sin(((t / 0.45) * Math.PI) / 2) : Math.pow(Math.max(0, 1 - Math.pow((t - 0.45) / 0.55, 1.5)), 0.6); return [v, v]; }
+    case "eel": { const v = t < 0.22 ? 0.3 + 0.7 * (t / 0.22) : t > 0.9 ? Math.sqrt(Math.max(0, 1 - ((t - 0.9) / 0.1) ** 2)) : 1; return [v, v]; }
+    case "flat": { const v = torp(0.55, 1.8); return [v * 1.5, v * 0.5]; }
+    default: { const v = torp(0.6, 1.6 + 2.4 * (1 - shape)); return [v, v]; }
+  }
+}
+
 function fishSprite(g, len, ht, wag, id, flip) {
-  const shape = g[G.shape], amt = g[G.patternAmt];
-  const pattern = patternName(g), form = tailName(g);
-  const tl = Math.max(2, Math.round(len * (0.2 + 0.3 * g[G.tail])));
-  const tailHalf = Math.max(1, Math.round(ht * (0.32 + 0.38 * g[G.tail])));
-  const fh = Math.round(g[G.fin] * Math.max(1.5, ht * 0.7));
-  const ph = ht >= 5 ? 1 + Math.round(g[G.fin] * 1.5) : 0;
-  const up = Math.ceil(Math.max(ht / 2 + fh, tailHalf + 1.5)) + 1;
-  const down = Math.ceil(Math.max(ht / 2 + ph, tailHalf + 1.5)) + 1;
-  const w = tl + len + 4, h = up + down + 1;
-  const cy = up + 0.5; // body centre line (pixel rows are centred at y + 0.5)
-  const bx0 = tl + 2;
+  const plan = planName(g), mouth = mouthName(g), shape = g[G.shape];
+  const has = Object.fromEntries(PARTS.map((p) => [p, hasPart(g, p)]));
+  const amt = g[G.patternAmt], pattern = patternName(g), form = tailName(g);
+  const hunter = g[G.hunter] > 0.5;
+
+  const tl = plan === "eel" ? Math.max(2, Math.round(len * 0.08)) : plan === "puffer" ? Math.max(2, Math.round(len * 0.2)) : Math.max(2, Math.round(len * (0.2 + 0.3 * g[G.tail])));
+  const tailHalf = plan === "eel" ? Math.max(1, Math.round(ht * 0.9)) : Math.max(1, Math.round(ht * (0.32 + 0.38 * g[G.tail]) * (plan === "puffer" ? 0.7 : 1)));
+  const fh = plan === "kite" ? Math.round(ht * (0.75 + 0.6 * g[G.fin])) : plan === "eel" || plan === "flat" ? 1 : Math.round(g[G.fin] * Math.max(1.5, ht * (plan === "puffer" ? 0.3 : 0.7)));
+  const anal = plan === "kite" ? Math.round(fh * 0.8) : plan === "flat" ? 1 : ht >= 5 && plan !== "eel" ? 1 + Math.round(g[G.fin] * 1.5) : 0;
+  const rib = has.ribbon ? Math.max(4, Math.round(len * 0.45)) : 0;
+  const lureH = has.lure ? Math.max(4, Math.round(ht * 0.5) + 3) : 0;
+  const prof0 = profile(plan, 0.5, shape);
+  const upBody = (prof0[0] * ht) / 2, downBody = (prof0[1] * ht) / 2;
+  const up = Math.ceil(Math.max(upBody + Math.max(fh + (has.spines ? 1 : 0), has.frill ? 3 : 0, lureH), tailHalf + 1.5)) + 2;
+  const down = Math.ceil(Math.max(downBody + Math.max(anal, has.whisker ? 4 : 0, has.spines && plan === "puffer" ? 2 : 0) + 1, tailHalf + 1.5)) + 2;
+  const bx0 = rib + tl + 2;
+  const w = bx0 + len + 6, h = up + down + 1;
+  const cy = up + 0.5;
   const px = new Uint8Array(w * h);
-  const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = c; };
+  const set = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = c; };
   const get = (x, y) => (x >= 0 && y >= 0 && x < w && y < h ? px[y * w + x] : 0);
 
-  // palette: 1 outline 2 dark 3 base 4 belly 5 accent 6 accent dark 7 eye white 8 pupil 9 fin 10 shine
+  // palette: 1 outline 2 dark 3 base 4 belly 5 accent 6 accent dark 7 eye white 8 pupil 9 fin
+  // 10 shine 11 lure glow 12 spine
   const base = bodyColor(g), acc = accentColor(g);
-  const pal = [null, mix(base, NAVY, 0.78), mix(base, [20, 30, 90], 0.32), base, mix(base, WHITE, 0.42), acc, mix(acc, NAVY, 0.4), [240, 248, 255], [10, 12, 30], mix(acc, WHITE, 0.28), mix(base, WHITE, 0.75)];
+  const pal = [null, mix(base, NAVY, 0.78), mix(base, [20, 30, 90], 0.32), base, mix(base, WHITE, 0.42), acc, mix(acc, NAVY, 0.4), [240, 248, 255], [10, 12, 30], mix(acc, WHITE, 0.28), mix(base, WHITE, 0.75), [255, 244, 150], [246, 238, 214]];
 
   // Body.
   const tops = [], bots = [];
-  const p = 1.6 + 2.4 * (1 - shape);
   for (let i = 0; i < len; i++) {
     const t = len === 1 ? 1 : i / (len - 1);
-    const c = 0.58;
-    const prof = t < c ? 0.34 + 0.66 * Math.sin(((t / c) * Math.PI) / 2) : Math.sqrt(Math.max(0, 1 - Math.pow((t - c) / (1 - c), p)));
-    const half = Math.max(0.5, (prof * ht) / 2);
+    const [pu, pd] = profile(plan, t, shape);
+    const hu = Math.max(0.5, (pu * ht) / 2), hd = Math.max(0.5, (pd * ht) / 2);
     let top = Infinity, bot = -Infinity;
     for (let y = 0; y < h; y++) {
-      if (Math.abs(y + 0.5 - cy) > half) continue;
+      const dy = y + 0.5 - cy;
+      if (dy < -hu || dy > hd) continue;
       top = Math.min(top, y); bot = Math.max(bot, y);
     }
-    if (top === Infinity) { top = bot = Math.floor(cy); }
+    if (top === Infinity) top = bot = Math.floor(cy);
     tops.push(top); bots.push(bot);
     for (let y = top; y <= bot; y++) {
       const rel = bot === top ? 0.5 : (y - top) / (bot - top);
@@ -65,50 +89,103 @@ function fishSprite(g, len, ht, wag, id, flip) {
       set(bx0 + i, y, col);
     }
   }
-  // Shine on the back, near the head.
-  const si = Math.round(len * 0.7);
+  const at = (t) => Math.min(len - 1, Math.max(0, Math.round(t * (len - 1))));
+  const si = at(0.7);
   if (len >= 9 && bots[si] - tops[si] >= 3) set(bx0 + si, tops[si] + 1, 10);
 
   // Tail.
   for (let j = 1; j <= tl; j++) {
     const u = j / tl;
-    const half = form === "round" ? 1 + (tailHalf - 1) * Math.sin(u * Math.PI * 0.85) : 0.6 + (tailHalf - 0.6) * u;
-    const notch = form === "forked" && u > 0.4 ? ((u - 0.4) / 0.6) * tailHalf * 0.8 : -1;
+    let half;
+    if (plan === "eel") half = tailHalf * (1 - u * 0.7);
+    else if (form === "round" || plan === "puffer") half = 1 + (tailHalf - 1) * Math.sin(u * Math.PI * 0.85);
+    else half = 0.6 + (tailHalf - 0.6) * u;
+    const notch = form === "forked" && plan !== "eel" && plan !== "puffer" && u > 0.4 ? ((u - 0.4) / 0.6) * tailHalf * 0.8 : -1;
     const shift = Math.round(wag * u * 1.4);
     for (let y = 0; y < h; y++) {
       const dy = Math.abs(y + 0.5 - cy - shift);
       if (dy > half + 0.25 || dy < notch) continue;
-      set(bx0 - j, y, u > 0.35 && (y % 2 === 0) ? 6 : 9);
+      set(bx0 - j, y, u > 0.35 && y % 2 === 0 ? 6 : 9);
     }
   }
-
-  // Dorsal fin, swept back.
-  const i0 = Math.round(len * 0.26), i1 = Math.round(len * 0.76);
-  if (fh > 0) for (let i = i0; i <= i1; i++) {
-    const u = (i - i0) / Math.max(1, i1 - i0);
-    const prof = u < 0.72 ? u / 0.72 : (1 - u) / 0.28;
-    const fhh = Math.round(prof * fh);
-    for (let k = 1; k <= fhh; k++) set(bx0 + i, tops[i] - k, k === fhh ? 5 : 9);
+  // Ribbon fins: long trailing streamers from the tail and the back.
+  if (rib) {
+    for (let j = 0; j < rib; j++) {
+      const x = bx0 - tl - 1 - j, wave = Math.round(Math.sin(j * 0.7 + wag * 1.2) * 1.2);
+      set(x, Math.round(cy) - Math.max(1, tailHalf - 1) + wave, j % 3 === 2 ? 5 : 9);
+      set(x, Math.round(cy) + Math.max(1, tailHalf - 1) - wave, j % 3 === 2 ? 5 : 9);
+    }
+    const bi = at(0.3);
+    for (let j = 0; j < Math.round(rib * 0.6); j++) set(bx0 + bi - j, tops[bi] - 1 - Math.round(j * 0.25 + Math.sin(j * 0.8 + wag) * 0.8), 9);
   }
-  // Pelvic fin and pectoral fin.
-  if (ph > 0) for (let i = Math.round(len * 0.36); i <= Math.round(len * 0.5); i++) {
-    const u = (i - len * 0.36) / Math.max(1, len * 0.14);
-    for (let k = 1; k <= Math.round(ph * (1 - u * 0.6)); k++) set(bx0 + i, bots[i] + k, 9);
-  }
-  if (len >= 11) { const pi = Math.round(len * 0.6), py = Math.round(cy); set(bx0 + pi, py, 9); set(bx0 + pi - 1, py, 9); set(bx0 + pi - 1, py + 1, 9); }
 
-  // Eye, mouth, and a jaw for hunters.
+  // Back and belly fins, by body plan.
+  const fin = (i0, i1, height, dir, prof) => {
+    for (let i = at(i0); i <= at(i1); i++) {
+      const u = (i - at(i0)) / Math.max(1, at(i1) - at(i0));
+      const fhh = Math.round(prof(u) * height);
+      for (let k = 1; k <= fhh; k++) set(bx0 + i, dir < 0 ? tops[i] - k : bots[i] + k, k === fhh ? 5 : 9);
+    }
+  };
+  const swept = (u) => (u < 0.72 ? u / 0.72 : (1 - u) / 0.28);
+  const sail = (u) => (u < 0.55 ? u / 0.55 : Math.max(0, 1 - (u - 0.55) / 0.45) * 0.9 + 0.1);
+  if (has.spines) {
+    // Spines replace the back fin; on puffers they cover the whole body.
+    const sh = Math.max(2, Math.min(fh + 1, 2 + Math.round(ht * 0.18)));
+    for (let i = at(0.2); i <= at(0.8); i += 2) for (let k = 1; k <= sh; k++) set(bx0 + i, tops[i] - k, k === sh ? 1 : 12);
+    if (plan === "puffer") for (let i = at(0.15); i <= at(0.85); i += 3) { set(bx0 + i, bots[i] + 1, 12); set(bx0 + i, bots[i] + 2, 12); }
+  } else if (plan === "kite") fin(0.2, 0.72, fh, -1, sail);
+  else if (plan === "eel" || plan === "flat") fin(0.08, 0.88, 1, -1, () => 1);
+  else if (fh > 0) fin(0.26, 0.76, fh, -1, swept);
+  if (plan === "kite") fin(0.2, 0.62, anal, 1, sail);
+  else if (plan === "flat") fin(0.1, 0.85, 1, 1, () => 1);
+  else if (plan === "eel") fin(0.08, 0.45, 1, 1, () => 1);
+  else if (anal > 0) fin(0.36, 0.5, anal, 1, (u) => 1 - u * 0.6);
+  if (len >= 11 && plan !== "eel") { const pi = at(0.6), py = Math.round(cy + (plan === "flat" ? -1 : 0)); set(bx0 + pi, py, 9); set(bx0 + pi - 1, py, 9); set(bx0 + pi - 1, py + 1, 9); }
+
+  // Head frill: a ragged crest just behind the eyes.
+  if (has.frill) for (let i = at(0.7); i <= at(0.9); i++) {
+    const k = 1 + ((i * 7 + id) % 3);
+    for (let s = 1; s <= k; s++) set(bx0 + i, tops[i] - s, s === k ? 10 : 5);
+  }
+
+  // Mouth.
   const tip = bx0 + len - 1;
-  const ex = tip - Math.max(1, Math.round(len * 0.17));
-  const ey = Math.round(cy - ht * 0.16 - 0.5);
+  const my = Math.round(cy + ht * (plan === "flat" ? 0.05 : 0.12));
+  let nose = tip;
+  if (mouth === "snout") { const sl = Math.max(2, Math.round(len * 0.12)); for (let k = 1; k <= sl; k++) set(tip + k, my - 1, 3); set(tip + sl, my - 1, 1); nose = tip + sl; }
+  else if (mouth === "underbite") { set(tip + 1, my, 3); set(tip + 1, my - 1, 7); set(tip, my - 1, 8); }
+  else if (mouth === "sucker") { const sx = tip - Math.max(1, Math.round(len * 0.1)); set(sx, bots[sx - bx0] + 1, 8); set(sx - 1, bots[sx - bx0] + 1, 4); set(sx + 1, bots[sx - bx0] + 1, 4); }
+  else if (len >= 9) set(tip - 1, my, 1);
+  if (hunter) { set(nose + 1, my, 3); set(nose, my + 1, 7); }
+
+  // Whiskers hang from the chin.
+  if (has.whisker) {
+    const wx = mouth === "snout" ? nose - 1 : tip - 1;
+    for (let k = 1; k <= 3; k++) { set(wx + Math.round(k * 0.4), my + k, 6); set(wx - 2 + Math.round(k * 0.2), my + k, 6); }
+  }
+
+  // Eyes. Flapjacks have both eyes on top.
   const big = g[G.eye] > 0.6 && ht >= 6;
-  if (big) { set(ex - 1, ey - 1, 7); set(ex, ey - 1, 7); set(ex - 1, ey, 7); set(ex, ey, 8); }
-  else { if (len >= 8) set(ex - 1, ey, 7); set(ex, ey, 8); }
-  if (g[G.hunter] > 0.5) {
-    set(ex - 1, ey - (big ? 2 : 1), 1); set(ex, ey - (big ? 2 : 1), 1); // brow
-    const my = Math.round(cy + ht * 0.12);
-    set(tip + 1, my, 3); set(tip, my - 1 >= 0 ? my : my, 8); set(tip, my + 1, 7); // jaw and a tooth
-  } else if (len >= 9) set(tip - 1, Math.round(cy + ht * 0.1), 1);
+  const eyeAt = (ex, ey) => {
+    if (big) { set(ex - 1, ey - 1, 7); set(ex, ey - 1, 7); set(ex - 1, ey, 7); set(ex, ey, 8); }
+    else { if (len >= 8) set(ex - 1, ey, 7); set(ex, ey, 8); }
+  };
+  const ex = tip - Math.max(1, Math.round(len * (plan === "disc" || plan === "puffer" ? 0.22 : 0.17)));
+  let ey;
+  if (plan === "flat") { ey = tops[ex - bx0] + 1; eyeAt(ex, ey); eyeAt(ex - 3, tops[ex - 3 - bx0] + 1); }
+  else { ey = Math.round(cy - ht * 0.16 - 0.5); eyeAt(ex, ey); }
+  if (hunter) { set(ex - 1, ey - (big ? 2 : 1), 1); set(ex, ey - (big ? 2 : 1), 1); }
+
+  // Lure: a stalk from the forehead that bends forward, with a glowing tip.
+  let lx = -1, ly = -1;
+  if (has.lure) {
+    const sx = tip - Math.max(2, Math.round(len * 0.25));
+    const top = tops[sx - bx0];
+    for (let k = 1; k < lureH; k++) set(sx + Math.round((k / lureH) * 3), top - k, 6);
+    lx = sx + 3; ly = top - lureH;
+    set(lx, ly, 11); set(lx + 1, ly, 11); set(lx, ly - 1, 11); set(lx + 1, ly - 1, 11);
+  }
 
   // Outline.
   const out = px.slice();
@@ -130,7 +207,7 @@ function fishSprite(g, len, ht, wag, id, flip) {
   }
   cx.putImageData(img, 0, 0);
   const ox = bx0 + len / 2;
-  return { cv, w, h, ox: flip ? w - ox : ox, oy: cy };
+  return { cv, w, h, ox: flip ? w - ox : ox, oy: cy, lure: has.lure ? { x: (flip ? w - 1 - lx : lx) + 0.5, y: ly } : null };
 }
 
 const spriteCache = new Map();
@@ -149,15 +226,16 @@ function pruneSprites() {
 }
 
 // A standalone canvas of a fish at full adult size, for the panels.
-function portrait(g, id, scale, className = "") {
+// Draws a fish at a whole-pixel scale, no bigger than `scale` and fitting inside maxW x maxH.
+function portrait(g, id, scale, maxW = Infinity, maxH = Infinity) {
   const T = traits(g);
   const s = fishSprite(g, T.len, T.ht, 0, id, false);
+  scale = Math.max(1, Math.min(scale, Math.floor(maxW / s.w), Math.floor(maxH / s.h)));
   const cv = document.createElement("canvas");
   cv.width = s.w * scale; cv.height = s.h * scale;
   const c = cv.getContext("2d");
   c.imageSmoothingEnabled = false;
   c.drawImage(s.cv, 0, 0, cv.width, cv.height);
-  if (className) cv.className = className;
   return cv;
 }
 
@@ -342,7 +420,8 @@ function start(newSeed) {
   $("#seed").textContent = seed;
   $("#permalink").href = `?tank=${seed}`;
   history.replaceState(null, "", `?tank=${seed}`);
-  renderPanel(); renderKinds(); renderHistory(); renderLog(); renderStats();
+  lastSkill = undefined;
+  renderPanel(); renderKinds(); renderHistory(); renderLog(); renderStats(); renderSkill();
 }
 
 // ---------- drawing ----------
@@ -404,7 +483,15 @@ function draw(now) {
     wagPhase.set(f.id, ph);
     const frame = [1, 2, 1, 0][Math.floor(ph) % 4];
     const s = spriteFor(f, frame);
-    ctx.drawImage(s.cv, Math.round(f.x - s.ox), Math.round(f.y - s.oy));
+    const sx = Math.round(f.x - s.ox), sy = Math.round(f.y - s.oy);
+    ctx.drawImage(s.cv, sx, sy);
+    if (s.lure) {
+      // The lure glows, brighter in the darker water where it pulls in food.
+      const glow = (f.y > SURFACE + 70 ? 0.35 : 0.15) * (0.75 + 0.25 * Math.sin(t * 5 + f.id));
+      ctx.fillStyle = `rgba(255,246,170,${glow})`;
+      ctx.fillRect(Math.round(sx + s.lure.x) - 2, sy + s.lure.y - 3, 5, 5);
+      ctx.fillRect(Math.round(sx + s.lure.x) - 3, sy + s.lure.y - 2, 7, 3);
+    }
   }
   if (sel) {
     const bx = Math.round(sel.x - sel.len / 2 - 5), by = Math.round(sel.y - sel.ht / 2 - 4);
@@ -477,13 +564,61 @@ function relativeButton(r, label) {
   b.type = "button";
   b.className = "rel" + (r && r.died != null ? " gone" : "");
   if (!r) { b.disabled = true; b.innerHTML = `<span class="rel-empty">?</span><span class="rel-t">${label}<br><small>Forgotten</small></span>`; return b; }
-  b.append(portrait(r.g, r.id, 2));
+  b.append(portrait(r.g, r.id, 2, 64, 44));
   const tx = document.createElement("span");
   tx.className = "rel-t";
   tx.innerHTML = `${nameOf(r)}<br><small>${r.died == null ? "Alive" : r.cause === "eaten" ? "Eaten" : r.cause === "starved" ? "Starved" : "Old age"} · gen ${r.gen}</small>`;
   b.append(tx);
   b.addEventListener("click", () => select(r.id, true));
   return b;
+}
+
+const PLAN_LABEL = { torpedo: "Torpedo", disc: "Round and flat", eel: "Long and thin", puffer: "Puffer", kite: "Tall sail fins", flat: "Flat, lies on the sand" };
+const MOUTH_LABEL = { plain: "Plain", snout: "Long snout, good for algae", underbite: "Underbite, good for prey", sucker: "Sucker, eats off the bottom" };
+const PART_WHY = {
+  whisker: "finds food buried in the sand",
+  lure: "glows and pulls food in, deep down",
+  spines: "much harder to swallow",
+  ribbon: "easy to see, but mates like it",
+  frill: "turns faster",
+};
+const MODE_LABEL = { explore: "Looking around", feed: "Going for food", hunt: "Hunting", flee: "Fleeing", court: "Going after a mate" };
+
+// ---------- brain diagram ----------
+const IN_LABEL = ["Food x", "Food y", "Hunter x", "Hunter y", "Mate x", "Mate y", "Hunger", "Depth"];
+const OUT_LABEL = ["Left/right", "Up/down", "Speed"];
+const BX = { in: 78, hid: 180, out: 270 };
+const by = (i, n) => 14 + ((i + 0.5) * 176) / n;
+function brainSvg(w) {
+  const ni = IN_LABEL.length, no = OUT_LABEL.length;
+  const wire = (x1, y1, x2, y2, v, cls = "") => {
+    const a = Math.min(1, Math.abs(v) / 2.2);
+    if (a < 0.12) return "";
+    return `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${v > 0 ? "#2f7fd8" : "#e0782a"}" stroke-width="${(0.5 + a * 2.6).toFixed(2)}" stroke-opacity="${(0.25 + a * 0.6).toFixed(2)}"/>`;
+  };
+  let lines = "";
+  // Direct wires from a sense to a swim output, drawn as faint curves behind the rest.
+  for (let i = 0; i < ni; i++) for (let k = 0; k < no; k++) {
+    const v = wSkip(w, i, k), a = Math.min(1, Math.abs(v) / 2.2);
+    if (a < 0.35) continue;
+    lines += `<path d="M${BX.in} ${by(i, ni)} C ${BX.hid} ${by(i, ni) + (i < ni / 2 ? 30 : -30)}, ${BX.hid} ${by(k, no)}, ${BX.out} ${by(k, no)}" fill="none" stroke="${v > 0 ? "#2f7fd8" : "#e0782a"}" stroke-width="${(0.5 + a * 2).toFixed(2)}" stroke-opacity="${(0.15 + a * 0.35).toFixed(2)}" stroke-dasharray="3 2"/>`;
+  }
+  for (let i = 0; i < ni; i++) for (let j = 0; j < NH; j++) lines += wire(BX.in, by(i, ni), BX.hid, by(j, NH), wIn(w, i, j));
+  for (let j = 0; j < NH; j++) for (let k = 0; k < no; k++) lines += wire(BX.hid, by(j, NH), BX.out, by(k, no), wOut(w, j, k));
+  let nodes = "";
+  for (let i = 0; i < ni; i++) nodes += `<circle class="n-in" cx="${BX.in}" cy="${by(i, ni)}" r="5"/><text x="${BX.in - 9}" y="${by(i, ni) + 3}" text-anchor="end">${IN_LABEL[i]}</text>`;
+  for (let j = 0; j < NH; j++) nodes += `<circle class="n-hid" cx="${BX.hid}" cy="${by(j, NH)}" r="6"/>`;
+  for (let k = 0; k < no; k++) nodes += `<circle class="n-out" cx="${BX.out}" cy="${by(k, no)}" r="6"/><text x="${BX.out + 10}" y="${by(k, no) + 3}">${OUT_LABEL[k]}</text>`;
+  return `<svg class="brain-svg" viewBox="0 0 340 204" role="img" aria-label="Diagram of this fish's brain: ${ni} senses wired through ${NH} hidden cells to ${no} swimming controls">${lines}${nodes}</svg>`;
+}
+// Light up each cell by how strongly it is firing right now.
+function litBrain(f) {
+  const svg = document.querySelector("#panel .brain-svg");
+  if (!svg) return;
+  const fill = (el, v) => { const a = Math.min(1, Math.abs(v)); el.style.fill = f ? (v >= 0 ? `rgba(47,127,216,${0.15 + 0.85 * a})` : `rgba(224,120,42,${0.15 + 0.85 * a})`) : ""; };
+  svg.querySelectorAll(".n-in").forEach((el, i) => fill(el, f ? f.sensed[i] : 0));
+  svg.querySelectorAll(".n-hid").forEach((el, j) => fill(el, f ? f.hidden[j] : 0));
+  svg.querySelectorAll(".n-out").forEach((el, k) => fill(el, f ? (k === 2 ? f.act[k] * 2 - 1 : f.act[k]) : 0));
 }
 
 function geneRow(i) {
@@ -494,7 +629,10 @@ function geneRow(i) {
   row.className = "gene";
   let val;
   if (key === "hue") val = `<span class="sw" style="background:${rgb(bodyColor(r.g))}"></span>${colorName(r.g)}`;
-  else if (key === "hue2") val = `<span class="sw" style="background:${rgb(accentColor(r.g))}"></span>${colorName([...r.g.slice(0, G.hue), r.g[G.hue2], 0.5])}`;
+  else if (key === "hue2") val = `<span class="sw" style="background:${rgb(accentColor(r.g))}"></span>${colorName(r.g, G.hue2)}`;
+  else if (key === "plan") val = PLAN_LABEL[planName(r.g)];
+  else if (key === "mouth") val = MOUTH_LABEL[mouthName(r.g)];
+  else if (PARTS.includes(key)) val = hasPart(r.g, key) ? `<b class="yes">Yes</b> <span class="why">${PART_WHY[key]}</span>` : `<span class="no">No</span>`;
   else if (key === "pattern") val = patternName(r.g);
   else if (key === "tailForm") val = tailName(r.g);
   else val = `<span class="bar"><i style="width:${Math.round(v * 100)}%"></i></span><span class="ends">${v < 0.5 ? lo : hi}</span>`;
@@ -514,7 +652,7 @@ function renderPanel() {
   head.className = "fish-head";
   const pic = document.createElement("div");
   pic.className = "pic";
-  pic.append(portrait(r.g, r.id, 5));
+  pic.append(portrait(r.g, r.id, 5, 150, 100));
   head.append(pic);
   const kind = r.kind != null ? tank.kinds.get(r.kind) : null;
   const txt = document.createElement("div");
@@ -538,6 +676,11 @@ function renderPanel() {
   genes.innerHTML = `<h3>Genes</h3>`;
   for (let i = 0; i < GENES.length; i++) genes.append(geneRow(i));
   panel.append(genes);
+
+  const brain = document.createElement("div");
+  brain.className = "brain";
+  brain.innerHTML = `<h3>Brain</h3><p class="note">Its senses on the left, its swimming on the right. Blue wires push, orange wires pull back, and thicker wires matter more. The wiring is inherited from its parents with small random changes.</p>${brainSvg(r.w)}`;
+  panel.append(brain);
 
   const fam = document.createElement("div");
   fam.className = "family";
@@ -566,7 +709,8 @@ function updatePanel() {
   const kd = $("#p-kids"); if (kd) kd.textContent = `${r.kids} ${r.kids === 1 ? "baby" : "babies"}`;
   const en = $("#p-energy");
   const f = tank.fishById(r.id);
-  if (en) en.innerHTML = f ? `<span class="gl">Food in its belly</span><span class="bar big"><i style="width:${Math.round((f.energy / f.cap) * 100)}%"></i></span><span class="mode">${{ wander: "Cruising", feed: "Eating", hunt: "Hunting", flee: "Fleeing", court: "Looking for a mate" }[f.mode]}</span>` : "";
+  if (en) en.innerHTML = f ? `<span class="gl">Food in its belly</span><span class="bar big"><i style="width:${Math.round((f.energy / f.cap) * 100)}%"></i></span><span class="mode">${MODE_LABEL[f.mode] ?? ""}</span>` : "";
+  litBrain(f);
 }
 
 function select(id, scroll = false) {
@@ -585,7 +729,7 @@ function renderKinds() {
     const li = document.createElement("li");
     const b = document.createElement("button");
     b.type = "button";
-    b.append(portrait(k.g, k.id * 7919, 2));
+    b.append(portrait(k.g, k.id * 7919, 2, 64, 48));
     const s = document.createElement("span");
     s.className = "kt";
     s.innerHTML = `${cap(kindLabel(k))}<span class="kb"><i style="width:${Math.round((k.count / max) * 100)}%"></i></span>`;
@@ -610,11 +754,29 @@ function renderHistory() {
     const cell = document.createElement("div");
     cell.className = "hc";
     cell.title = `${clock(h.t)}: ${h.count} ${h.name} out of ${h.pop} fish`;
-    cell.append(portrait(h.g, i + 1, 2));
+    cell.append(portrait(h.g, i + 1, 2, 64, 48));
     const lab = document.createElement("span"); lab.textContent = clock(h.t); cell.append(lab);
     box.append(cell);
   });
   box.scrollLeft = box.scrollWidth;
+}
+
+let lastSkill;
+function renderSkill() {
+  const newest = tank.skill[tank.skill.length - 1] ?? null;
+  if (newest === lastSkill && newest) return;
+  lastSkill = newest;
+  const box = $("#skill");
+  const pts = tank.skill;
+  if (pts.length < 2) { box.innerHTML = `<p class="empty">Give it a minute.</p>`; $("#skill-now").textContent = ""; return; }
+  const Wd = 340, Ht = 120, t0 = pts[0].t, t1 = Math.max(t0 + 60, pts[pts.length - 1].t);
+  const X = (t) => 26 + ((t - t0) / (t1 - t0)) * (Wd - 32), Y = (v) => 8 + (1 - v) * (Ht - 26);
+  // Smooth over three snapshots so a single busy moment doesn't spike the line.
+  const sm = pts.map((p, i) => { const a = pts.slice(Math.max(0, i - 2), i + 1); return { t: p.t, v: a.reduce((s, q) => s + q.skill, 0) / a.length }; });
+  const path = sm.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)} ${Y(p.v).toFixed(1)}`).join(" ");
+  const grid = [0, 0.25, 0.5, 0.75, 1].map((v) => `<line x1="26" x2="${Wd - 6}" y1="${Y(v)}" y2="${Y(v)}" class="g"/><text x="22" y="${Y(v) + 3}" text-anchor="end">${v * 100}%</text>`).join("");
+  box.innerHTML = `<svg viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="Line chart of how many fish swim straight at food they can see, over tank time">${grid}<path d="${path} L${X(sm[sm.length - 1].t).toFixed(1)} ${Y(0)} L${X(sm[0].t).toFixed(1)} ${Y(0)} Z" class="area"/><path d="${path}" class="ln"/><text x="26" y="${Ht - 3}">${clock(t0)}</text><text x="${Wd - 6}" y="${Ht - 3}" text-anchor="end">${clock(pts[pts.length - 1].t)}</text></svg>`;
+  $("#skill-now").textContent = `${Math.round(sm[sm.length - 1].v * 100)}% now`;
 }
 
 let lastEvent;
@@ -688,7 +850,7 @@ function frame(now) {
   }
   draw(now);
   uiClock += real; slowClock += real;
-  if (uiClock > 0.25) { uiClock = 0; renderStats(); updatePanel(); renderLog(); renderHistory(); }
+  if (uiClock > 0.25) { uiClock = 0; renderStats(); updatePanel(); renderLog(); renderHistory(); renderSkill(); }
   if (slowClock > 1) { slowClock = 0; renderKinds(); pruneSprites(); }
   requestAnimationFrame(frame);
 }

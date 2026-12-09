@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <script type="importmap">
-    { "imports": { "./lib/sim.js": "./lib/sim.js?v=1" } }
+    { "imports": { "./lib/sim.js": "./lib/sim.js?v=3" } }
   </script>
   <style>
     :root {
@@ -126,6 +126,20 @@
     .hc span { font: 400 11px/1 var(--pixel); color: #fff; text-shadow: 1px 1px 0 #0b2a5e; }
     .note { color: var(--faint); font-size: 13px; margin: 8px 0 0; }
 
+    .yes { color: #b9f5c6; font-weight: 600; }
+    .no { color: var(--faint); }
+    .why { color: var(--faint); font-size: 12.5px; }
+    .brain-svg { display: block; width: 100%; height: auto; margin-top: 6px; }
+    .brain-svg text { font: 10.5px var(--body, Inter, sans-serif); fill: var(--muted); }
+    .brain-svg circle { fill: var(--panel-2); stroke: var(--edge-hi); stroke-width: 1.5; transition: fill .2s; }
+    .skill-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    #skill-now { font: 600 18px/1 var(--pixel); color: var(--gold); }
+    #skill svg { display: block; width: 100%; height: auto; }
+    #skill text { font: 10px var(--body, Inter, sans-serif); fill: var(--faint); }
+    #skill .g { stroke: rgba(255,255,255,.08); }
+    #skill .ln { fill: none; stroke: var(--gold); stroke-width: 2; }
+    #skill .area { fill: rgba(255, 204, 51, .12); }
+
     #log { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: 14px; }
     #log li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; }
     #log li.empty { display: block; }
@@ -133,6 +147,8 @@
     #log .new { color: #b9f5c6; }
     #log .gone { color: #ffc0c7; }
     #log .change { color: #ffe9a3; }
+    #log .smart { color: #a9d8ff; }
+    #log .reset { color: #ffc0c7; }
 
     .how { margin: 34px 0 10px; max-width: 70ch; color: var(--muted); }
     .how p { margin: 0 0 12px; }
@@ -174,11 +190,11 @@
 
     <section class="intro">
       <h1>Fish Tank</h1>
-      <p>Every visit starts a new tank. The fish eat, breed and die on their own, and each baby gets a mix of its parents' genes plus a few random mutations. Leave it running and the fish that suit this tank take over. Pick any fish to see its genes and family.</p>
+      <p>Every visit starts a new tank. Each fish has genes for its body and a tiny brain that steers it. The first fish are born with random brains and mostly swim around blind. They eat, breed and die on their own, and each baby gets a mix of its parents' genes and wiring plus a few random changes. Leave it running and the fish get better at finding food. Pick any fish to see its genes, its brain and its family.</p>
     </section>
 
     <div class="tank-wrap px">
-      <canvas id="tank" role="img" aria-label="A pixel-art fish tank. Fish swim, eat, lay eggs and slowly change color and shape over generations."></canvas>
+      <canvas id="tank" role="img" aria-label="A pixel-art fish tank. Fish swim, eat, lay eggs and slowly change their bodies and behavior over generations."></canvas>
       <div class="hud" aria-hidden="true"><span class="chip">Tank time <b id="s-time">0:00</b></span></div>
       <span class="chip" id="hint">Click a fish</span>
     </div>
@@ -212,6 +228,11 @@
       </div>
       <div class="side">
         <section class="card px">
+          <div class="skill-head"><h2>Are the brains getting smarter?</h2><span id="skill-now"></span></div>
+          <div id="skill"></div>
+          <p class="note">Of the hungry fish that can see food, the share swimming straight at it. Fresh random brains manage about 1 in 10.</p>
+        </section>
+        <section class="card px">
           <h2>Kinds in the tank</h2>
           <ul id="kinds"></ul>
         </section>
@@ -225,13 +246,14 @@
 
     <section class="how">
       <h2>How it works</h2>
-      <p>Each fish has 17 genes, stored as numbers between 0 and 1. They set its size, body shape, fins, colors and pattern. They also set how fast it swims, how far it can see, what it eats, how deep it likes to swim, how many eggs it lays and how picky it is about a mate.</p>
-      <p>Nothing tells the fish what to become. Fish with a taste for meat can eat fish a good deal smaller than they are, and bigger bodies burn more food. Colors that match the water or the sand behind a fish make it harder for hunters to spot. Long, slim bodies are fast in open water but get slowed down among the rocks and plants, where round fish do better. A fish packed in with lots of lookalikes burns food faster, so one kind has a hard time filling the whole tank. Food drifts down from the surface and grows up from the plants on the floor, and the balance between the two shifts every couple of minutes. Whatever lives long enough to breed gets copied, with small changes.</p>
+      <p>Each fish has 23 genes, stored as numbers between 0 and 1. They set its size, its body plan (torpedo, round, eel, puffer, tall sail fins or flat), its mouth, its colors and pattern, and whether it grows extras like whiskers, a glowing lure, spines, ribbon fins or a head frill. They also set how fast it swims, how far it can see, what it eats, how many eggs it lays and how picky it is about a mate.</p>
+      <p>Each fish also has a small neural network for a brain. It senses which way the nearest food, hunter and mate are, how hungry it is and how deep it is, and it decides which way to swim and how fast. Nobody trains these brains. A fish whose wiring happens to steer it toward food eats more, lives longer and has more babies, and the babies inherit that wiring with small random changes. Over a few minutes you can watch the share of fish that swim straight at food climb. Not every tank gets there.</p>
+      <p>The body parts matter too. Whiskers find food buried in the sand. A lure pulls food in down in the dark water. Spines make a fish much harder to swallow. Flat fish hide on the sand and tall ones hide in the kelp. Long bodies are quick in open water but slow among the rocks. Hunters can eat fish a good deal smaller than they are, and bigger bodies burn more food. Fish pick mates by color, so one family can end up with several body plans. A fish packed in with lots of lookalikes burns food faster, so one kind has a hard time filling the whole tank.</p>
       <p>Fish that look alike get grouped into kinds and named by how they look. When a kind changes enough, its name changes too. Each tank is numbered, and opening a tank's link replays it from the start exactly the same way.</p>
     </section>
 
     <footer><a href="/">joeferber.com</a></footer>
   </div>
-  <script type="module" src="app.js?v=1"></script>
+  <script type="module" src="app.js?v=3"></script>
 </body>
 </html>

@@ -1,22 +1,27 @@
-// Evolving fish tank. Each fish carries a genome of numbers in [0, 1]. The genome sets how it
-// looks (size, shape, fins, colors, pattern) and how it lives (speed, senses, diet, depth,
-// clutch size, mate choice). Fish eat, breed and die. Babies get a gene-by-gene mix of both
-// parents plus small mutations. Nothing is scripted: hunters chase fish they can see, colors
-// that match the water or sand are harder to see, and the food shifts between the surface
-// and the floor, so the look of the tank drifts toward whatever survives.
+// Evolving fish tank. Each fish carries two things it passes on to its babies:
+//   - a genome of numbers in [0, 1] for its body: size, body plan, fins, colors, pattern,
+//     mouth, extra parts like whiskers or a lure, diet, clutch size and mate choice;
+//   - a small neural network (its brain) that turns what it senses into where it swims.
+// Nobody trains the brains. Fish that steer well eat, survive and breed, and their babies get
+// a mix of both parents' genes and brain wiring plus small mutations. That is neuroevolution:
+// learning by natural selection. Each body part helps in a particular spot (whiskers find food
+// buried in the sand, lures pull in plankton in deep water, spines put hunters off), so
+// different kinds of fish can live side by side.
 // Everything here is deterministic for a given seed. Rendering lives in ../app.js.
 
 export const W = 384, H = 216, SURFACE = 10, FLOOR = 186;
 export const DT = 1 / 30;
 export const REEF = 46; // depth band above the floor that counts as cluttered reef
 export const MAX_FISH = 60;
+let CAPK = 36, LIFE0 = 70, LIFE1 = 50, FOUNDER_GROUPS = 6;
 
-// [key, label, low end, high end]
+// [key, label, low end, high end]. Empty ends mean the gene picks from a list.
 export const GENES = [
   ["size", "Size", "small", "big"],
-  ["shape", "Body", "round", "slender"],
+  ["plan", "Body plan", "", ""],
+  ["shape", "Build", "chunky", "slim"],
   ["tail", "Tail", "short", "long"],
-  ["tailForm", "Tail shape", "fan", "forked"],
+  ["tailForm", "Tail shape", "", ""],
   ["fin", "Fins", "low", "tall"],
   ["hue", "Color", "", ""],
   ["light", "Shade", "dark", "pale"],
@@ -24,23 +29,172 @@ export const GENES = [
   ["pattern", "Pattern", "", ""],
   ["patternAmt", "Pattern strength", "faint", "bold"],
   ["eye", "Eyes", "small", "big"],
+  ["mouth", "Mouth", "", ""],
+  ["whisker", "Whiskers", "", ""],
+  ["lure", "Lure", "", ""],
+  ["spines", "Spines", "", ""],
+  ["ribbon", "Ribbon fins", "", ""],
+  ["frill", "Head frill", "", ""],
   ["speed", "Muscle", "lazy", "strong"],
   ["sense", "Senses", "dull", "sharp"],
   ["hunter", "Diet", "plankton", "other fish"],
-  ["depth", "Depth", "surface", "floor"],
   ["clutch", "Clutch", "few eggs", "many eggs"],
   ["picky", "Mate choice", "anyone", "own kind"],
 ];
 export const G = Object.fromEntries(GENES.map(([k], i) => [k, i]));
 const N = GENES.length;
 const CIRCULAR = new Set([G.hue, G.hue2]);
-// How much each gene counts toward "looks like the same kind of fish".
-const KIND_WEIGHT = [1.2, 1, 0.5, 0.5, 0.5, 1.6, 1, 0.6, 0.8, 0.4, 0.3, 0.2, 0.2, 1.2, 0.6, 0.2, 0.2];
-const KIND_WSUM = KIND_WEIGHT.reduce((a, b) => a + b, 0);
-const KIND_THRESHOLD = 0.2;
 
+export const PLANS = ["torpedo", "disc", "eel", "puffer", "kite", "flat"];
+export const MOUTHS = ["plain", "snout", "underbite", "sucker"];
 export const PATTERNS = ["plain", "striped", "spotted", "saddled", "banded"];
 export const TAIL_FORMS = ["round", "fan", "forked"];
+const PART_AT = { whisker: 0.6, lure: 0.7, spines: 0.65, ribbon: 0.65, frill: 0.65 };
+export const PARTS = Object.keys(PART_AT);
+
+export const planName = (g) => PLANS[Math.min(PLANS.length - 1, Math.floor(g[G.plan] * PLANS.length))];
+export const mouthName = (g) => MOUTHS[Math.min(MOUTHS.length - 1, Math.floor(g[G.mouth] * MOUTHS.length))];
+export const hasPart = (g, part) => g[G[part]] > PART_AT[part];
+export function patternName(g) { return g[G.patternAmt] < 0.25 ? "plain" : PATTERNS[Math.min(4, Math.floor(g[G.pattern] * 5))]; }
+export function tailName(g) { return TAIL_FORMS[Math.min(2, Math.floor(g[G.tailForm] * 3))]; }
+
+// How each body plan moves. reef = top-speed multiplier among the rocks and plants.
+const PLAN_STATS = {
+  torpedo: { len: 1, ht: 0.36, speed: 1.22, agility: 0.8, reef: 0.55 },
+  disc: { len: 0.85, ht: 0.84, speed: 0.9, agility: 1.5, reef: 1 },
+  eel: { len: 1.5, ht: 0.15, speed: 0.72, agility: 0.85, reef: 1 },
+  puffer: { len: 0.8, ht: 0.74, speed: 0.72, agility: 1.1, reef: 0.95 },
+  kite: { len: 0.8, ht: 0.7, speed: 0.85, agility: 1.4, reef: 0.95 },
+  flat: { len: 1, ht: 0.4, speed: 0.82, agility: 0.85, reef: 1 },
+};
+
+// ---------- the brain ----------
+// Inputs are what the fish senses, scaled to about -1..1. Directions are "how far left or
+// right / up or down", divided by how far the fish can see.
+export const BRAIN_IN = [
+  "Food left or right", "Food up or down",
+  "Hunter left or right", "Hunter up or down",
+  "Mate left or right", "Mate up or down",
+  "Hunger", "Depth",
+];
+export const BRAIN_OUT = ["Swim left or right", "Swim up or down", "Speed"];
+const NI = BRAIN_IN.length + 1; // plus a constant bias input
+export const NH = 4;
+const NO = BRAIN_OUT.length;
+const SKIP = NI * NH + (NH + 1) * NO; // direct sense-to-output wires start here
+export const NW = SKIP + NI * NO;
+
+export function think(w, input, hidden, out) {
+  for (let j = 0; j < NH; j++) {
+    let s = 0;
+    for (let i = 0; i < NI; i++) s += w[j * NI + i] * input[i];
+    hidden[j] = dtanh(s);
+  }
+  const o0 = NI * NH;
+  for (let k = 0; k < NO; k++) {
+    const b = o0 + k * (NH + 1);
+    let s = w[b + NH];
+    for (let j = 0; j < NH; j++) s += w[b + j] * hidden[j];
+    for (let i = 0; i < NI; i++) s += w[SKIP + k * NI + i] * input[i];
+    out[k] = k < 2 ? dtanh(s) : 1 / (1 + dexp(-s));
+  }
+  return out;
+}
+
+// Weight from input i to hidden j, and from hidden j to output k (for drawing the brain).
+export const wIn = (w, i, j) => w[j * NI + i];
+export const wOut = (w, j, k) => w[NI * NH + k * (NH + 1) + j];
+export const wSkip = (w, i, k) => w[SKIP + k * NI + i];
+
+function randomBrain(rng) {
+  const w = new Array(NW);
+  for (let i = 0; i < NW; i++) w[i] = gauss(rng) * (i < SKIP ? 0.5 : 0.9);
+  // Every fish is born with an urge to swim, but not with any idea of where to go.
+  w[NI * NH + 2 * (NH + 1) + NH] = 0.8 + gauss(rng) * 0.4;
+  return w;
+}
+
+// Each hidden neuron comes whole from one parent, so working circuits stay together.
+export function crossoverBrain(a, b, rng) {
+  const w = a.slice();
+  for (let j = 0; j < NH; j++) {
+    if (rng() < 0.5) continue;
+    for (let i = 0; i < NI; i++) w[j * NI + i] = b[j * NI + i];
+    for (let k = 0; k < NO; k++) w[NI * NH + k * (NH + 1) + j] = b[NI * NH + k * (NH + 1) + j];
+  }
+  for (let k = 0; k < NO; k++) {
+    if (rng() < 0.5) continue;
+    w[NI * NH + k * (NH + 1) + NH] = b[NI * NH + k * (NH + 1) + NH];
+    for (let i = 0; i < NI; i++) w[SKIP + k * NI + i] = b[SKIP + k * NI + i];
+  }
+  return w;
+}
+
+export function mutateBrain(w, rng, rate = 0.04, sd = 0.4) {
+  for (let i = 0; i < w.length; i++) {
+    const r = rng();
+    if (r < 0.006) w[i] = gauss(rng);
+    else if (r < rate) w[i] = clamp(w[i] + gauss(rng) * sd, -4, 4);
+  }
+  return w;
+}
+
+// ---------- helpers ----------
+// ---------- math that gives the same answer in every browser ----------
+// Math.sin, Math.exp and friends may round differently from one JavaScript engine to the
+// next, and over thousands of steps that tiny difference grows into a different tank. These
+// versions use only + - * / and sqrt, which every engine computes exactly the same way, so
+// a tank's link replays the same in Chrome, Safari, Firefox and the tests.
+const TAU = 2 * Math.PI, HALF_PI = Math.PI / 2, LN2 = 0.6931471805599453;
+function dsin(x) {
+  x -= Math.round(x / TAU) * TAU; // now in [-pi, pi]
+  if (x > HALF_PI) x = Math.PI - x; else if (x < -HALF_PI) x = -Math.PI - x;
+  const x2 = x * x;
+  let term = x, sum = x;
+  for (let n = 1; n <= 8; n++) { term *= -x2 / ((2 * n) * (2 * n + 1)); sum += term; }
+  return sum;
+}
+const dcos = (x) => dsin(x + HALF_PI);
+function dexp(x) {
+  x = x < -60 ? -60 : x > 60 ? 60 : x;
+  const k = Math.round(x / LN2), r = x - k * LN2;
+  let term = 1, sum = 1;
+  for (let n = 1; n <= 14; n++) { term *= r / n; sum += term; }
+  for (let i = 0; i < k; i++) sum *= 2;
+  for (let i = 0; i > k; i--) sum /= 2;
+  return sum;
+}
+function dtanh(x) {
+  if (x > 19) return 1;
+  if (x < -19) return -1;
+  const e = dexp(2 * x);
+  return (e - 1) / (e + 1);
+}
+function dlog(x) {
+  let k = 0;
+  while (x >= 2) { x /= 2; k++; }
+  while (x < 1) { x *= 2; k--; }
+  const z = (x - 1) / (x + 1), z2 = z * z;
+  let term = z, sum = z;
+  for (let n = 3; n <= 41; n += 2) { term *= z2; sum += term / n; }
+  return 2 * sum + k * LN2;
+}
+function datan(x) {
+  if (x < 0) return -datan(-x);
+  if (x > 1) return HALF_PI - datan(1 / x);
+  // Halve the angle twice so the series converges fast.
+  for (let i = 0; i < 2; i++) x = x / (1 + Math.sqrt(1 + x * x));
+  const x2 = x * x;
+  let term = x, sum = x;
+  for (let n = 3; n <= 31; n += 2) { term *= -x2; sum += term / n; }
+  return 4 * sum;
+}
+function datan2(y, x) {
+  if (x > 0) return datan(y / x);
+  if (x < 0) return datan(y / x) + (y >= 0 ? Math.PI : -Math.PI);
+  return y > 0 ? HALF_PI : y < 0 ? -HALF_PI : 0;
+}
+const dhypot = (x, y) => Math.sqrt(x * x + y * y);
 
 export function mulberry32(seed) {
   let a = seed >>> 0;
@@ -59,7 +213,7 @@ const wrap01 = (v) => v - Math.floor(v);
 
 function gauss(rng) {
   const u = Math.max(1e-9, rng());
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rng());
+  return Math.sqrt(-2 * dlog(u)) * dcos(2 * Math.PI * rng());
 }
 
 export function hsl(h, s, l) {
@@ -89,77 +243,113 @@ export function waterColor(y) {
   return WATER_STOPS[WATER_STOPS.length - 1][1];
 }
 
-// What a fish is seen against: water, or sand when it hugs the floor.
-function backdrop(y) {
-  if (y > FLOOR - 16) return SAND;
-  return waterColor(y);
-}
+function backdrop(y) { return y > FLOOR - 16 ? SAND : waterColor(y); }
 
 function colorDist(a, b) {
   const dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2];
   return Math.sqrt(dr * dr + dg * dg + db * db);
 }
 
-// Body plan and costs that follow from the genome. Lengths are in tank pixels, speeds in px/s.
+// Body and costs that follow from the genome. Lengths are tank pixels, speeds px/s.
 export function traits(g) {
-  const len = 7 + Math.round(g[G.size] * 14);
-  const ht = Math.max(3, Math.round(len * (0.8 - 0.48 * g[G.shape])));
-  const mass = (len * ht) / 98;
-  const max = (16 + 40 * g[G.speed]) * (0.75 + 0.5 * g[G.shape]) * (0.8 + 0.35 * g[G.tail]) * (0.85 + 0.3 * g[G.size]);
-  const agility = (1.4 + 3.2 * (1 - g[G.shape])) * (0.75 + 0.6 * g[G.fin]);
-  const sense = 26 + 76 * g[G.sense] + 16 * g[G.eye];
-  const life = 70 + 50 * g[G.size];
+  const plan = planName(g), P = PLAN_STATS[plan];
+  const parts = Object.fromEntries(PARTS.map((p) => [p, hasPart(g, p)]));
+  const nParts = PARTS.filter((p) => parts[p]).length;
+  const len = clamp(Math.round((6 + 24 * g[G.size]) * P.len), 5, 44);
+  const ht = Math.max(2, Math.round(len * P.ht * (1.15 - 0.3 * g[G.shape])));
+  // Upkeep follows overall size, not outline, so no body plan is cheap by default.
+  const mass = 0.35 + 1.65 * g[G.size];
+  const max = (16 + 38 * g[G.speed]) * P.speed * (0.85 + 0.3 * g[G.shape]) * (0.85 + 0.3 * g[G.tail]) * (0.85 + 0.35 * g[G.size])
+    * (parts.spines ? 0.9 : 1) * (parts.ribbon ? 0.92 : 1);
+  const life = LIFE0 + LIFE1 * g[G.size];
   return {
-    len, ht, mass, max, agility, sense, life,
-    mature: life * 0.22,
-    cap: 36 * mass,
+    plan, parts, mouth: mouthName(g), len, ht, mass, max, life,
+    agility: (1.6 + 2.4 * g[G.fin]) * P.agility * (parts.frill ? 1.35 : 1),
+    reef: P.reef,
+    sense: 26 + 70 * g[G.sense] + 16 * g[G.eye],
+    mature: life * 0.12,
+    cap: CAPK * mass,
     basal: 0.22 * mass,
-    brain: 0.16 * g[G.sense] + 0.07 * g[G.eye] + 0.05 * (g[G.fin] + g[G.tail]),
+    brain: 0.14 * g[G.sense] + 0.06 * g[G.eye] + 0.04 * (g[G.fin] + g[G.tail]) + 0.05 * nParts + (parts.lure ? 0.08 : 0),
     hunter: g[G.hunter] > 0.5,
     plantEff: 1 - 0.75 * g[G.hunter],
     meatEff: g[G.hunter] > 0.5 ? 0.5 + 2 * (g[G.hunter] - 0.5) : 0,
-    homeY: SURFACE + 10 + g[G.depth] * (FLOOR - SURFACE - 22),
     color: bodyColor(g),
   };
 }
 
+// What a bite of food is worth to this fish. Mouths specialize.
+const MOUTH_VALUE = {
+  plain: { plankton: 1, algae: 1, floor: 1 },
+  snout: { plankton: 1.4, algae: 0.85, floor: 0.8 },
+  underbite: { plankton: 0.85, algae: 1.45, floor: 1 },
+  sucker: { plankton: 0.7, algae: 1.15, floor: 1.7 },
+};
+const onFloor = (p) => p.settled || p.y > FLOOR - 8;
+function foodValue(T, p) {
+  const m = MOUTH_VALUE[T.mouth];
+  return p.e * T.plantEff * (onFloor(p) ? m.floor : p.kind === "algae" ? m.algae : m.plankton);
+}
+
+// Gene distance for "looks like the same kind". Body plan, mouth and parts count by class,
+// so a fish with whiskers and one without are different, however close the raw numbers.
+const KIND_WEIGHT = { size: 1, plan: 2.2, shape: 0.6, tail: 0.4, tailForm: 0.4, fin: 0.5, hue: 1.6, light: 1, hue2: 0.6, pattern: 0.8, patternAmt: 0.4, eye: 0.3, mouth: 0.6, whisker: 0.6, lure: 0.8, spines: 0.7, ribbon: 0.6, frill: 0.5, speed: 0.2, sense: 0.2, hunter: 1.2, clutch: 0.2, picky: 0.2 };
+const WEIGHTS = GENES.map(([k]) => KIND_WEIGHT[k]);
+const WSUM = WEIGHTS.reduce((a, b) => a + b, 0);
+const KIND_THRESHOLD = 0.22;
 export function geneDistance(a, b) {
   let s = 0;
   for (let i = 0; i < N; i++) {
-    let d = Math.abs(a[i] - b[i]);
-    if (CIRCULAR.has(i)) d = Math.min(d, 1 - d) * 2;
-    s += KIND_WEIGHT[i] * d * d;
+    let d;
+    if (i === G.plan) d = planName(a) === planName(b) ? 0 : 1;
+    else if (i === G.mouth) d = mouthName(a) === mouthName(b) ? 0 : 1;
+    else if (PART_AT[GENES[i][0]] != null) { const k = GENES[i][0]; d = hasPart(a, k) === hasPart(b, k) ? 0 : 1; }
+    else {
+      d = Math.abs(a[i] - b[i]);
+      if (CIRCULAR.has(i)) d = Math.min(d, 1 - d) * 2;
+    }
+    s += WEIGHTS[i] * d * d;
   }
-  return Math.sqrt(s / KIND_WSUM);
+  return Math.sqrt(s / WSUM);
 }
 
+export function colorDistance(a, b) {
+  const hd = (i) => { const d = Math.abs(a[i] - b[i]); return Math.min(d, 1 - d) * 2; };
+  const sq = (v) => v * v;
+  const s = 1.6 * sq(hd(G.hue)) + sq(a[G.light] - b[G.light]) + 0.6 * sq(hd(G.hue2)) + 0.8 * (patternName(a) === patternName(b) ? 0 : 1);
+  return Math.sqrt(s / 4);
+}
+
+// ---------- names ----------
 const HUE_NAMES = ["red", "coral", "amber", "gold", "lime", "green", "jade", "teal", "sky", "blue", "indigo", "violet", "plum", "pink"];
-export function colorName(g) {
-  const name = HUE_NAMES[Math.floor(wrap01(g[G.hue] + 0.5 / HUE_NAMES.length) * HUE_NAMES.length) % HUE_NAMES.length];
+export function colorName(g, gene = G.hue) {
+  const h = g[gene];
+  const name = HUE_NAMES[Math.floor(wrap01(h + 0.5 / HUE_NAMES.length) * HUE_NAMES.length) % HUE_NAMES.length];
+  if (gene !== G.hue) return name;
   if (g[G.light] < 0.22) return "dusky " + name;
   if (g[G.light] > 0.82) return "pale " + name;
   return name;
 }
-export function patternName(g) { return g[G.patternAmt] < 0.25 ? "plain" : PATTERNS[Math.min(4, Math.floor(g[G.pattern] * 5))]; }
-export function tailName(g) { return TAIL_FORMS[Math.min(2, Math.floor(g[G.tailForm] * 3))]; }
-
+const PART_WORD = { lure: "lantern", spines: "spiky", whisker: "whiskered", ribbon: "ribbon", frill: "frilled" };
 export function bodyNoun(g) {
-  const big = g[G.size] > 0.5, slim = g[G.shape];
-  if (g[G.hunter] > 0.5) return slim > 0.5 ? "spearjaw" : "snapjaw";
-  if (slim > 0.62) return big ? "glider" : "dart";
-  if (slim < 0.35) return big ? "puff" : "button";
-  return big ? "drifter" : "minnow";
+  const big = g[G.size] > 0.55;
+  const noun = { torpedo: big ? "torpedo" : "dart", disc: "disc", eel: "wriggler", puffer: "puff", kite: "kite", flat: "flapjack" }[planName(g)];
+  return g[G.hunter] > 0.5 ? `toothy ${noun}` : noun;
 }
-
 export function describe(g) {
+  const part = ["lure", "spines", "whisker", "ribbon", "frill"].find((p) => hasPart(g, p));
   const p = patternName(g);
-  return `${p === "plain" ? "" : p + " "}${colorName(g)} ${bodyNoun(g)}`;
+  const lead = part ? PART_WORD[part] + " " : p === "plain" ? "" : p + " ";
+  return `${lead}${colorName(g)} ${bodyNoun(g)}`;
 }
+export function kindLabel(k) { return `${k.name}s${k.tag > 1 ? ` (${k.tag})` : ""}`; }
 
+// ---------- genomes ----------
 function randomGenome(rng) {
   const g = new Array(N);
   for (let i = 0; i < N; i++) g[i] = rng();
   g[G.hunter] = rng() * 0.62; // most founders graze; hunting has to evolve or get lucky
+  for (const p of PARTS) g[G[p]] = rng() * 0.85; // parts start uncommon
   return g;
 }
 
@@ -176,13 +366,12 @@ export function crossover(a, b, rng) {
 export function mutate(g, rng, rate = 0.14, sd = 0.07) {
   for (let i = 0; i < N; i++) {
     const r = rng();
-    if (r < 0.012) g[i] = rng();
+    if (r < 0.012) g[i] = rng(); // a rare big jump, like a new body plan
     else if (r < rate) g[i] = CIRCULAR.has(i) ? wrap01(g[i] + gauss(rng) * sd) : clamp01(g[i] + gauss(rng) * sd);
   }
   return g;
 }
 
-// Uniform grid for neighbor lookups.
 class Grid {
   constructor(cell) { this.cell = cell; this.cols = Math.ceil(W / cell); this.rows = Math.ceil(H / cell); this.cells = Array.from({ length: this.cols * this.rows }, () => []); }
   clear() { for (const c of this.cells) c.length = 0; }
@@ -199,10 +388,17 @@ class Grid {
 }
 
 const MILESTONES = [5, 10, 25, 50, 100, 200, 500];
+const SKILL_MILESTONES = [[0.3, "The brains are getting better: almost a third of the fish that see food now swim straight at it."], [0.45, "Nearly half of the fish that see food now swim straight at it."], [0.6, "Most fish that see food now swim straight at it."]];
 
 export class Tank {
-  constructor({ seed = 1 } = {}) {
+  // The options exist for tuning experiments; the page always uses the defaults.
+  constructor({ seed = 1, foodRate = 8, readyAt = 0.6, capK = 16, life = [45, 35], groups = 8 } = {}) {
+    FOUNDER_GROUPS = groups;
+    [LIFE0, LIFE1] = life;
+    CAPK = capK;
     this.seed = seed >>> 0;
+    this.foodRate = foodRate;
+    this.readyAt = readyAt;
     this.rng = mulberry32(this.seed);
     this.t = 0;
     this.nextId = 1;
@@ -214,11 +410,18 @@ export class Tank {
     this.history = [];
     this.records = new Map();
     this.kinds = new Map();
-    this.effects = []; // short-lived things for the renderer to draw (bites, hatchings)
+    this.effects = [];
     this.maxGen = 0;
     this.counts = { born: 0, eaten: 0, starved: 0, old: 0 };
+    this.best = [];
+    // Skill tracking: of the fish that can see food, how many are swimming toward it.
+    this.aim = { seen: 0, toward: 0, threat: 0, away: 0 };
+    this.skill = [];
+    this.skillHit = 0;
     this.fishGrid = new Grid(32);
     this.foodGrid = new Grid(32);
+    this.input = new Array(NI).fill(0);
+    this.out = new Array(NO).fill(0);
     const r = this.rng;
     const nPlants = 3 + Math.floor(r() * 3);
     this.plants = Array.from({ length: nPlants }, (_, i) => Math.round(((i + 0.25 + r() * 0.5) / nPlants) * (W - 40) + 20));
@@ -226,39 +429,37 @@ export class Tank {
     this.seasonPhase = r() * Math.PI * 2;
     this.batches = 0;
     this._founders();
+    for (let i = 0; i < 9; i++) this._bloom(true);
     this._classify(true);
     this._snapshot();
   }
 
-  // Share of food that falls from the surface right now (the rest grows on the floor).
-  surfaceShare() { return 0.5 + 0.42 * Math.sin((2 * Math.PI * this.t) / 160 + this.seasonPhase); }
-  feederX() { return W / 2 + (W / 2 - 50) * Math.sin((2 * Math.PI * this.t) / 97 + this.feedPhase); }
 
   _founders() {
     const r = this.rng;
-    const groups = 4;
     this.batches++;
-    for (let k = 0; k < groups; k++) {
+    for (let k = 0; k < FOUNDER_GROUPS; k++) {
       const base = randomGenome(r);
       for (let i = 0; i < 6; i++) {
-        const g = vary(base, r, 0.04);
-        this._addFish(g, [], 0, 30 + r() * (W - 60), SURFACE + 20 + r() * (FLOOR - SURFACE - 40), 0.3 + r() * 0.5);
+        // Founders share a look within each group, but every brain starts out random.
+        this._addFish(vary(base, r, 0.03), randomBrain(r), [], 0, 30 + r() * (W - 60), SURFACE + 20 + r() * (FLOOR - SURFACE - 40), 0.3 + r() * 0.5);
       }
     }
   }
 
-  _addFish(g, parents, gen, x, y, ageFrac = 0, energy = null) {
+  _addFish(g, w, parents, gen, x, y, ageFrac = 0, energy = null) {
     const id = this.nextId++;
     const T = traits(g);
-    const rec = { id, g, parents, gen, born: this.t, died: null, cause: null, kids: 0, kind: null };
+    const rec = { id, g, w, parents, gen, born: this.t, died: null, cause: null, kids: 0, kind: null, meals: 0 };
     this.records.set(id, rec);
     const f = {
-      id, g, T, rec, gen, x, y, vx: 0, vy: 0, face: this.rng() < 0.5 ? -1 : 1,
-      age: ageFrac * T.mature * 1.5, energy: 0, breedCd: 4 + this.rng() * 6,
-      wx: x, wy: T.homeY, wt: 0, mode: "wander", len: T.len, ht: T.ht, mass: T.mass, cap: T.cap, digest: 0,
+      id, g, w, T, rec, gen, x, y, vx: 0, vy: 0, face: this.rng() < 0.5 ? -1 : 1,
+      age: ageFrac * T.mature * 1.5, energy: 0, breedCd: 4 + this.rng() * 6, courtCd: 0,
+      mode: "explore", len: T.len, ht: T.ht, mass: T.mass, cap: T.cap, digest: 0,
+      hidden: new Array(NH).fill(0), act: new Array(NO).fill(0), sensed: new Array(NI).fill(0),
     };
     this._grow(f);
-    f.energy = energy == null ? f.cap * 0.7 : Math.min(energy, f.cap);
+    f.energy = energy == null ? f.cap * 0.8 : Math.min(energy, f.cap);
     this.fish.push(f);
     if (gen > this.maxGen) {
       this.maxGen = gen;
@@ -280,14 +481,28 @@ export class Tank {
     if (this.events.length > 80) this.events.shift();
   }
 
-  canEat(a, b) { return a !== b && a.T.hunter && a.len >= 1.3 * b.len; }
+  // Hunters need to be a good deal bigger than their prey, more so for spiny fish and puffers.
+  canEat(a, b) {
+    if (a === b || !a.T.hunter) return false;
+    const need = b.T.parts.spines ? 2.2 : b.T.plan === "puffer" ? 1.9 : 1.3;
+    return Math.sqrt(a.len * a.ht) >= need * Math.sqrt(b.len * b.ht);
+  }
+
+  nearPlant(f) { return f.y > FLOOR - 90 && this.plants.some((x) => Math.abs(x - f.x) < 10); }
 
   // 0 = blends into what is behind it, 1 = stands out.
-  visibility(f) { return clamp01(colorDist(f.T.color, backdrop(f.y)) / 190); }
+  visibility(f) {
+    let v = clamp01(colorDist(f.T.color, backdrop(f.y)) / 190);
+    if (f.T.plan === "flat" && f.y > FLOOR - f.ht - 4) v *= 0.3; // lying on the sand
+    if (f.T.plan === "kite" && this.nearPlant(f)) v *= 0.55; // tall fins among the kelp
+    if (f.T.parts.ribbon) v = Math.min(1, v + 0.25); // showy, for mates and hunters alike
+    if (f.T.parts.lure && f.y > SURFACE + 70) v = Math.min(1, v + 0.2); // the glow gives it away
+    return v;
+  }
 
   step() {
-    const r = this.rng;
     this.t += DT;
+    this.lures = this.fish.filter((f) => f.T.parts.lure && f.y > SURFACE + 70);
     this._spawnFood();
 
     this.fishGrid.clear();
@@ -299,7 +514,6 @@ export class Tank {
     for (const f of this.fish) if (!f.dead) this._think(f, babies);
     for (const f of this.fish) if (!f.dead) this._move(f);
 
-    // Deaths, then cleanup.
     for (const f of this.fish) {
       if (f.dead) continue;
       if (f.energy <= 0) this._die(f, "starved");
@@ -308,25 +522,21 @@ export class Tank {
     this.fish = this.fish.filter((f) => !f.dead);
     this.food = this.food.filter((p) => !p.gone);
 
-    // Eggs sink, then hatch.
     for (const e of this.eggs) {
       e.t += DT;
       if (e.y < FLOOR - 3) e.y += 3 * DT;
       if (e.t >= e.hatch && this.fish.length < MAX_FISH) {
-        const f = this._addFish(e.g, e.parents, e.gen, e.x, e.y, 0, e.energy);
+        const f = this._addFish(e.g, e.w, e.parents, e.gen, e.x, e.y, 0, e.energy);
         e.done = true;
         this.counts.born++;
         for (const pid of e.parents) { const p = this.records.get(pid); if (p) p.kids++; }
         this.effects.push({ type: "hatch", x: f.x, y: f.y, t: this.t });
-      } else if (e.t > e.hatch + 20) e.done = true; // tank too full; the egg doesn't make it
+      } else if (e.t > e.hatch + 20) e.done = true;
     }
     this.eggs = this.eggs.filter((e) => !e.done);
     for (const b of babies) this.eggs.push(b);
 
-    if (this.fish.length === 0 && this.eggs.length === 0) {
-      this._event("Every fish died. A new batch of fish was added.", "reset");
-      this._founders();
-    }
+    if (this.fish.length + this.eggs.length < 4) this._rescue();
 
     this.effects = this.effects.filter((e) => this.t - e.t < 1.2);
     const tick = Math.round(this.t / DT);
@@ -340,27 +550,47 @@ export class Tank {
     for (let i = 0; i < n; i++) this.step();
   }
 
+  // Plankton comes in blooms: a cloud of food appears somewhere in open water and drifts
+  // slowly, so fish have to go and find it. Which depth the blooms favor shifts over time.
+  _bloom(anywhere = false) {
+    const r = this.rng;
+    const deep = anywhere ? r() : clamp01(0.5 - 0.45 * dsin((2 * Math.PI * this.t) / 160 + this.seasonPhase) + gauss(r) * 0.22);
+    const cx = 20 + r() * (W - 40), cy = SURFACE + 14 + deep * (FLOOR - SURFACE - 40);
+    const n = 5 + Math.floor(r() * 6);
+    for (let i = 0; i < n; i++) {
+      this.food.push({ x: clamp(cx + gauss(r) * 9, 4, W - 4), y: clamp(cy + gauss(r) * 6, SURFACE + 3, FLOOR - 8), vy: 0.6 + r() * 1.2, e: 5, kind: "plankton", age: 0, life: 24 + r() * 14, settled: false, ph: r() * 6.28 });
+    }
+  }
+
+  _algae() {
+    const r = this.rng;
+    const px = this.plants[Math.floor(r() * this.plants.length)];
+    this.food.push({ x: clamp(px + gauss(r) * 6, 4, W - 4), y: FLOOR - 6 - r() * 26, vy: -(1.5 + r() * 2), top: FLOOR - 40 - r() * 60, e: 4.5, kind: "algae", age: 0, life: 45, settled: false, ph: r() * 6.28 });
+  }
+
   _spawnFood() {
     const r = this.rng;
-    if (this.food.length > 260) return;
-    const rate = 7.5; // food items per second across the whole tank
-    const share = this.surfaceShare();
-    if (r() < rate * share * DT) {
-      const x = clamp(this.feederX() + gauss(r) * 40, 6, W - 6);
-      this.food.push({ x, y: SURFACE + 1 + r() * 4, vy: 4 + r() * 5, e: 5, kind: "plankton", age: 0, life: 70, settled: false, ph: r() * 6.28 });
-    }
-    if (r() < rate * (1 - share) * DT) {
-      const px = this.plants[Math.floor(r() * this.plants.length)];
-      this.food.push({ x: clamp(px + gauss(r) * 6, 4, W - 4), y: FLOOR - 6 - r() * 26, vy: -(1.5 + r() * 2), top: FLOOR - 40 - r() * 60, e: 4.5, kind: "algae", age: 0, life: 45, settled: false, ph: r() * 6.28 });
+    // Plankton blooms more when fewer fish are grazing it, so a thin tank recovers and a
+    // full tank has to compete.
+    const rate = this.foodRate * (1.7 - (1.1 * this.fish.length) / MAX_FISH);
+    if (this.food.length < 260) {
+      if (r() < (rate * 0.6 / 7.5) * DT) this._bloom();
+      if (r() < rate * 0.4 * DT) this._algae();
     }
     for (const p of this.food) {
       p.age += DT;
       if (p.age > p.life) { p.gone = true; continue; }
-      p.x += Math.sin(this.t * 0.9 + p.ph) * 2.5 * DT;
+      p.x += dsin(this.t * 0.9 + p.ph) * 2 * DT;
+      // A glowing lure in the darker water pulls nearby food toward it.
+      if (!p.settled) for (const f of this.lures) {
+        const lx = f.x + f.face * (f.len / 2 + 2), ly = f.y - f.ht / 2 - 2;
+        const dx = lx - p.x, dy = ly - p.y, d = dhypot(dx, dy);
+        if (d < 26 && d > 0.5) { p.x += (dx / d) * 6 * DT; p.y += (dy / d) * 6 * DT; }
+      }
       if (p.kind === "algae") { if (p.y > p.top) p.y += p.vy * DT; }
       else if (!p.settled) {
         p.y += p.vy * DT;
-        if (p.y >= FLOOR - 2) { p.y = FLOOR - 2; p.settled = true; p.age = Math.max(p.age, p.life - 30); }
+        if (p.y >= FLOOR - 2) { p.y = FLOOR - 2; p.settled = true; p.age = Math.max(p.age, p.life - 35); }
       }
     }
   }
@@ -369,88 +599,104 @@ export class Tank {
     const T = f.T, r = this.rng;
     f.age += DT;
     if (f.breedCd > 0) f.breedCd -= DT;
+    if (f.courtCd > 0) f.courtCd -= DT;
     if (f.digest > 0) f.digest -= DT;
     this._grow(f);
 
-    let tx = f.wx, ty = f.wy, want = T.max * 0.3, mode = "wander";
+    // 1. Sense.
     let sepX = 0, sepY = 0, crowd = 0;
-
-    // Look around: predators to flee, fish to eat, mates, crowding.
     let threat = null, threatD = Infinity, prey = null, preyScore = 0, mate = null, mateD = Infinity;
-    const hungry = f.energy < f.cap * 0.8 && f.digest <= 0;
     const ready = this._ready(f);
+    const hunting = T.hunter && f.digest <= 0;
     this.fishGrid.query(f.x, f.y, T.sense, (o) => {
       if (o === f || o.dead) return;
-      const dx = o.x - f.x, dy = o.y - f.y, d = Math.hypot(dx, dy);
+      const dx = o.x - f.x, dy = o.y - f.y, d = dhypot(dx, dy);
       if (d > T.sense) return;
       if (d < (f.len + o.len) / 3 && d > 0.01) { sepX -= dx / d; sepY -= dy / d; }
-      if (d < 28 && geneDistance(f.g, o.g) < 0.16) crowd++;
+      if (d < 32 && geneDistance(f.g, o.g) < 0.18) crowd++;
       if (this.canEat(o, f) && d < threatD) { threat = o; threatD = d; }
-      if (hungry && T.hunter && this.canEat(f, o) && d < T.sense * (0.3 + 0.7 * this.visibility(o))) {
+      if (hunting && this.canEat(f, o) && d < T.sense * (0.3 + 0.7 * this.visibility(o))) {
         const s = ((o.energy * 0.5 + o.mass * 10) * T.meatEff) / (d + 12);
         if (s > preyScore) { preyScore = s; prey = o; }
       }
       if (ready && d < mateD && this._ready(o) && this._compatible(f, o)) { mate = o; mateD = d; }
     });
+    let food = null, foodScore = 0;
+    this.foodGrid.query(f.x, f.y, T.sense, (p) => {
+      if (p.gone) return;
+      const d = dhypot(p.x - f.x, p.y - f.y);
+      // Food on the sand is half-buried: only whiskers find it from any distance.
+      const range = onFloor(p) && !T.parts.whisker ? T.sense * 0.3 : T.sense;
+      if (d > range) return;
+      const s = foodValue(T, p) / (d + 12);
+      if (s > foodScore) { foodScore = s; food = p; }
+    });
 
-    if (threat) {
-      mode = "flee"; want = T.max;
-      tx = f.x + (f.x - threat.x) * 4; ty = f.y + (f.y - threat.y) * 4;
-      if (ty > FLOOR - 4 || ty < SURFACE + 4) tx += (f.x < W / 2 ? 1 : -1) * 60; // cornered: run sideways
-    } else {
-      let best = null, bestScore = preyScore;
-      if (hungry) {
-        this.foodGrid.query(f.x, f.y, T.sense, (p) => {
-          if (p.gone) return;
-          const d = Math.hypot(p.x - f.x, p.y - f.y);
-          if (d > T.sense) return;
-          const s = (p.e * T.plantEff) / (d + 12);
-          if (s > bestScore) { bestScore = s; best = p; }
-        });
-      }
-      if (best) {
-        mode = "feed"; want = T.max * 0.65; tx = best.x; ty = best.y;
-        if (Math.hypot(best.x - f.x, best.y - f.y) < f.len / 2 + 2) {
-          best.gone = true;
-          f.energy = Math.min(f.cap, f.energy + best.e * T.plantEff);
-        }
-      } else if (prey) {
-        mode = "hunt"; want = T.max; tx = prey.x; ty = prey.y;
-        if (Math.hypot(prey.x - f.x, prey.y - f.y) < (f.len + prey.len) / 4 + 1) {
-          f.energy = Math.min(f.cap, f.energy + (prey.energy * 0.5 + prey.mass * 10) * T.meatEff);
-          f.digest = 5;
-          this._die(prey, "eaten", f);
-        }
-      } else if (mate) {
-        mode = "court"; want = T.max * 0.5; tx = mate.x; ty = mate.y;
-        if (mateD < (f.len + mate.len) / 2 + 2 && f.id < mate.id) this._spawn(f, mate, babies);
-      } else {
-        f.wt -= DT;
-        if (f.wt <= 0 || Math.hypot(f.wx - f.x, f.wy - f.y) < 6) {
-          f.wx = clamp(f.x + gauss(r) * 90, 12, W - 12);
-          f.wy = clamp(T.homeY + gauss(r) * 14, SURFACE + 6, FLOOR - 6);
-          f.wt = 3 + r() * 5;
-        }
-      }
-    }
-    f.mode = mode;
-    // Lookalikes want the same food and space, so a crowd of them wears every member down.
-    f.crowd = crowd;
-    f.energy -= Math.max(0, crowd - 2) * 0.1 * f.mass * DT;
-    let dx = tx - f.x, dy = ty - f.y;
-    const d = Math.hypot(dx, dy) || 1;
-    let dvx = (dx / d) * want + sepX * 8, dvy = (dy / d) * want * 0.7 + sepY * 8;
-    if (mode === "wander" && d < 10) { dvx *= d / 10; dvy *= d / 10; }
+    // 2. Think. The brain gets the senses and decides where to swim.
+    const inp = f.sensed;
+    // Direction to each thing it notices, as a unit vector (0, 0 when it sees nothing).
+    const dir = (o, i) => {
+      const dx = o ? o.x - f.x : 0, dy = o ? o.y - f.y : 0, d = dhypot(dx, dy) || 1;
+      inp[i] = o ? dx / d : 0; inp[i + 1] = o ? dy / d : 0;
+    };
+    // For a hunter, a fish it could eat counts as food if it is the better meal.
+    const target = prey && preyScore > foodScore ? prey : food;
+    dir(target, 0);
+    dir(threat, 2);
+    dir(mate, 4);
+    inp[6] = 1 - 2 * clamp01(f.energy / f.cap);
+    inp[7] = ((f.y - SURFACE) / (FLOOR - SURFACE)) * 2 - 1;
+    inp[8] = 1;
+    const out = think(f.w, inp, f.hidden, f.act);
+    const want = out[2] * T.max;
+    let dvx = out[0] * want, dvy = out[1] * want * 0.7;
+    // A fish that bumps into the glass turns around and swims the other way for a moment.
+    const edge = f.len / 2 + 4;
+    if (f.turnT > 0) { f.turnT -= DT; dvx = f.turnDir * Math.max(want, T.max * 0.5); }
+    else if ((f.x < edge && out[0] < 0) || (f.x > W - edge && out[0] > 0)) { f.turnT = 0.6; f.turnDir = f.x < W / 2 ? 1 : -1; }
+    dvx += sepX * 6; dvy += sepY * 6;
     const k = Math.min(1, T.agility * DT);
     f.vx += (dvx - f.vx) * k;
     f.vy += (dvy - f.vy) * k;
+
+    // How well is it steering? Count fish swimming within about 45 degrees of food they can see.
+    const sp = dhypot(f.vx, f.vy);
+    const toward = (o) => o && sp > 2 && ((o.x - f.x) * f.vx + (o.y - f.y) * f.vy) / (dhypot(o.x - f.x, o.y - f.y) * sp + 1e-9) > 0.7;
+    if (target && f.energy < f.cap * 0.85) { this.aim.seen++; if (toward(target)) this.aim.toward++; }
+    if (threat) { this.aim.threat++; if (sp > 2 && ((f.x - threat.x) * f.vx + (f.y - threat.y) * f.vy) > 0) this.aim.away++; }
+    f.mode = threat && sp > 2 && ((f.x - threat.x) * f.vx + (f.y - threat.y) * f.vy) > 0 ? "flee"
+      : toward(prey) ? "hunt" : toward(food) ? "feed" : toward(mate) ? "court" : "explore";
+
+    // 3. Act on whatever it bumps into.
+    // Food is eaten at the mouth, not anywhere along the body.
+    const hx = f.x + f.face * f.len * 0.42, reach = Math.max(3, f.ht / 2 + 2) + (T.mouth === "snout" ? 2 : 0);
+    if (food && dhypot(food.x - hx, food.y - f.y) < reach && f.energy < f.cap) {
+      food.gone = true;
+      f.energy = Math.min(f.cap, f.energy + foodValue(T, food));
+      f.rec.meals++;
+    }
+    if (prey && !prey.dead && dhypot(prey.x - f.x, prey.y - f.y) < (f.len + prey.len) / 4 + 1) {
+      f.energy = Math.min(f.cap, f.energy + (prey.energy * 0.5 + prey.mass * 10) * T.meatEff);
+      f.digest = 5;
+      f.rec.meals++;
+      this._die(prey, "eaten", f);
+    }
+    // Like many real fish, they spawn near each other rather than touching.
+    if (mate && f.courtCd <= 0 && mateD < 40 + (f.len + mate.len) / 2) {
+      // Each picks the other with a chance that rises with flashy ribbon fins.
+      const yes = (a) => r() < 0.35 + 0.65 * a.g[G.ribbon];
+      if (yes(mate) && yes(f)) this._spawn(f, mate, babies);
+      else { f.courtCd = 1.2; mate.courtCd = 1.2; }
+    }
+
+    // Lookalikes want the same food and space, so a crowd of them wears every member down.
+    f.energy -= Math.max(0, crowd - 2) * 0.2 * f.mass * DT;
   }
 
   _move(f) {
     const T = f.T;
-    // Down among the rocks and plants, long bodies can't open up. Round fish handle the clutter.
-    const top = f.y > FLOOR - REEF ? T.max * (1 - 0.5 * f.g[G.shape]) : T.max;
-    const sp = Math.hypot(f.vx, f.vy);
+    const top = f.y > FLOOR - REEF ? T.max * T.reef : T.max;
+    const sp = dhypot(f.vx, f.vy);
     if (sp > top) { f.vx *= top / sp; f.vy *= top / sp; }
     f.x += f.vx * DT; f.y += f.vy * DT;
     const hx = f.len / 2 + 2, hy = f.ht / 2 + 1;
@@ -463,27 +709,57 @@ export class Tank {
     f.energy -= (T.basal * (f.mass / T.mass) + 0.9 * f.mass * s * s + T.brain) * DT;
   }
 
-  _ready(f) { return f.breedCd <= 0 && f.age > f.T.mature && f.energy > f.cap * 0.6 && this.fish.length + this.eggs.length < MAX_FISH; }
+  _ready(f) { return f.breedCd <= 0 && f.age > f.T.mature && f.energy > f.cap * this.readyAt && this.fish.length + this.eggs.length < MAX_FISH; }
 
+  // Fish choose mates by color and pattern, like many real fish, so one population can carry
+  // several body plans. Picky fish only accept close color matches.
   _compatible(a, b) {
     const picky = (a.g[G.picky] + b.g[G.picky]) / 2;
-    return geneDistance(a.g, b.g) < 0.12 + 0.5 * (1 - picky);
+    return colorDistance(a.g, b.g) < 0.12 + 0.55 * (1 - picky);
   }
 
   _spawn(a, b, out) {
     const r = this.rng;
-    const pay = (f) => { const c = f.cap * 0.32; f.energy -= c; f.breedCd = 10 + r() * 6; return c; };
+    const pay = (f) => { const c = f.cap * 0.32; f.energy -= c; f.breedCd = 7 + r() * 5; return c; };
     const total = (pay(a) + pay(b)) * 0.85;
     const n = 1 + Math.round(((a.g[G.clutch] + b.g[G.clutch]) / 2) * 4);
     const gen = Math.max(a.gen, b.gen) + 1;
     for (let i = 0; i < n; i++) {
       const g = mutate(crossover(a.g, b.g, r), r);
-      out.push({ x: (a.x + b.x) / 2 + gauss(r) * 3, y: (a.y + b.y) / 2 + gauss(r) * 2, g, parents: [a.id, b.id], gen, energy: total / n, t: 0, hatch: 4 + r() * 2 });
+      const w = mutateBrain(crossoverBrain(a.w, b.w, r), r);
+      out.push({ x: (a.x + b.x) / 2 + gauss(r) * 3, y: (a.y + b.y) / 2 + gauss(r) * 2, g, w, parents: [a.id, b.id], gen, energy: total / n, t: 0, hatch: 4 + r() * 2 });
     }
+  }
+
+  // When a tank nearly dies out, eggs laid earlier by its best eaters hatch, so what the
+  // brains learned isn't lost. If there is nobody to draw on, a fresh batch arrives.
+  _rescue() {
+    const r = this.rng;
+    const pool = this.best.filter((x) => x.meals > 0);
+    if (pool.length < 2) {
+      if (this.fish.length) return;
+      this._event("Every fish died. A new batch of fish with fresh, untrained brains was added.", "reset");
+      this._founders();
+      this.skillHit = 0;
+      return;
+    }
+    this._event("The tank nearly died out, but a few eggs hidden in the rocks hatched.", "reset");
+    for (let i = 0; i < 10; i++) {
+      const a = pool[Math.floor(r() * pool.length)], b = pool[Math.floor(r() * pool.length)];
+      const g = mutate(crossover(a.g, b.g, r), r), w = mutateBrain(crossoverBrain(a.w, b.w, r), r);
+      const gen = Math.max(a.gen, b.gen) + 1;
+      const f = this._addFish(g, w, a === b ? [a.id] : [a.id, b.id], gen, 30 + r() * (W - 60), FLOOR - 12 - r() * 30, 0.3);
+      this.counts.born++;
+      this.effects.push({ type: "hatch", x: f.x, y: f.y, t: this.t });
+    }
+    this.best = [];
   }
 
   _die(f, cause, by = null) {
     if (f.dead) return;
+    // Remember the best eaters of the last while, for _rescue.
+    this.best.push({ id: f.id, g: f.g, w: f.w, gen: f.gen, meals: f.rec.meals / Math.max(10, f.age), t: this.t });
+    this.best = this.best.filter((x) => this.t - x.t < 90).sort((a, b) => b.meals - a.meals).slice(0, 12);
     f.dead = true;
     f.rec.died = this.t;
     f.rec.cause = cause;
@@ -496,7 +772,6 @@ export class Tank {
     }
   }
 
-  // Group fish into kinds by how alike they look, keeping ids stable between passes.
   _classify(initial) {
     const alive = [...this.kinds.values()].filter((k) => !k.gone);
     const loose = [];
@@ -530,7 +805,7 @@ export class Tank {
         k.g = centroid(list);
         k.last = this.t;
         k.peak = Math.max(k.peak, list.length);
-        // Rename only after a real, lasting change, so names don't flicker at color boundaries.
+        // Rename only after a real, lasting change, so names don't flicker at boundaries.
         const name = describe(k.g);
         if (name !== k.name && geneDistance(k.g, k.namedG) > 0.09) {
           if (!k.pending || k.pending.name !== name) k.pending = { name, since: this.t };
@@ -546,11 +821,9 @@ export class Tank {
         if (k.peak >= 3) this._event(`The last of the ${kindLabel(k)} died out.`, "gone");
       }
     }
-    // Fish too unusual for any kind keep their nearest kind for color-coding only.
     for (const f of loose) if (f.rec.kind == null || this.kinds.get(f.rec.kind)?.gone) f.rec.kind = null;
   }
 
-  // Two living kinds can earn the same name; number the later ones.
   _tag(name, id) {
     let tag = 1;
     const taken = new Set([...this.kinds.values()].filter((k) => !k.gone && k.id !== id && k.name === name).map((k) => k.tag));
@@ -560,14 +833,29 @@ export class Tank {
 
   liveKinds() { return [...this.kinds.values()].filter((k) => !k.gone && k.count > 0).sort((a, b) => b.count - a.count); }
 
-  // The fish that best stands for a kind right now.
   representative(kind) {
     let best = null, bd = Infinity;
     for (const f of this.fish) if (f.rec.kind === kind.id) { const d = geneDistance(f.g, kind.g); if (d < bd) { bd = d; best = f; } }
     return best;
   }
 
+  // Share of fish that see food and swim straight at it, over the last snapshot window.
   _snapshot() {
+    const a = this.aim;
+    const skill = a.seen > 200 ? a.toward / a.seen : null;
+    const dodge = a.threat > 60 ? a.away / a.threat : null;
+    this.aim = { seen: 0, toward: 0, threat: 0, away: 0 };
+    if (skill != null) {
+      this.skill.push({ t: this.t, skill, dodge, gen: this.maxGen });
+      if (this.skill.length > 150) this.skill.shift();
+      // Milestones use a short average so one lucky window doesn't count.
+      const recent = this.skill.slice(-3);
+      const avg = recent.reduce((s, x) => s + x.skill, 0) / recent.length;
+      while (this.skillHit < SKILL_MILESTONES.length && recent.length === 3 && avg >= SKILL_MILESTONES[this.skillHit][0]) {
+        this._event(SKILL_MILESTONES[this.skillHit][1], "smart");
+        this.skillHit++;
+      }
+    }
     const top = this.liveKinds()[0];
     if (!top) return;
     const rep = this.representative(top);
@@ -575,7 +863,6 @@ export class Tank {
     if (this.history.length > 60) this.history.splice(1, 1);
   }
 
-  // Keep records for living fish, eggs, and two generations of their ancestors.
   _prune() {
     const keep = new Set();
     const walk = (id, depth) => {
@@ -593,19 +880,18 @@ export class Tank {
   fishById(id) { return this.fish.find((f) => f.id === id) || null; }
 
   stats() {
-    return { t: this.t, pop: this.fish.length, eggs: this.eggs.length, kinds: this.liveKinds().length, gen: this.maxGen, ...this.counts };
+    const last = this.skill[this.skill.length - 1];
+    return { t: this.t, pop: this.fish.length, eggs: this.eggs.length, kinds: this.liveKinds().length, gen: this.maxGen, skill: last ? last.skill : null, ...this.counts };
   }
 }
-
-export function kindLabel(k) { return `${k.name}s${k.tag > 1 ? ` (${k.tag})` : ""}`; }
 
 function centroid(list) {
   const g = new Array(N).fill(0);
   for (let i = 0; i < N; i++) {
     if (CIRCULAR.has(i)) {
       let sx = 0, sy = 0;
-      for (const f of list) { sx += Math.cos(f.g[i] * 2 * Math.PI); sy += Math.sin(f.g[i] * 2 * Math.PI); }
-      g[i] = wrap01(Math.atan2(sy, sx) / (2 * Math.PI));
+      for (const f of list) { sx += dcos(f.g[i] * 2 * Math.PI); sy += dsin(f.g[i] * 2 * Math.PI); }
+      g[i] = wrap01(datan2(sy, sx) / (2 * Math.PI));
     } else {
       for (const f of list) g[i] += f.g[i];
       g[i] /= list.length;
