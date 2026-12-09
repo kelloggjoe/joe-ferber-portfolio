@@ -648,17 +648,20 @@ let speed = 1, paused = false;
 let selectedId = null;
 const wagPhase = new Map();
 let bubbles = [], particles = [], pops = [], skulls = [];
-// A 5x6 pixel skull with a dark outline.
-const SKULL = (() => {
-  const rows = ["01110", "11111", "10101", "11111", "01110", "01010"];
-  const cv = document.createElement("canvas"); cv.width = 7; cv.height = 8;
+// Little pixel sprites for births and deaths, drawn with a soft outline.
+function pixelSprite(rows, fill, edge, shine) {
+  const cv = document.createElement("canvas"); cv.width = rows[0].length + 2; cv.height = rows.length + 2;
   const c = cv.getContext("2d");
-  c.fillStyle = "rgb(30,26,60)";
-  rows.forEach((row, y) => [...row].forEach((v, x) => { if (v === "1") for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) c.fillRect(x + dx, y + dy, 1, 1); }));
-  rows.forEach((row, y) => [...row].forEach((v, x) => { if (v === "1") { c.fillStyle = "rgb(250,250,255)"; c.fillRect(x + 1, y + 1, 1, 1); } }));
-  c.fillStyle = "rgb(30,26,60)"; c.fillRect(2, 3, 1, 1); c.fillRect(4, 3, 1, 1);
+  const on = (x, y) => rows[y] && rows[y][x] && rows[y][x] !== ".";
+  c.fillStyle = edge;
+  rows.forEach((row, y) => [...row].forEach((v, x) => { if (on(x, y)) for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) if (!on(x + dx - 1, y + dy - 1)) c.fillRect(x + dx, y + dy, 1, 1); }));
+  rows.forEach((row, y) => [...row].forEach((v, x) => { if (v === "1") { c.fillStyle = fill; c.fillRect(x + 1, y + 1, 1, 1); } else if (v === "2") { c.fillStyle = shine; c.fillRect(x + 1, y + 1, 1, 1); } else if (v === "3") { c.fillStyle = edge; c.fillRect(x + 1, y + 1, 1, 1); } }));
   return cv;
-})();
+}
+// A small rounded skull in soft grey-blue, with eyes but no harsh black.
+const SKULL = pixelSprite(["01110", "11111", "13131", "11111", "01010"].map((r) => r.replace(/0/g, ".")), "rgb(226,234,246)", "rgb(120,138,176)", "");
+// A heart for each new fish.
+const HEART = pixelSprite([".1.1.", "12111", "11111", ".111.", "..1.."], "rgb(255,120,160)", "rgb(170,50,100)", "rgb(255,214,228)");
 let lastEffectT = 0;
 const fxRng = mulberry32(Date.now() >>> 0);
 
@@ -781,8 +784,10 @@ function draw(now) {
     if (tank.fish.length && fxRng() < 0.01) { const f = tank.fish[Math.floor(fxRng() * tank.fish.length)]; bubbles.push({ x: f.x + f.face * f.len / 2, y: f.y - 1, big: false, ph: fxRng() * 6 }); }
     for (const e of tank.effects) {
       if (e.t <= lastEffectT) continue;
-      if (e.type === "hatch") pops.push({ x: e.x, y: e.y, age: 0 });
-      else if (e.type === "death") skulls.push({ x: e.x, y: e.y, age: 0 });
+      // At high speeds show only some, so the tank doesn't fill up with them.
+      const show = speed <= 1 || fxRng() < 1 / speed;
+      if (e.type === "hatch") { if (show) pops.push({ x: e.x, y: e.y, age: 0 }); }
+      else if (e.type === "death") { if (show) skulls.push({ x: e.x, y: e.y, age: 0 }); }
       else {
         for (let i = 0; i < 8; i++) {
           const a = (i / 8) * Math.PI * 2;
@@ -800,22 +805,23 @@ function draw(now) {
     if (b.big) { ctx.fillRect(x, y - 1, 2, 1); ctx.fillRect(x - 1, y, 1, 2); ctx.fillRect(x + 2, y, 1, 2); ctx.fillRect(x, y + 2, 2, 1); }
     else ctx.fillRect(x, y, 1, 1);
   }
-  // A new fish: a ring that pops outward with a little sparkle.
-  pops = pops.filter((p) => p.age < 0.7);
+  // A new fish: a little heart pops up and floats away.
+  pops = pops.filter((p) => p.age < 1.4);
   for (const p of pops) {
     if (!paused) p.age += 1 / 60;
-    const k = p.age / 0.7, rad = 2 + k * 9;
-    ctx.fillStyle = `rgba(255,255,255,${0.9 * (1 - k)})`;
-    for (let a = 0; a < 12; a++) ctx.fillRect(Math.round(p.x + Math.cos(a * 0.524) * rad), Math.round(p.y + Math.sin(a * 0.524) * rad), 1, 1);
-    if (k < 0.5) { ctx.fillStyle = "rgba(255,240,150,0.95)"; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y), 3, 1); ctx.fillRect(Math.round(p.x), Math.round(p.y) - 1, 1, 3); }
+    const k = p.age / 1.4, grow = Math.min(1, p.age / 0.15);
+    const x = Math.round(p.x + Math.sin(p.age * 5) * 1.5) - 3, y = Math.round(p.y - 3 - p.age * 10);
+    ctx.globalAlpha = grow * Math.min(1, (1 - k) / 0.4);
+    ctx.drawImage(HEART, x, y);
+    ctx.globalAlpha = 1;
   }
   // A fish died: a little skull floats up and fades.
   skulls = skulls.filter((s) => s.age < 1.8);
   for (const s of skulls) {
     if (!paused) s.age += 1 / 60;
-    const a = Math.min(1, (1.8 - s.age) / 0.6), x = Math.round(s.x + Math.sin(s.age * 4) * 1.5) - 2, y = Math.round(s.y - 4 - s.age * 9);
+    const a = 0.6 * Math.min(1, s.age / 0.25, (1.8 - s.age) / 0.8), x = Math.round(s.x + Math.sin(s.age * 3) * 1.5) - 3, y = Math.round(s.y - 4 - s.age * 6);
     ctx.globalAlpha = a;
-    ctx.drawImage(SKULL, x - 1, y - 1);
+    ctx.drawImage(SKULL, x, y);
     ctx.globalAlpha = 1;
   }
   particles = particles.filter((p) => p.life > 0);
