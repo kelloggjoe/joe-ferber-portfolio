@@ -118,6 +118,18 @@ export function think(w, input, hidden, out) {
 export const wIn = (w, i, j) => w[j * NI + i];
 export const wOut = (w, j, k) => w[NI * NH + k * (NH + 1) + j];
 export const wSkip = (w, i, k) => w[SKIP + k * NI + i];
+// The raw sum each swimming control adds up before its curve squashes it (for drawing only).
+export function outputSums(w, input, hidden) {
+  const sums = [];
+  for (let k = 0; k < NO; k++) {
+    const b = NI * NH + k * (NH + 1);
+    let s = w[b + NH];
+    for (let j = 0; j < NH; j++) s += w[b + j] * hidden[j];
+    for (let i = 0; i < NI; i++) s += w[SKIP + k * NI + i] * input[i];
+    sums.push(s);
+  }
+  return sums;
+}
 
 function randomBrain(rng) {
   const w = new Array(NW);

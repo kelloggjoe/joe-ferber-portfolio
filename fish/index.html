@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <script type="importmap">
-    { "imports": { "./lib/sim.js": "./lib/sim.js?v=6", "three": "../casa-monica/vendor/three/three.module.min.js?v=08fd7545d1", "three/addons/utils/BufferGeometryUtils.js": "../casa-monica/vendor/three/addons/utils/BufferGeometryUtils.js" } }
+    { "imports": { "./lib/sim.js": "./lib/sim.js?v=7", "three": "../casa-monica/vendor/three/three.module.min.js?v=08fd7545d1", "three/addons/utils/BufferGeometryUtils.js": "../casa-monica/vendor/three/addons/utils/BufferGeometryUtils.js" } }
   </script>
   <style>
     :root {
@@ -142,6 +142,18 @@
     .no { color: var(--faint); }
     .why { color: var(--faint); font-size: 12.5px; }
     .brain-svg { display: block; width: 100%; height: auto; margin-top: 6px; }
+    .curves { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+    .curves.off { opacity: .45; }
+    .curve { margin: 0; background: var(--panel-2); box-shadow: inset 0 0 0 2px var(--edge); padding: 7px 8px 4px; }
+    .curve figcaption { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--muted); }
+    .curve figcaption b { font: 600 13px/1 var(--pixel); color: var(--gold); white-space: nowrap; }
+    .curve svg { display: block; width: 100%; height: auto; margin-top: 4px; }
+    .curve .ax { stroke: var(--edge); stroke-width: 1; fill: none; }
+    .curve .cu { stroke: var(--kelp); stroke-width: 2; fill: none; }
+    .curve .drop { stroke: var(--coral); stroke-width: 1; stroke-dasharray: 2 2; fill: none; }
+    .curve .dot { fill: var(--coral); }
+    .curve text { font: 10px var(--body, Inter, sans-serif); fill: var(--muted); }
+    @media (max-width: 420px) { .curves { gap: 6px; } .curve { padding: 6px 5px 3px; } .curve figcaption { flex-direction: column; gap: 3px; } }
     .brain-svg text { font: 10.5px var(--body, Inter, sans-serif); fill: var(--muted); }
     .brain-svg circle { fill: var(--panel-2); stroke: var(--edge-hi); stroke-width: 1.5; transition: fill .2s; }
     .skill-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
@@ -269,6 +281,6 @@
 
     <footer><a href="/">joeferber.com</a></footer>
   </div>
-  <script type="module" src="app.js?v=6"></script>
+  <script type="module" src="app.js?v=7"></script>
 </body>
 </html>
