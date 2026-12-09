@@ -13,7 +13,7 @@ export const W = 480, H = 270, SURFACE = 12, FLOOR = 232;
 export const DT = 1 / 30;
 export const REEF = 56; // depth band above the floor that counts as cluttered reef
 export const MAX_FISH = 80;
-let SICK = 2.5, CAPK = 36, LIFE0 = 70, LIFE1 = 50, FOUNDER_GROUPS = 6;
+let LOWPOP = 30, LOWREADY = 0.4, SICK = 2.5, YOLK = 0.3, GRACE = 20, CLUTCH = 3, CAPK = 36, LIFE0 = 70, LIFE1 = 50, FOUNDER_GROUPS = 6;
 
 // [key, label, low end, high end]. Empty ends mean the gene picks from a list.
 export const GENES = [
@@ -406,7 +406,9 @@ const SKILL_MILESTONES = [[0.3, "The brains are getting better: almost a third o
 
 export class Tank {
   // The options exist for tuning experiments; the page always uses the defaults.
-  constructor({ seed = 1, foodRate = 12, readyAt = 0.6, capK = 16, life = [45, 35], groups = 10, sick = 2.5 } = {}) {
+  constructor({ seed = 1, foodRate = 18, readyAt = 0.75, capK = 16, life = [45, 35], groups = 10, sick = 2.5, yolk = 0.3, grace = 20, clutch = 3, lowPop = 30, lowReady = 0.4 } = {}) {
+    LOWPOP = lowPop; LOWREADY = lowReady;
+    YOLK = yolk; GRACE = grace; CLUTCH = clutch;
     SICK = sick;
     FOUNDER_GROUPS = groups;
     [LIFE0, LIFE1] = life;
@@ -550,6 +552,8 @@ export class Tank {
       if (e.y < FLOOR - 3) e.y += 3 * DT;
       if (e.t >= e.hatch && this.fish.length < MAX_FISH) {
         const f = this._addFish(e.g, e.w, e.parents, e.gen, e.x, e.y, 0, e.energy);
+        // Babies hatch with a little yolk, so they get a fair chance to find their first meal.
+        f.energy = Math.min(f.cap, f.energy + YOLK * f.cap);
         e.done = true;
         this.counts.born++;
         for (const pid of e.parents) { const p = this.records.get(pid); if (p) p.kids++; }
@@ -715,11 +719,13 @@ export class Tank {
     }
 
     // Lookalikes want the same food and space, so a crowd of them wears every member down.
-    f.energy -= Math.max(0, crowd - 2) * 0.2 * f.mass * DT;
+    // Young fish are spared the crowding and sickness costs for their first few seconds.
+    const grown = f.age >= GRACE;
+    if (grown) f.energy -= Math.max(0, crowd - 2) * 0.2 * f.mass * DT;
     // Sickness spreads among fish of the same body plan, so whichever shape fills the tank
     // gets sick more often and rarer shapes get room to come back.
     const share = this.planShare[f.T.plan] || 0;
-    if (this.fish.length > 12) f.energy -= SICK * Math.max(0, share - 0.2) * f.mass * DT;
+    if (grown && this.fish.length > 12) f.energy -= SICK * Math.max(0, share - 0.2) * f.mass * DT;
   }
 
   _move(f) {
@@ -738,7 +744,8 @@ export class Tank {
     f.energy -= (T.basal * (f.mass / T.mass) + 0.9 * f.mass * s * s + T.brain) * DT;
   }
 
-  _ready(f) { return f.breedCd <= 0 && f.age > f.T.mature && f.energy > f.cap * this.readyAt && this.fish.length + this.eggs.length < MAX_FISH; }
+  // Fish breed once they're well fed, but in a nearly empty tank a little less food will do.
+  _ready(f) { return f.breedCd <= 0 && f.age > f.T.mature && f.energy > f.cap * (this.fish.length < LOWPOP ? LOWREADY : this.readyAt) && this.fish.length + this.eggs.length < MAX_FISH; }
 
   // Fish choose mates by color and pattern, like many real fish, so one population can carry
   // several body plans. Picky fish only accept close color matches.
@@ -751,7 +758,7 @@ export class Tank {
     const r = this.rng;
     const pay = (f) => { const c = f.cap * 0.32; f.energy -= c; f.breedCd = 7 + r() * 5; return c; };
     const total = (pay(a) + pay(b)) * 0.85;
-    const n = 1 + Math.round(((a.g[G.clutch] + b.g[G.clutch]) / 2) * 4);
+    const n = 1 + Math.round(((a.g[G.clutch] + b.g[G.clutch]) / 2) * CLUTCH);
     const gen = Math.max(a.gen, b.gen) + 1;
     for (let i = 0; i < n; i++) {
       const g = mutate(crossover(a.g, b.g, r), r);
