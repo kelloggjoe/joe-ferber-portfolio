@@ -1,7 +1,7 @@
 import {
   Tank, W, H, SURFACE, FLOOR, DT, GENES, G, waterColor, SAND, bodyColor, accentColor,
   describe, patternName, tailName, colorName, mulberry32, traits, kindLabel,
-  planName, mouthName, hasPart, PARTS, BRAIN_IN, BRAIN_OUT, NH, wIn, wOut, wSkip,
+  planName, mouthName, hasPart, PARTS, BRAIN_IN, BRAIN_OUT, NH, wIn, wOut, wSkip, outputSums,
 } from "./lib/sim.js";
 
 // ---------- small helpers ----------
@@ -920,6 +920,53 @@ function litBrain(f) {
   svg.querySelectorAll(".n-out").forEach((el, k) => fill(el, f ? (k === 2 ? f.act[k] * 2 - 1 : f.act[k]) : 0));
 }
 
+// ---------- live neuron curves ----------
+// One small chart per swimming control: the curve it uses, and a dot at this fish's
+// current sum and output. Updated every frame for the selected fish.
+const CV = { w: 150, h: 92, x0: 8, x1: 142, y0: 8, y1: 74, r: 4 };
+const CURVES = [
+  { label: "Left or right", fn: "tanh", f: Math.tanh, lo: -1, hi: 1, word: (v) => (v > 0.2 ? "right" : v < -0.2 ? "left" : "straight on") },
+  { label: "Up or down", fn: "tanh", f: Math.tanh, lo: -1, hi: 1, word: (v) => (v > 0.2 ? "down" : v < -0.2 ? "up" : "level") },
+  { label: "Speed", fn: "sigmoid", f: (x) => 1 / (1 + Math.exp(-x)), lo: 0, hi: 1, word: (v) => `${Math.round(v * 100)}%` },
+];
+const cvx = (x) => CV.x0 + ((Math.max(-CV.r, Math.min(CV.r, x)) + CV.r) / (2 * CV.r)) * (CV.x1 - CV.x0);
+const cvy = (c, v) => CV.y1 - ((v - c.lo) / (c.hi - c.lo)) * (CV.y1 - CV.y0);
+function curvesHtml() {
+  return `<div class="curves">${CURVES.map((c) => {
+    let d = "";
+    for (let i = 0; i <= 48; i++) { const x = -CV.r + (2 * CV.r * i) / 48; d += `${i ? "L" : "M"}${cvx(x).toFixed(1)} ${cvy(c, c.f(x)).toFixed(1)}`; }
+    const mid = cvy(c, (c.lo + c.hi) / 2);
+    return `<figure class="curve"><figcaption><span>${c.label}</span><b>…</b></figcaption>
+      <svg viewBox="0 0 ${CV.w} ${CV.h}" aria-hidden="true">
+        <path class="ax" d="M${CV.x0} ${mid}H${CV.x1}M${cvx(0)} ${CV.y0}V${CV.y1}"/>
+        <path class="cu" d="${d}"/>
+        <path class="drop" d=""/>
+        <rect class="dot" width="6" height="6"/>
+        <text x="${CV.x0}" y="${CV.h - 4}">${c.fn}</text><text class="sum" x="${CV.x1}" y="${CV.h - 4}" text-anchor="end"></text>
+      </svg></figure>`;
+  }).join("")}</div>`;
+}
+const curveState = { id: null, x: [0, 0, 0] };
+function liveCurves() {
+  const box = document.querySelector("#panel .curves");
+  if (!box) return;
+  const f = selectedId != null ? tank.fishById(selectedId) : null;
+  box.classList.toggle("off", !f);
+  if (!f) return;
+  const sums = outputSums(f.w, f.sensed, f.hidden);
+  if (curveState.id !== f.id) { curveState.id = f.id; curveState.x = sums.slice(); }
+  box.querySelectorAll(".curve").forEach((el, k) => {
+    const c = CURVES[k];
+    curveState.x[k] += (sums[k] - curveState.x[k]) * (paused ? 1 : 0.2);
+    const x = curveState.x[k], v = c.f(x), px = Math.round(cvx(x)), py = Math.round(cvy(c, v));
+    const dot = el.querySelector(".dot");
+    dot.setAttribute("x", px - 3); dot.setAttribute("y", py - 3);
+    el.querySelector(".drop").setAttribute("d", `M${px} ${CV.y1}V${py}`);
+    el.querySelector(".sum").textContent = `sum ${x.toFixed(1)}`;
+    el.querySelector("b").textContent = c.word(v);
+  });
+}
+
 function geneRow(i) {
   const [key, label, lo, hi] = GENES[i];
   const r = rec(selectedId);
@@ -978,7 +1025,8 @@ function renderPanel() {
 
   const brain = document.createElement("div");
   brain.className = "brain";
-  brain.innerHTML = `<h3>Brain</h3><p class="note">Its senses on the left, its swimming on the right. Blue wires push, orange wires pull back, and thicker wires matter more. The wiring is inherited from its parents with small random changes.</p>${brainSvg(r.w)}`;
+  brain.innerHTML = `<h3>Brain</h3><p class="note">Its senses on the left, its swimming on the right. Blue wires push, orange wires pull back, and thicker wires matter more. The wiring is inherited from its parents with small random changes.</p>${brainSvg(r.w)}
+    <h3>How it decides</h3><p class="note">Each swimming control adds up everything wired into it, then squashes that sum onto a curve. The dot shows where this fish is on each curve right now. Out at the flat ends it has made up its mind.</p>${curvesHtml()}`;
   panel.append(brain);
 
   const fam = document.createElement("div");
@@ -1172,6 +1220,7 @@ function frame(now) {
   }
   if (swim) { swim.render(real); requestAnimationFrame(frame); return; }
   draw(now);
+  liveCurves();
   uiClock += real; slowClock += real;
   if (uiClock > 0.25) { uiClock = 0; renderStats(); updatePanel(); renderLog(); renderHistory(); renderSkill(); }
   if (slowClock > 1) { slowClock = 0; renderKinds(); pruneSprites(); }
