@@ -872,7 +872,7 @@ function relativeButton(r, label) {
   return b;
 }
 
-const PLAN_LABEL = { torpedo: "Torpedo", disc: "Round and flat", eel: "Long and thin", puffer: "Puffer", kite: "Tall sail fins", flat: "Flat, lies on the sand" };
+const PLAN_LABEL = { torpedo: "Torpedo", disc: "Round and flat", eel: "Long and thin", puffer: "Puffer", kite: "Tall sail fins", flat: "Flat, lies on the sand", shark: "Shark, fast and bites bigger fish", seahorse: "Seahorse, hides in the kelp", angler: "Angler, swallows big prey", boxfish: "Boxfish, hard to swallow", swordfish: "Swordfish, the fastest", lionfish: "Lionfish, venomous spines", ray: "Ray, hides on the sand", catfish: "Catfish, finds food in the sand" };
 const MOUTH_LABEL = { plain: "Plain", snout: "Long snout, good for algae", underbite: "Underbite, good for prey", sucker: "Sucker, eats off the bottom" };
 const PART_WHY = {
   whisker: "finds food buried in the sand",
@@ -1134,6 +1134,29 @@ $("#pause").addEventListener("click", (e) => {
   e.currentTarget.textContent = paused ? "Play" : "Pause";
 });
 $("#new").addEventListener("click", () => start(1 + Math.floor(Math.random() * 99999)));
+
+// ---------- 3D swim mode ----------
+// Loaded only when asked for, so the 2D page stays light. It always runs at normal speed.
+let swim = null;
+$("#swim").addEventListener("click", async (e) => {
+  if (swim) return;
+  const btn = e.currentTarget;
+  btn.disabled = true; btn.textContent = "Loading…";
+  try {
+    const { createSwim } = await import("./swim.js?v=1");
+    speed = 1; paused = false;
+    for (const o of document.querySelectorAll("[data-speed]")) o.setAttribute("aria-pressed", String(o.dataset.speed === "1"));
+    $("#pause").setAttribute("aria-pressed", "false"); $("#pause").textContent = "Pause";
+    swim = createSwim({
+      getTank: () => tank, fishSprite, sandTop: scene.sandTop, plants: tank.plants, heart: HEART, skull: SKULL, seed,
+      onExit: () => { swim = null; lastEffectT = tank.t; pops = []; skulls = []; btn.focus(); },
+    });
+  } catch (err) {
+    console.error(err);
+  } finally {
+    btn.disabled = false; btn.textContent = "Swim in 3D";
+  }
+});
 window.addEventListener("resize", fitCanvas);
 
 // ---------- loop ----------
@@ -1147,6 +1170,7 @@ function frame(now) {
     while (acc >= DT && steps < 40) { tank.step(); acc -= DT; steps++; }
     if (steps === 40) acc = 0;
   }
+  if (swim) { swim.render(real); requestAnimationFrame(frame); return; }
   draw(now);
   uiClock += real; slowClock += real;
   if (uiClock > 0.25) { uiClock = 0; renderStats(); updatePanel(); renderLog(); renderHistory(); renderSkill(); }
