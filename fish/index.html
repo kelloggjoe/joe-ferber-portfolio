@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <script type="importmap">
-    { "imports": { "./lib/sim.js": "./lib/sim.js?v=3" } }
+    { "imports": { "./lib/sim.js": "./lib/sim.js?v=4" } }
   </script>
   <style>
     :root {
@@ -49,9 +49,9 @@
       box-shadow: 0 -3px 0 0 var(--edge), 0 3px 0 0 var(--edge), -3px 0 0 0 var(--edge), 3px 0 0 0 var(--edge), inset 0 3px 0 0 rgba(255,255,255,.06);
     }
 
-    .tank-wrap { position: relative; width: 100%; max-width: calc((100svh - 150px) * 384 / 216); min-width: 0; margin: 0 auto; }
+    .tank-wrap { position: relative; width: min(1500px, calc(100vw - 32px), calc((100svh - 120px) * 16 / 9)); max-width: none; min-width: 0; margin: 0 0 0 50%; transform: translateX(-50%); }
     .tank-wrap.px { padding: 0; background: #071027; }
-    #tank { display: block; width: 100%; aspect-ratio: 384 / 216; image-rendering: pixelated; touch-action: manipulation; }
+    #tank { display: block; width: 100%; aspect-ratio: 480 / 270; image-rendering: pixelated; touch-action: manipulation; }
     .hud { position: absolute; left: 10px; top: 10px; display: flex; gap: 8px; pointer-events: none; }
     .chip { font: 600 13px/1 var(--pixel); background: rgba(7,16,39,.72); color: #fff; padding: 8px 10px 7px; }
     .chip b { color: var(--gold); font-weight: 600; }
@@ -162,7 +162,7 @@
     @media (max-width: 560px) {
       .wrap { width: calc(100% - 20px); }
       h1 { font-size: 34px; }
-      .tank-wrap { max-width: none; }
+      .tank-wrap { width: calc(100vw - 20px); }
       .hud { left: 6px; top: 6px; gap: 4px; }
       .chip { font-size: 11px; padding: 6px 8px 5px; }
       #hint { bottom: 6px; }
@@ -230,7 +230,7 @@
         <section class="card px">
           <div class="skill-head"><h2>Are the brains getting smarter?</h2><span id="skill-now"></span></div>
           <div id="skill"></div>
-          <p class="note">Of the hungry fish that can see food, the share swimming straight at it. Fresh random brains manage about 1 in 10.</p>
+          <p class="note">Of the hungry fish that can see food, the share swimming straight at it. Fresh random brains manage about 1 in 5.</p>
         </section>
         <section class="card px">
           <h2>Kinds in the tank</h2>
@@ -246,14 +246,14 @@
 
     <section class="how">
       <h2>How it works</h2>
-      <p>Each fish has 23 genes, stored as numbers between 0 and 1. They set its size, its body plan (torpedo, round, eel, puffer, tall sail fins or flat), its mouth, its colors and pattern, and whether it grows extras like whiskers, a glowing lure, spines, ribbon fins or a head frill. They also set how fast it swims, how far it can see, what it eats, how many eggs it lays and how picky it is about a mate.</p>
+      <p>Each fish has 23 genes, stored as numbers between 0 and 1. They set its size, its body plan (one of 14, from torpedoes, eels and puffers to sharks, seahorses, anglers, boxfish, swordfish, lionfish, rays and catfish), its mouth, its colors and pattern, and whether it grows extras like whiskers, a glowing lure, spines, ribbon fins or a head frill. They also set how fast it swims, how far it can see, what it eats, how many eggs it lays and how picky it is about a mate.</p>
       <p>Each fish also has a small neural network for a brain. It senses which way the nearest food, hunter and mate are, how hungry it is and how deep it is, and it decides which way to swim and how fast. Nobody trains these brains. A fish whose wiring happens to steer it toward food eats more, lives longer and has more babies, and the babies inherit that wiring with small random changes. Over a few minutes you can watch the share of fish that swim straight at food climb. Not every tank gets there.</p>
-      <p>The body parts matter too. Whiskers find food buried in the sand. A lure pulls food in down in the dark water. Spines make a fish much harder to swallow. Flat fish hide on the sand and tall ones hide in the kelp. Long bodies are quick in open water but slow among the rocks. Hunters can eat fish a good deal smaller than they are, and bigger bodies burn more food. Fish pick mates by color, so one family can end up with several body plans. A fish packed in with lots of lookalikes burns food faster, so one kind has a hard time filling the whole tank.</p>
+      <p>The body parts matter too. Whiskers find food buried in the sand. A lure pulls food in down in the dark water. Spines make a fish much harder to swallow. Flat fish and rays hide on the sand, and seahorses hide in the kelp. Catfish and rays feel around the sand for food. Sharks, swordfish and torpedoes are quick in open water but slow among the rocks. Anglers can swallow bigger fish than most, and boxfish and lionfish are hard to swallow. Hunters can eat fish a good deal smaller than they are, and bigger bodies burn more food. Fish pick mates by color, so one family can end up with several body plans. When one body plan takes over most of the tank, those fish start getting sick and burn food faster, so rarer shapes get room to come back.</p>
       <p>Fish that look alike get grouped into kinds and named by how they look. When a kind changes enough, its name changes too. Each tank is numbered, and opening a tank's link replays it from the start exactly the same way.</p>
     </section>
 
     <footer><a href="/">joeferber.com</a></footer>
   </div>
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>
