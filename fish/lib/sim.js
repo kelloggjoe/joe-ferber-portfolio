@@ -665,6 +665,7 @@ export class Tank {
     };
     // For a hunter, a fish it could eat counts as food if it is the better meal.
     const target = prey && preyScore > foodScore ? prey : food;
+    f.aim = target; // only read by the 3D view, to give the fish a depth near what it's after
     dir(target, 0);
     dir(threat, 2);
     dir(mate, 4);
