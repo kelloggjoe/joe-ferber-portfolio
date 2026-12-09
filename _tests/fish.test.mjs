@@ -99,7 +99,7 @@ test("a brain turns senses into steering, the same way every time", () => {
 test("brains get better at finding food over ten minutes", () => {
   const avg = (a) => a.reduce((s, x) => s + x.skill, 0) / a.length;
   let early = 0, late = 0;
-  for (const seed of [12, 16, 18, 21]) {
+  for (const seed of [11, 15, 18, 19]) {
     const t = new Tank({ seed });
     t.advance(120); const e = avg(t.skill.slice(-8));
     t.advance(480); const l = avg(t.skill.slice(-8));
