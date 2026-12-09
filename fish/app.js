@@ -31,28 +31,45 @@ function profile(plan, t, shape) {
     case "kite": { const v = t < 0.45 ? 0.3 + 0.7 * Math.sin(((t / 0.45) * Math.PI) / 2) : Math.pow(Math.max(0, 1 - Math.pow((t - 0.45) / 0.55, 1.5)), 0.6); return [v, v]; }
     case "eel": { const v = t < 0.22 ? 0.3 + 0.7 * (t / 0.22) : t > 0.9 ? Math.sqrt(Math.max(0, 1 - ((t - 0.9) / 0.1) ** 2)) : 1; return [v, v]; }
     case "flat": { const v = torp(0.55, 1.8); return [v * 1.5, v * 0.5]; }
+    case "shark": { const v = t < 0.5 ? 0.22 + 0.78 * Math.sin(((t / 0.5) * Math.PI) / 2) : Math.pow(Math.max(0, 1 - Math.pow((t - 0.5) / 0.5, 1.15)), 0.75); return [v, v * 0.8]; }
+    case "swordfish": { const v = t < 0.45 ? 0.2 + 0.8 * Math.sin(((t / 0.45) * Math.PI) / 2) : Math.pow(Math.max(0, 1 - Math.pow((t - 0.45) / 0.55, 1.2)), 0.7); return [v, v * 0.85]; }
+    case "angler": { const head = Math.sqrt(Math.max(0, 1 - ((t - 0.64) / 0.36) ** 2)), body = t < 0.5 ? 0.3 + 0.45 * (t / 0.5) : 0; const v = Math.max(head, body); return [v * 0.95, v * 1.05]; }
+    case "boxfish": { const e = Math.min(t * 1.4, 1 - t); const v = e < 0.12 ? 0.45 + 0.55 * (e / 0.12) : 1; return [v, v]; }
+    case "lionfish": return [round(0.55, 0.32), round(0.55, 0.32)];
+    case "ray": { const v = Math.max(0.1, t < 0.5 ? Math.pow(t / 0.5, 0.8) : Math.pow((1 - t) / 0.5, 0.6)); return [v * 1.25, v * 0.45]; }
+    case "catfish": { const v = t > 0.72 ? 1 - ((t - 0.72) / 0.28) ** 2 * 0.45 : 0.3 + 0.7 * (t / 0.72); return [v * 0.9, v]; }
     default: { const v = torp(0.6, 1.6 + 2.4 * (1 - shape)); return [v, v]; }
   }
 }
 
 function fishSprite(g, len, ht, wag, id, flip) {
   const plan = planName(g), mouth = mouthName(g), shape = g[G.shape];
+  if (plan === "seahorse") return seahorseSprite(g, len, ht, wag, id, flip);
   const has = Object.fromEntries(PARTS.map((p) => [p, hasPart(g, p)]));
   const amt = g[G.patternAmt], pattern = patternName(g), form = tailName(g);
   const hunter = g[G.hunter] > 0.5;
 
-  const tl = plan === "eel" ? Math.max(2, Math.round(len * 0.08)) : plan === "puffer" ? Math.max(2, Math.round(len * 0.2)) : Math.max(2, Math.round(len * (0.2 + 0.3 * g[G.tail])));
-  const tailHalf = plan === "eel" ? Math.max(1, Math.round(ht * 0.9)) : Math.max(1, Math.round(ht * (0.32 + 0.38 * g[G.tail]) * (plan === "puffer" ? 0.7 : 1)));
-  const fh = plan === "kite" ? Math.round(ht * (0.75 + 0.6 * g[G.fin])) : plan === "eel" || plan === "flat" ? 1 : Math.round(g[G.fin] * Math.max(1.5, ht * (plan === "puffer" ? 0.3 : 0.7)));
-  const anal = plan === "kite" ? Math.round(fh * 0.8) : plan === "flat" ? 1 : ht >= 5 && plan !== "eel" ? 1 + Math.round(g[G.fin] * 1.5) : 0;
+  const TL = { eel: 0.08, puffer: 0.2, shark: 0.34, swordfish: 0.26, angler: 0.18, boxfish: 0.14, lionfish: 0.2, ray: 0.75, catfish: 0.24 };
+  const tl = Math.max(2, Math.round(len * (TL[plan] ?? 0.2 + 0.3 * g[G.tail])));
+  const TH = { eel: 0.9, shark: 0.8, swordfish: 1.05, ray: 0.04, boxfish: 0.4, angler: 0.35, catfish: 0.45 };
+  const tailHalf = Math.max(1, Math.round(ht * (TH[plan] ?? (0.32 + 0.38 * g[G.tail]) * (plan === "puffer" ? 0.7 : 1))));
+  const fh = plan === "kite" ? Math.round(ht * (0.75 + 0.6 * g[G.fin]))
+    : plan === "shark" || plan === "swordfish" ? Math.max(3, Math.round(ht * (0.7 + 0.4 * g[G.fin])))
+    : plan === "lionfish" ? Math.max(4, Math.round(ht * (0.7 + 0.5 * g[G.fin])))
+    : plan === "eel" || plan === "flat" || plan === "boxfish" || plan === "angler" || plan === "catfish" ? 1
+    : plan === "ray" ? 0
+    : Math.round(g[G.fin] * Math.max(1.5, ht * (plan === "puffer" ? 0.3 : 0.7)));
+  const anal = plan === "kite" ? Math.round(fh * 0.8) : plan === "lionfish" ? Math.round(fh * 0.6) : plan === "flat" ? 1 : plan === "ray" ? 0 : ht >= 5 && plan !== "eel" ? 1 + Math.round(g[G.fin] * 1.5) : 0;
+  const bill = plan === "swordfish" ? Math.max(3, Math.round(len * 0.32)) : 0;
+  const barbels = plan === "catfish" ? Math.max(3, Math.round(len * 0.28)) : 0;
   const rib = has.ribbon ? Math.max(4, Math.round(len * 0.45)) : 0;
   const lureH = has.lure ? Math.max(4, Math.round(ht * 0.5) + 3) : 0;
   const prof0 = profile(plan, 0.5, shape);
   const upBody = (prof0[0] * ht) / 2, downBody = (prof0[1] * ht) / 2;
   const up = Math.ceil(Math.max(upBody + Math.max(fh + (has.spines ? 1 : 0), has.frill ? 3 : 0, lureH), tailHalf + 1.5)) + 2;
-  const down = Math.ceil(Math.max(downBody + Math.max(anal, has.whisker ? 4 : 0, has.spines && plan === "puffer" ? 2 : 0) + 1, tailHalf + 1.5)) + 2;
+  const down = Math.ceil(Math.max(downBody + Math.max(anal, has.whisker ? 4 : 0, has.spines && plan === "puffer" ? 2 : 0, barbels * 0.6, plan === "lionfish" ? ht * 0.5 : 0) + 1, tailHalf + 1.5)) + 2;
   const bx0 = rib + tl + 2;
-  const w = bx0 + len + 6, h = up + down + 1;
+  const w = bx0 + len + 6 + bill + Math.round(barbels * 0.5), h = up + down + 1;
   const cy = up + 0.5;
   const px = new Uint8Array(w * h);
   const set = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = c; };
@@ -96,12 +113,24 @@ function fishSprite(g, len, ht, wag, id, flip) {
   // Tail.
   for (let j = 1; j <= tl; j++) {
     const u = j / tl;
+    const shift = Math.round(wag * u * 1.4);
+    if (plan === "ray") { set(bx0 - j, Math.round(cy - 0.5 + shift * 0.5 + Math.sin(u * 3) * 0.6), j % 4 === 3 ? 6 : 2); continue; }
+    if (plan === "shark") {
+      // Upper lobe long and swept, lower lobe short.
+      for (let y = 0; y < h; y++) {
+        const dy = y + 0.5 - cy - shift;
+        const upper = dy < 0 && -dy <= 0.8 + tailHalf * u && -dy >= tailHalf * u * 0.55 - 0.6;
+        const lower = dy >= 0 && u > 0.25 && u < 0.7 && dy <= 0.6 + tailHalf * 0.55 * (1 - Math.abs(u - 0.47) / 0.23);
+        if (upper || lower || Math.abs(dy) < 0.9 && u < 0.3) set(bx0 - j, y, u > 0.4 && y % 2 === 0 ? 2 : 3);
+      }
+      continue;
+    }
     let half;
     if (plan === "eel") half = tailHalf * (1 - u * 0.7);
-    else if (form === "round" || plan === "puffer") half = 1 + (tailHalf - 1) * Math.sin(u * Math.PI * 0.85);
+    else if (form === "round" || plan === "puffer" || plan === "boxfish" || plan === "angler" || plan === "lionfish") half = 1 + (tailHalf - 1) * Math.sin(u * Math.PI * 0.85);
     else half = 0.6 + (tailHalf - 0.6) * u;
-    const notch = form === "forked" && plan !== "eel" && plan !== "puffer" && u > 0.4 ? ((u - 0.4) / 0.6) * tailHalf * 0.8 : -1;
-    const shift = Math.round(wag * u * 1.4);
+    const deep = plan === "swordfish";
+    const notch = (form === "forked" || deep) && !["eel", "puffer", "boxfish", "angler", "lionfish"].includes(plan) && u > (deep ? 0.2 : 0.4) ? ((u - (deep ? 0.2 : 0.4)) / (deep ? 0.8 : 0.6)) * tailHalf * (deep ? 0.95 : 0.8) : -1;
     for (let y = 0; y < h; y++) {
       const dy = Math.abs(y + 0.5 - cy - shift);
       if (dy > half + 0.25 || dy < notch) continue;
@@ -134,14 +163,35 @@ function fishSprite(g, len, ht, wag, id, flip) {
     const sh = Math.max(2, Math.min(fh + 1, 2 + Math.round(ht * 0.18)));
     for (let i = at(0.2); i <= at(0.8); i += 2) for (let k = 1; k <= sh; k++) set(bx0 + i, tops[i] - k, k === sh ? 1 : 12);
     if (plan === "puffer") for (let i = at(0.15); i <= at(0.85); i += 3) { set(bx0 + i, bots[i] + 1, 12); set(bx0 + i, bots[i] + 2, 12); }
+  } else if (plan === "lionfish") {
+    // A fan of long striped spines along the back and belly.
+    for (let i = at(0.12); i <= at(0.8); i += 2) {
+      const u = (i - at(0.12)) / Math.max(1, at(0.8) - at(0.12)), hgt = Math.round(fh * (0.55 + 0.45 * Math.sin(u * Math.PI)));
+      for (let k = 1; k <= hgt; k++) set(bx0 + i - Math.round(k * 0.3), tops[i] - k, k % 3 === 0 ? 12 : 5);
+    }
+    for (let i = at(0.3); i <= at(0.6); i += 2) for (let k = 1; k <= anal; k++) set(bx0 + i - Math.round(k * 0.5), bots[i] + k, k % 3 === 0 ? 12 : 5);
+    // Feathery chest fins fanning back from behind the head.
+    const pi = at(0.62);
+    for (let r = 0; r < 4; r++) for (let k = 1; k <= Math.round(ht * 0.55); k++) set(bx0 + pi - Math.round(k * (0.5 + r * 0.25)), Math.round(cy + k * (0.2 + r * 0.25)), k % 3 === 0 ? 12 : 9);
+  } else if (plan === "shark" || plan === "swordfish") {
+    // One tall triangular back fin; swordfish get a swept sickle.
+    fin(0.42, 0.62, fh, -1, plan === "shark" ? (u) => (u < 0.35 ? u / 0.35 : 1 - (u - 0.35) / 0.65) : (u) => (u < 0.2 ? u / 0.2 : Math.max(0.1, 1 - (u - 0.2) / 0.8) ** 0.6));
+    fin(0.12, 0.2, Math.max(1, Math.round(fh * 0.3)), -1, (u) => 1 - u * 0.5);
   } else if (plan === "kite") fin(0.2, 0.72, fh, -1, sail);
   else if (plan === "eel" || plan === "flat") fin(0.08, 0.88, 1, -1, () => 1);
+  else if (plan === "catfish") fin(0.55, 0.64, 2, -1, (u) => 1 - u * 0.5);
+  else if (plan === "angler" || plan === "boxfish") fin(0.25, 0.4, 2, -1, (u) => 1 - u * 0.4);
   else if (fh > 0) fin(0.26, 0.76, fh, -1, swept);
   if (plan === "kite") fin(0.2, 0.62, anal, 1, sail);
   else if (plan === "flat") fin(0.1, 0.85, 1, 1, () => 1);
   else if (plan === "eel") fin(0.08, 0.45, 1, 1, () => 1);
+  else if (plan === "lionfish" || plan === "ray") { /* drawn above, or none */ }
+  else if (plan === "shark") { fin(0.3, 0.38, 2, 1, (u) => 1 - u * 0.5); fin(0.56, 0.68, Math.max(2, Math.round(ht * 0.4)), 1, (u) => (u < 0.3 ? 0.6 : 1 - (u - 0.3) / 0.7)); }
   else if (anal > 0) fin(0.36, 0.5, anal, 1, (u) => 1 - u * 0.6);
-  if (len >= 11 && plan !== "eel") { const pi = at(0.6), py = Math.round(cy + (plan === "flat" ? -1 : 0)); set(bx0 + pi, py, 9); set(bx0 + pi - 1, py, 9); set(bx0 + pi - 1, py + 1, 9); }
+  if (plan === "shark" && len >= 12) for (let k = 0; k < 3; k++) { const gi = at(0.7 - k * 0.035); for (let y = Math.round(cy - ht * 0.15); y <= Math.round(cy + ht * 0.12); y++) set(bx0 + gi, y, 2); }
+  if (plan === "boxfish") for (let i = at(0.12); i <= at(0.86); i++) for (let y = tops[i] + 1; y < bots[i]; y++) if ((i + (Math.floor(y / 3) % 2) * 2) % 4 === 0 && y % 3 === 0) set(bx0 + i, y, 5);
+  if (plan === "ray") for (let k = 0; k < 4; k++) { const i = at(0.3 + 0.12 * k + 0.05 * hash3(k, 1, id)); set(bx0 + i, Math.round(cy - ht * 0.25), 5); }
+  if (len >= 11 && !["eel", "ray", "lionfish", "boxfish"].includes(plan)) { const pi = at(0.6), py = Math.round(cy + (plan === "flat" ? -1 : 0)); set(bx0 + pi, py, 9); set(bx0 + pi - 1, py, 9); set(bx0 + pi - 1, py + 1, 9); }
 
   // Head frill: a ragged crest just behind the eyes.
   if (has.frill) for (let i = at(0.7); i <= at(0.9); i++) {
@@ -158,6 +208,19 @@ function fishSprite(g, len, ht, wag, id, flip) {
   else if (mouth === "sucker") { const sx = tip - Math.max(1, Math.round(len * 0.1)); set(sx, bots[sx - bx0] + 1, 8); set(sx - 1, bots[sx - bx0] + 1, 4); set(sx + 1, bots[sx - bx0] + 1, 4); }
   else if (len >= 9) set(tip - 1, my, 1);
   if (hunter) { set(nose + 1, my, 3); set(nose, my + 1, 7); }
+  if (plan === "angler") {
+    // A huge jaw full of teeth.
+    const jl = Math.round(len * 0.32), jy = Math.round(cy + ht * 0.08);
+    for (let k = 0; k < jl; k++) { set(tip - k, jy, 1); if (k % 2 === 0) set(tip - k, jy - 1, 7); if (k % 2 === 1 && k < jl - 1) set(tip - k, jy + 1, 7); }
+    set(tip + 1, jy + 1, 3); set(tip + 1, jy, 3);
+  }
+  if (bill) for (let k = 1; k <= bill; k++) { set(tip + k, Math.round(cy - 0.5), k > bill * 0.7 ? 4 : 3); }
+  if (barbels) {
+    for (let k = 1; k <= barbels; k++) {
+      set(tip + Math.round(k * 0.45), my + Math.round(k * 0.35), 6);
+      set(tip - Math.round(k * 0.25), my + Math.round(k * 0.55), 6);
+    }
+  }
 
   // Whiskers hang from the chin.
   if (has.whisker) {
@@ -173,7 +236,9 @@ function fishSprite(g, len, ht, wag, id, flip) {
   };
   const ex = tip - Math.max(1, Math.round(len * (plan === "disc" || plan === "puffer" ? 0.22 : 0.17)));
   let ey;
-  if (plan === "flat") { ey = tops[ex - bx0] + 1; eyeAt(ex, ey); eyeAt(ex - 3, tops[ex - 3 - bx0] + 1); }
+  if (plan === "flat" || plan === "ray") { ey = tops[ex - bx0] + 1; eyeAt(ex, ey); eyeAt(ex - 3, tops[ex - 3 - bx0] + 1); }
+  else if (plan === "angler") { ey = Math.round(cy - ht * 0.28); eyeAt(ex, ey); }
+  else if (plan === "catfish") { ey = tops[ex - bx0] + 1; eyeAt(ex, ey); }
   else { ey = Math.round(cy - ht * 0.16 - 0.5); eyeAt(ex, ey); }
   if (hunter) { set(ex - 1, ey - (big ? 2 : 1), 1); set(ex, ey - (big ? 2 : 1), 1); }
 
@@ -210,6 +275,58 @@ function fishSprite(g, len, ht, wag, id, flip) {
   return { cv, w, h, ox: flip ? w - ox : ox, oy: cy, lure: has.lure ? { x: (flip ? w - 1 - lx : lx) + 0.5, y: ly } : null };
 }
 
+// Seahorses swim upright, so they get their own drawing: a curled body, a long snout and a
+// little fin on the back. len is how wide it is, ht how tall.
+function seahorseSprite(g, len, ht, wag, id, flip) {
+  const base = bodyColor(g), acc = accentColor(g);
+  const pal = [null, mix(base, NAVY, 0.78), mix(base, [20, 30, 90], 0.32), base, mix(base, WHITE, 0.42), acc, mix(acc, NAVY, 0.4), [240, 248, 255], [10, 12, 30], mix(acc, WHITE, 0.28)];
+  const L = Math.max(5, len), Hh = Math.max(9, ht);
+  const w = L + Math.round(L * 0.6) + 6, h = Hh + 6, x0 = 3, y0 = 3;
+  const px = new Uint8Array(w * h);
+  const set = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = c; };
+  const get = (x, y) => (x >= 0 && y >= 0 && x < w && y < h ? px[y * w + x] : 0);
+  const striped = patternName(g) !== "plain";
+  for (let r = 0; r <= Hh; r++) {
+    const v = r / Hh;
+    let c, hw;
+    if (v < 0.2) { c = 0.5; hw = 0.24 * Math.sqrt(Math.max(0, 1 - ((v - 0.1) / 0.11) ** 2)) + 0.06; }
+    else if (v < 0.3) { c = 0.44; hw = 0.14; }
+    else if (v < 0.72) { const k = (v - 0.3) / 0.42; c = 0.46 + 0.08 * Math.sin(k * Math.PI); hw = 0.12 + 0.2 * Math.sin(k * Math.PI); }
+    else { const k = (v - 0.72) / 0.28; c = 0.42 - 0.12 * k + (wag * k) * 0.06; hw = Math.max(0.04, 0.12 * (1 - k)); }
+    const cx = x0 + c * L, half = Math.max(0.5, hw * L);
+    for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) {
+      const rel = (x - (cx - half)) / (2 * half || 1);
+      let col = rel < 0.3 ? 2 : rel > 0.7 ? 4 : 3;
+      if (v > 0.25 && r % 3 === 0) col = striped ? 5 : 2;
+      set(x, y0 + r, col);
+    }
+  }
+  // Curled tail tip.
+  const tx = x0 + 0.3 * L, ty = y0 + Hh - 1, rr = Math.max(1.5, L * 0.14);
+  for (let a = 0; a < 5.5; a += 0.25) set(tx - rr * Math.cos(a) * (1 - a / 9), ty - rr + rr * Math.sin(a) * (1 - a / 9), 3);
+  // Snout.
+  const sy = y0 + Math.round(Hh * 0.12), sl = Math.max(2, Math.round(L * 0.55));
+  for (let k = 1; k <= sl; k++) { set(x0 + 0.62 * L + k, sy, 3); if (k === sl) set(x0 + 0.62 * L + k, sy + 1, 3); }
+  // Crown and back fin.
+  set(x0 + 0.46 * L, y0 - 1, 5); set(x0 + 0.54 * L, y0 - 1, 5); set(x0 + 0.5 * L, y0 - 2, 5);
+  for (let r = Math.round(Hh * 0.42); r < Math.round(Hh * 0.6); r++) for (let k = 1; k <= 2; k++) set(x0 + 0.3 * L - k - Math.round(0.4 * Math.sin(r)), y0 + r, 9);
+  // Eye.
+  set(x0 + 0.58 * L, y0 + Math.round(Hh * 0.08), 8); set(x0 + 0.52 * L, y0 + Math.round(Hh * 0.08), 7);
+  const out = px.slice();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!get(x, y) && (get(x - 1, y) || get(x + 1, y) || get(x, y - 1) || get(x, y + 1))) out[y * w + x] = 1;
+  const cv = document.createElement("canvas");
+  cv.width = w; cv.height = h;
+  const cx2 = cv.getContext("2d"), img = cx2.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = out[y * w + x]; if (!c) continue;
+    const o = (y * w + (flip ? w - 1 - x : x)) * 4, col = pal[c];
+    img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = c === 9 ? 215 : 255;
+  }
+  cx2.putImageData(img, 0, 0);
+  const ox = x0 + L * 0.5;
+  return { cv, w, h, ox: flip ? w - ox : ox, oy: y0 + Hh / 2, lure: null };
+}
+
 const spriteCache = new Map();
 function spriteFor(f, frame) {
   const key = `${f.id}:${f.len}:${f.ht}`;
@@ -240,6 +357,112 @@ function portrait(g, id, scale, maxW = Infinity, maxH = Infinity) {
 }
 
 // ---------- scenery ----------
+// ---------- background decor ----------
+// Things people put in fish tanks, drawn with canvas shapes on their own layer and then
+// faded toward the water color, more for things further back, so the tank has depth.
+function decorLayer() {
+  const cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  return { cv, c: cv.getContext("2d") };
+}
+function flatten(layer, haze, outlineCol) {
+  // Snap soft canvas edges to whole pixels, fade into the water, and outline.
+  const { cv, c } = layer;
+  const im = c.getImageData(0, 0, W, H), d = im.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    if (d[i + 3] < 110) { d[i + 3] = 0; continue; }
+    const col = mix([d[i], d[i + 1], d[i + 2]], waterColor(y), haze);
+    d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+  }
+  if (outlineCol) {
+    const on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d[(y * W + x) * 4 + 3] === 255;
+    const add = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) add.push(y * W + x);
+    for (const k of add) { const y = Math.floor(k / W), col = mix(outlineCol, waterColor(y), haze); d[k * 4] = col[0]; d[k * 4 + 1] = col[1]; d[k * 4 + 2] = col[2]; d[k * 4 + 3] = 255; }
+  }
+  c.putImageData(im, 0, 0);
+  return cv;
+}
+const poly = (c, pts, col) => { c.fillStyle = rgb(col); c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill(); };
+const box = (c, x, y, w, h, col) => { c.fillStyle = rgb(col); c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+const disc = (c, x, y, r, col) => { c.fillStyle = rgb(col); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+
+const FAR = {
+  ship(c, x, y, r) {
+    const wood = [112, 74, 52], dark = [70, 44, 34], sail = [214, 204, 176];
+    poly(c, [[x - 58, y - 22], [x + 52, y - 34], [x + 46, y + 2], [x - 50, y + 4]], wood);
+    poly(c, [[x - 58, y - 22], [x + 52, y - 34], [x + 52, y - 30], [x - 58, y - 18]], dark);
+    for (let k = 0; k < 6; k++) disc(c, x - 38 + k * 15, y - 14 - k * 1.6, 2.2, dark);
+    for (let k = 0; k < 5; k++) box(c, x - 46 + k * 20, y - 30 + k * -2.2, 2, 6, dark);
+    box(c, x - 4, y - 78, 4, 50, wood); box(c, x - 18, y - 70, 30, 3, wood);
+    poly(c, [[x - 16, y - 67], [x + 10, y - 67], [x + 4, y - 44], [x - 12, y - 48]], sail);
+    box(c, x + 30, y - 58, 3, 28, wood);
+    poly(c, [[x + 30, y - 56], [x + 30, y - 40], [x + 44, y - 44]], sail);
+  },
+  castle(c, x, y, r) {
+    const stone = [158, 156, 178], dark = [90, 86, 118], roof = [210, 110, 140];
+    const tower = (tx, tw, th) => {
+      box(c, tx - tw / 2, y - th, tw, th + 4, stone);
+      for (let k = 0; k < tw; k += 4) box(c, tx - tw / 2 + k, y - th - 3, 2, 3, stone);
+      poly(c, [[tx - tw / 2 - 2, y - th - 3], [tx + tw / 2 + 2, y - th - 3], [tx, y - th - 3 - tw * 0.9]], roof);
+      box(c, tx - 1.5, y - th + 8, 3, 5, dark);
+    };
+    box(c, x - 34, y - 34, 68, 38, stone);
+    for (let k = 0; k < 68; k += 6) box(c, x - 34 + k, y - 38, 3, 4, stone);
+    tower(x - 34, 16, 58); tower(x + 34, 16, 52); tower(x, 14, 74);
+    poly(c, [[x - 8, y + 4], [x - 8, y - 12], [x, y - 20], [x + 8, y - 12], [x + 8, y + 4]], dark);
+    for (let k = 0; k < 3; k++) box(c, x - 26 + k * 21, y - 26, 4, 6, dark);
+  },
+  arch(c, x, y, r) {
+    const rock = [96, 104, 138];
+    c.fillStyle = rgb(rock); c.beginPath(); c.ellipse(x, y + 4, 50, 58, 0, Math.PI, 0); c.ellipse(x, y + 4, 28, 38, 0, 0, Math.PI, true); c.fill();
+    for (let k = 0; k < 6; k++) disc(c, x - 44 + k * 18, y - 34 - Math.sin(k) * 14, 6 + r() * 5, rock);
+  },
+  kelpforest(c, x, y, r) {
+    for (let k = 0; k < 7; k++) {
+      const kx = x - 40 + k * 13 + r() * 6, hgt = 60 + r() * 70;
+      for (let s = 0; s < hgt; s += 2) box(c, kx + Math.sin(s / 14 + k) * 4, y - s, 3, 3, [40, 120, 90]);
+    }
+  },
+};
+const MID = {
+  chest(c, x, y, r) {
+    const wood = [146, 88, 50], band = [236, 190, 70], dark = [70, 40, 26];
+    box(c, x - 13, y - 12, 26, 14, wood);
+    box(c, x - 13, y - 12, 26, 2, band); box(c, x - 9, y - 12, 2, 14, band); box(c, x + 7, y - 12, 2, 14, band);
+    poly(c, [[x - 13, y - 12], [x + 13, y - 12], [x + 15, y - 24], [x - 11, y - 22]], wood);
+    poly(c, [[x - 11, y - 22], [x + 15, y - 24], [x + 15, y - 21], [x - 11, y - 19]], band);
+    box(c, x - 11, y - 14, 22, 3, [255, 214, 80]);
+    for (let k = 0; k < 6; k++) disc(c, x + 16 + k * 3 + r() * 2, y + 1 - (k % 2), 1.6, [255, 214, 80]);
+    box(c, x - 1, y - 9, 3, 4, dark);
+  },
+  helmet(c, x, y, r) {
+    const brass = [204, 150, 64], dark = [120, 80, 34], glass = [40, 70, 110];
+    box(c, x - 14, y - 6, 28, 8, dark);
+    disc(c, x, y - 18, 14, brass);
+    disc(c, x, y - 18, 6, dark); disc(c, x, y - 18, 4.5, glass); box(c, x - 2, y - 21, 2, 2, [200, 230, 255]);
+    disc(c, x - 11, y - 20, 3.5, dark); disc(c, x - 11, y - 20, 2.4, glass);
+    disc(c, x + 11, y - 20, 3.5, dark); disc(c, x + 11, y - 20, 2.4, glass);
+    box(c, x - 2, y - 34, 4, 3, dark);
+  },
+  columns(c, x, y, r) {
+    const stone = [226, 222, 206], shade = [180, 174, 156];
+    box(c, x - 18, y - 40, 10, 42, stone); for (let k = 0; k < 10; k += 3) box(c, x - 17 + k, y - 38, 1, 38, shade);
+    box(c, x - 21, y - 44, 16, 4, stone); box(c, x - 21, y - 2, 16, 4, stone);
+    poly(c, [[x - 18, y - 44], [x - 8, y - 44], [x - 10, y - 50], [x - 15, y - 47]], stone);
+    box(c, x - 4, y - 8, 30, 9, stone); for (let k = 0; k < 9; k += 3) box(c, x - 4, y - 7 + k, 30, 1, shade);
+    disc(c, x + 26, y - 3.5, 4.5, shade);
+  },
+  amphora(c, x, y, r) {
+    const clay = [200, 104, 66], dark = [130, 60, 40];
+    c.fillStyle = rgb(clay); c.beginPath(); c.ellipse(x, y - 7, 14, 8, -0.15, 0, 7); c.fill();
+    poly(c, [[x + 12, y - 12], [x + 22, y - 14], [x + 23, y - 9], [x + 13, y - 5]], clay);
+    box(c, x + 21, y - 15, 3, 7, dark);
+    box(c, x - 8, y - 9, 16, 2, dark);
+  },
+};
+
 function buildScenery(seed) {
   const r = mulberry32(seed ^ 0x5eed);
   const bg = document.createElement("canvas");
@@ -274,6 +497,14 @@ function buildScenery(seed) {
     }
   }
 
+  // Far decor: a shipwreck, a castle, a rock arch or a kelp forest, faded into the water.
+  {
+    const L = decorLayer(), names = Object.keys(FAR), picks = [];
+    while (picks.length < 2) { const n = names[Math.floor(r() * names.length)]; if (!picks.includes(n)) picks.push(n); }
+    picks.forEach((n, i) => FAR[n](L.c, Math.round(((i + 0.3 + r() * 0.4) / 2) * W), FLOOR + 2, r));
+    c.drawImage(flatten(L, 0.6, null), 0, 0);
+  }
+
   // Sand.
   const sp = [r() * 6, r() * 6];
   const sandTop = (x) => FLOOR - 1 + Math.round(1.6 * Math.sin(x / 23 + sp[0]) + 0.8 * Math.sin(x / 7 + sp[1]));
@@ -287,6 +518,23 @@ function buildScenery(seed) {
       if (y > top + 4 && (x + 3 * y) % 23 === 0 && y < H - 3) col = sandLo;
       dot(x, y, col);
     }
+  }
+
+  // Ripples in the sand, and a darker band along the back glass for depth.
+  for (let x = 0; x < W; x++) for (let y = sandTop(x) + 3; y < H - 4; y++) if ((x + Math.round(Math.sin(y * 0.9) * 3)) % 17 === 0 && r() < 0.6) dot(x, y, [218, 180, 112]);
+
+  // Middle decor: a treasure chest, a diver's helmet, old columns or a clay pot.
+  const midVents = [];
+  {
+    const L = decorLayer(), names = Object.keys(MID), picks = [];
+    while (picks.length < 2) { const n = names[Math.floor(r() * names.length)]; if (!picks.includes(n)) picks.push(n); }
+    picks.forEach((n, i) => {
+      const x = Math.round(((i + 0.25 + r() * 0.5) / 2) * W);
+      MID[n](L.c, x, sandTop(x) + 3, r);
+      if (n === "helmet") midVents.push({ x, y: sandTop(x) - 30 });
+      if (n === "chest") midVents.push({ x: x + 2, y: sandTop(x) - 20 });
+    });
+    c.drawImage(flatten(L, 0.16, [34, 30, 70]), 0, 0);
   }
 
   // Decor goes on its own layer so it can get an outline.
@@ -386,7 +634,9 @@ function buildScenery(seed) {
 
   // Light rays, drifting gently each frame.
   const rays = Array.from({ length: 5 }, (_, i) => ({ x: ((i + r() * 0.8) / 5) * W - 20, w: 10 + r() * 18, ph: r() * 6, sp: 0.15 + r() * 0.2 }));
-  return { bg, vents, rays, sandTop };
+  // Specks drifting in the water, at two depths.
+  const motes = Array.from({ length: 40 }, () => ({ x: r() * W, y: SURFACE + r() * (FLOOR - SURFACE), z: r() < 0.5 ? 0.4 : 1, ph: r() * 6 }));
+  return { bg, vents: [...vents, ...midVents], rays, sandTop, motes };
 }
 
 // ---------- state ----------
@@ -397,7 +647,18 @@ let tank, scene;
 let speed = 1, paused = false;
 let selectedId = null;
 const wagPhase = new Map();
-let bubbles = [], particles = [];
+let bubbles = [], particles = [], pops = [], skulls = [];
+// A 5x6 pixel skull with a dark outline.
+const SKULL = (() => {
+  const rows = ["01110", "11111", "10101", "11111", "01110", "01010"];
+  const cv = document.createElement("canvas"); cv.width = 7; cv.height = 8;
+  const c = cv.getContext("2d");
+  c.fillStyle = "rgb(30,26,60)";
+  rows.forEach((row, y) => [...row].forEach((v, x) => { if (v === "1") for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) c.fillRect(x + dx, y + dy, 1, 1); }));
+  rows.forEach((row, y) => [...row].forEach((v, x) => { if (v === "1") { c.fillStyle = "rgb(250,250,255)"; c.fillRect(x + 1, y + 1, 1, 1); } }));
+  c.fillStyle = "rgb(30,26,60)"; c.fillRect(2, 3, 1, 1); c.fillRect(4, 3, 1, 1);
+  return cv;
+})();
 let lastEffectT = 0;
 const fxRng = mulberry32(Date.now() >>> 0);
 
@@ -415,7 +676,7 @@ function start(newSeed) {
   if (skip && newSeed === firstSeed) tank.advance(skip);
   scene = buildScenery(seed);
   spriteCache.clear(); wagPhase.clear();
-  bubbles = []; particles = []; lastEffectT = 0;
+  bubbles = []; particles = []; pops = []; skulls = []; lastEffectT = 0;
   selectedId = null;
   $("#seed").textContent = seed;
   $("#permalink").href = `?tank=${seed}`;
@@ -438,6 +699,17 @@ function draw(now) {
     ctx.moveTo(Math.round(x), SURFACE); ctx.lineTo(Math.round(x + ray.w), SURFACE);
     ctx.lineTo(Math.round(x + ray.w + 70), FLOOR); ctx.lineTo(Math.round(x + 46), FLOOR);
     ctx.closePath(); ctx.fill();
+  }
+  // Drifting specks, and light dancing on the sand.
+  for (const m of scene.motes) {
+    const x = Math.round((m.x + t * 2 * m.z + Math.sin(t * 0.5 + m.ph) * 3) % W), y = Math.round(m.y + Math.sin(t * 0.3 + m.ph) * 4);
+    ctx.fillStyle = m.z < 1 ? "rgba(220,245,255,0.25)" : "rgba(240,252,255,0.5)";
+    ctx.fillRect(x, y, 1, 1);
+  }
+  ctx.fillStyle = "rgba(255,255,230,0.28)";
+  for (let i = 0; i < 26; i++) {
+    const x = Math.round(((i * 37.3 + Math.sin(t * 0.7 + i) * 6 + t * 3) % (W + 10)) - 5), y = scene.sandTop(Math.max(0, Math.min(W - 1, x))) + 2 + (i % 5) * 4;
+    ctx.fillRect(x, y, 3 + (i % 3), 1);
   }
   // Surface glints.
   ctx.fillStyle = "rgba(255,255,255,0.7)";
@@ -487,7 +759,7 @@ function draw(now) {
     ctx.drawImage(s.cv, sx, sy);
     if (s.lure) {
       // The lure glows, brighter in the darker water where it pulls in food.
-      const glow = (f.y > SURFACE + 70 ? 0.35 : 0.15) * (0.75 + 0.25 * Math.sin(t * 5 + f.id));
+      const glow = (f.y > SURFACE + 88 ? 0.35 : 0.15) * (0.75 + 0.25 * Math.sin(t * 5 + f.id));
       ctx.fillStyle = `rgba(255,246,170,${glow})`;
       ctx.fillRect(Math.round(sx + s.lure.x) - 2, sy + s.lure.y - 3, 5, 5);
       ctx.fillRect(Math.round(sx + s.lure.x) - 3, sy + s.lure.y - 2, 7, 3);
@@ -509,10 +781,13 @@ function draw(now) {
     if (tank.fish.length && fxRng() < 0.01) { const f = tank.fish[Math.floor(fxRng() * tank.fish.length)]; bubbles.push({ x: f.x + f.face * f.len / 2, y: f.y - 1, big: false, ph: fxRng() * 6 }); }
     for (const e of tank.effects) {
       if (e.t <= lastEffectT) continue;
-      const n = e.type === "bite" ? 8 : 5;
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2;
-        particles.push({ x: e.x, y: e.y, vx: Math.cos(a) * 14, vy: Math.sin(a) * 14, life: 0.7, col: e.type === "bite" ? "rgb(255,120,110)" : "rgb(255,246,200)" });
+      if (e.type === "hatch") pops.push({ x: e.x, y: e.y, age: 0 });
+      else if (e.type === "death") skulls.push({ x: e.x, y: e.y, age: 0 });
+      else {
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          particles.push({ x: e.x, y: e.y, vx: Math.cos(a) * 14, vy: Math.sin(a) * 14, life: 0.7, col: "rgb(255,120,110)" });
+        }
       }
     }
     if (tank.effects.length) lastEffectT = Math.max(lastEffectT, ...tank.effects.map((e) => e.t));
@@ -524,6 +799,24 @@ function draw(now) {
     const x = Math.round(b.x + Math.sin(b.ph) * 1.2), y = Math.round(b.y);
     if (b.big) { ctx.fillRect(x, y - 1, 2, 1); ctx.fillRect(x - 1, y, 1, 2); ctx.fillRect(x + 2, y, 1, 2); ctx.fillRect(x, y + 2, 2, 1); }
     else ctx.fillRect(x, y, 1, 1);
+  }
+  // A new fish: a ring that pops outward with a little sparkle.
+  pops = pops.filter((p) => p.age < 0.7);
+  for (const p of pops) {
+    if (!paused) p.age += 1 / 60;
+    const k = p.age / 0.7, rad = 2 + k * 9;
+    ctx.fillStyle = `rgba(255,255,255,${0.9 * (1 - k)})`;
+    for (let a = 0; a < 12; a++) ctx.fillRect(Math.round(p.x + Math.cos(a * 0.524) * rad), Math.round(p.y + Math.sin(a * 0.524) * rad), 1, 1);
+    if (k < 0.5) { ctx.fillStyle = "rgba(255,240,150,0.95)"; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y), 3, 1); ctx.fillRect(Math.round(p.x), Math.round(p.y) - 1, 1, 3); }
+  }
+  // A fish died: a little skull floats up and fades.
+  skulls = skulls.filter((s) => s.age < 1.8);
+  for (const s of skulls) {
+    if (!paused) s.age += 1 / 60;
+    const a = Math.min(1, (1.8 - s.age) / 0.6), x = Math.round(s.x + Math.sin(s.age * 4) * 1.5) - 2, y = Math.round(s.y - 4 - s.age * 9);
+    ctx.globalAlpha = a;
+    ctx.drawImage(SKULL, x - 1, y - 1);
+    ctx.globalAlpha = 1;
   }
   particles = particles.filter((p) => p.life > 0);
   for (const p of particles) {

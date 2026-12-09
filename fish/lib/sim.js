@@ -9,11 +9,11 @@
 // different kinds of fish can live side by side.
 // Everything here is deterministic for a given seed. Rendering lives in ../app.js.
 
-export const W = 384, H = 216, SURFACE = 10, FLOOR = 186;
+export const W = 480, H = 270, SURFACE = 12, FLOOR = 232;
 export const DT = 1 / 30;
-export const REEF = 46; // depth band above the floor that counts as cluttered reef
-export const MAX_FISH = 60;
-let CAPK = 36, LIFE0 = 70, LIFE1 = 50, FOUNDER_GROUPS = 6;
+export const REEF = 56; // depth band above the floor that counts as cluttered reef
+export const MAX_FISH = 80;
+let SICK = 2.5, CAPK = 36, LIFE0 = 70, LIFE1 = 50, FOUNDER_GROUPS = 6;
 
 // [key, label, low end, high end]. Empty ends mean the gene picks from a list.
 export const GENES = [
@@ -45,7 +45,7 @@ export const G = Object.fromEntries(GENES.map(([k], i) => [k, i]));
 const N = GENES.length;
 const CIRCULAR = new Set([G.hue, G.hue2]);
 
-export const PLANS = ["torpedo", "disc", "eel", "puffer", "kite", "flat"];
+export const PLANS = ["torpedo", "disc", "eel", "puffer", "kite", "flat", "shark", "seahorse", "angler", "boxfish", "swordfish", "lionfish", "ray", "catfish"];
 export const MOUTHS = ["plain", "snout", "underbite", "sucker"];
 export const PATTERNS = ["plain", "striped", "spotted", "saddled", "banded"];
 export const TAIL_FORMS = ["round", "fan", "forked"];
@@ -60,13 +60,26 @@ export function tailName(g) { return TAIL_FORMS[Math.min(2, Math.floor(g[G.tailF
 
 // How each body plan moves. reef = top-speed multiplier among the rocks and plants.
 const PLAN_STATS = {
-  torpedo: { len: 1, ht: 0.36, speed: 1.22, agility: 0.8, reef: 0.55 },
+  torpedo: { len: 1, ht: 0.36, speed: 1.3, agility: 0.9, reef: 0.7 },
   disc: { len: 0.85, ht: 0.84, speed: 0.9, agility: 1.5, reef: 1 },
-  eel: { len: 1.5, ht: 0.15, speed: 0.72, agility: 0.85, reef: 1 },
+  eel: { len: 1.5, ht: 0.15, speed: 0.85, agility: 1, reef: 1.1 },
   puffer: { len: 0.8, ht: 0.74, speed: 0.72, agility: 1.1, reef: 0.95 },
   kite: { len: 0.8, ht: 0.7, speed: 0.85, agility: 1.4, reef: 0.95 },
   flat: { len: 1, ht: 0.4, speed: 0.82, agility: 0.85, reef: 1 },
+  shark: { len: 1.2, ht: 0.3, speed: 1.35, agility: 0.85, reef: 0.7 },
+  seahorse: { len: 0.5, ht: 1.5, speed: 0.5, agility: 1.3, reef: 1.15 },
+  angler: { len: 0.85, ht: 0.62, speed: 0.62, agility: 0.85, reef: 0.9 },
+  boxfish: { len: 0.75, ht: 0.62, speed: 0.7, agility: 1.2, reef: 1.05 },
+  swordfish: { len: 1.4, ht: 0.25, speed: 1.5, agility: 0.8, reef: 0.65 },
+  lionfish: { len: 0.8, ht: 0.55, speed: 0.72, agility: 1, reef: 1 },
+  ray: { len: 1.1, ht: 0.5, speed: 1, agility: 1.15, reef: 1.05 },
+  catfish: { len: 1.1, ht: 0.32, speed: 0.9, agility: 1, reef: 1.1 },
 };
+// What makes each newer body plan worth having (the first six have theirs in the code below).
+//   shark: can swallow fish closer to its own size. angler: a huge mouth, even more so.
+//   seahorse: hides in the kelp. boxfish: armored. lionfish: venomous spines, but showy.
+//   swordfish: fastest in open water. ray: hides on the sand and feels buried food.
+//   catfish: feels buried food with its barbels and gets more from it.
 
 // ---------- the brain ----------
 // Inputs are what the fish senses, scaled to about -1..1. Directions are "how far left or
@@ -259,14 +272,14 @@ export function traits(g) {
   const ht = Math.max(2, Math.round(len * P.ht * (1.15 - 0.3 * g[G.shape])));
   // Upkeep follows overall size, not outline, so no body plan is cheap by default.
   const mass = 0.35 + 1.65 * g[G.size];
-  const max = (16 + 38 * g[G.speed]) * P.speed * (0.85 + 0.3 * g[G.shape]) * (0.85 + 0.3 * g[G.tail]) * (0.85 + 0.35 * g[G.size])
+  const max = (20 + 48 * g[G.speed]) * P.speed * (0.85 + 0.3 * g[G.shape]) * (0.85 + 0.3 * g[G.tail]) * (0.85 + 0.35 * g[G.size])
     * (parts.spines ? 0.9 : 1) * (parts.ribbon ? 0.92 : 1);
   const life = LIFE0 + LIFE1 * g[G.size];
   return {
     plan, parts, mouth: mouthName(g), len, ht, mass, max, life,
     agility: (1.6 + 2.4 * g[G.fin]) * P.agility * (parts.frill ? 1.35 : 1),
     reef: P.reef,
-    sense: 26 + 70 * g[G.sense] + 16 * g[G.eye],
+    sense: 33 + 88 * g[G.sense] + 20 * g[G.eye],
     mature: life * 0.12,
     cap: CAPK * mass,
     basal: 0.22 * mass,
@@ -288,7 +301,8 @@ const MOUTH_VALUE = {
 const onFloor = (p) => p.settled || p.y > FLOOR - 8;
 function foodValue(T, p) {
   const m = MOUTH_VALUE[T.mouth];
-  return p.e * T.plantEff * (onFloor(p) ? m.floor : p.kind === "algae" ? m.algae : m.plankton);
+  const v = p.e * T.plantEff * (onFloor(p) ? m.floor : p.kind === "algae" ? m.algae : m.plankton);
+  return T.plan === "catfish" && onFloor(p) ? v * 1.3 : v;
 }
 
 // Gene distance for "looks like the same kind". Body plan, mouth and parts count by class,
@@ -333,7 +347,7 @@ export function colorName(g, gene = G.hue) {
 const PART_WORD = { lure: "lantern", spines: "spiky", whisker: "whiskered", ribbon: "ribbon", frill: "frilled" };
 export function bodyNoun(g) {
   const big = g[G.size] > 0.55;
-  const noun = { torpedo: big ? "torpedo" : "dart", disc: "disc", eel: "wriggler", puffer: "puff", kite: "kite", flat: "flapjack" }[planName(g)];
+  const noun = { torpedo: big ? "torpedo" : "dart", disc: "disc", eel: "wriggler", puffer: "puff", kite: "kite", flat: "flapjack", shark: "shark", seahorse: "seahorse", angler: "angler", boxfish: "boxfish", swordfish: "swordfish", lionfish: "lionfish", ray: "ray", catfish: "catfish" }[planName(g)];
   return g[G.hunter] > 0.5 ? `toothy ${noun}` : noun;
 }
 export function describe(g) {
@@ -342,7 +356,7 @@ export function describe(g) {
   const lead = part ? PART_WORD[part] + " " : p === "plain" ? "" : p + " ";
   return `${lead}${colorName(g)} ${bodyNoun(g)}`;
 }
-export function kindLabel(k) { return `${k.name}s${k.tag > 1 ? ` (${k.tag})` : ""}`; }
+export function kindLabel(k) { return `${k.name}${/fish$/.test(k.name) ? "" : /o$/.test(k.name) ? "es" : "s"}${k.tag > 1 ? ` (${k.tag})` : ""}`; }
 
 // ---------- genomes ----------
 function randomGenome(rng) {
@@ -392,7 +406,8 @@ const SKILL_MILESTONES = [[0.3, "The brains are getting better: almost a third o
 
 export class Tank {
   // The options exist for tuning experiments; the page always uses the defaults.
-  constructor({ seed = 1, foodRate = 8, readyAt = 0.6, capK = 16, life = [45, 35], groups = 8 } = {}) {
+  constructor({ seed = 1, foodRate = 12, readyAt = 0.6, capK = 16, life = [45, 35], groups = 10, sick = 2.5 } = {}) {
+    SICK = sick;
     FOUNDER_GROUPS = groups;
     [LIFE0, LIFE1] = life;
     CAPK = capK;
@@ -484,25 +499,33 @@ export class Tank {
   // Hunters need to be a good deal bigger than their prey, more so for spiny fish and puffers.
   canEat(a, b) {
     if (a === b || !a.T.hunter) return false;
-    const need = b.T.parts.spines ? 2.2 : b.T.plan === "puffer" ? 1.9 : 1.3;
+    const pb = b.T.plan;
+    let need = b.T.parts.spines ? 2.2 : pb === "puffer" ? 1.9 : pb === "lionfish" ? 2.1 : pb === "boxfish" ? 1.75 : 1.3;
+    if (a.T.plan === "angler") need *= 0.72; else if (a.T.plan === "shark") need *= 0.85;
     return Math.sqrt(a.len * a.ht) >= need * Math.sqrt(b.len * b.ht);
   }
 
-  nearPlant(f) { return f.y > FLOOR - 90 && this.plants.some((x) => Math.abs(x - f.x) < 10); }
+  nearPlant(f) { return f.y > FLOOR - 110 && this.plants.some((x) => Math.abs(x - f.x) < 10); }
 
   // 0 = blends into what is behind it, 1 = stands out.
   visibility(f) {
     let v = clamp01(colorDist(f.T.color, backdrop(f.y)) / 190);
     if (f.T.plan === "flat" && f.y > FLOOR - f.ht - 4) v *= 0.3; // lying on the sand
     if (f.T.plan === "kite" && this.nearPlant(f)) v *= 0.55; // tall fins among the kelp
+    if (f.T.plan === "seahorse" && this.nearPlant(f)) v *= 0.3; // looks like a kelp stalk
+    if (f.T.plan === "ray" && f.y > FLOOR - f.ht - 4) v *= 0.35; // flat on the sand
+    if (f.T.plan === "lionfish") v = Math.min(1, v + 0.15); // bold warning stripes
     if (f.T.parts.ribbon) v = Math.min(1, v + 0.25); // showy, for mates and hunters alike
-    if (f.T.parts.lure && f.y > SURFACE + 70) v = Math.min(1, v + 0.2); // the glow gives it away
+    if (f.T.parts.lure && f.y > SURFACE + 88) v = Math.min(1, v + 0.2); // the glow gives it away
     return v;
   }
 
   step() {
     this.t += DT;
-    this.lures = this.fish.filter((f) => f.T.parts.lure && f.y > SURFACE + 70);
+    this.lures = this.fish.filter((f) => f.T.parts.lure && f.y > SURFACE + 88);
+    // How common each body plan is right now, for the sickness rule in _move.
+    this.planShare = {};
+    for (const f of this.fish) this.planShare[f.T.plan] = (this.planShare[f.T.plan] || 0) + 1 / this.fish.length;
     this._spawnFood();
 
     this.fishGrid.clear();
@@ -565,7 +588,7 @@ export class Tank {
   _algae() {
     const r = this.rng;
     const px = this.plants[Math.floor(r() * this.plants.length)];
-    this.food.push({ x: clamp(px + gauss(r) * 6, 4, W - 4), y: FLOOR - 6 - r() * 26, vy: -(1.5 + r() * 2), top: FLOOR - 40 - r() * 60, e: 4.5, kind: "algae", age: 0, life: 45, settled: false, ph: r() * 6.28 });
+    this.food.push({ x: clamp(px + gauss(r) * 6, 4, W - 4), y: FLOOR - 6 - r() * 32, vy: -(1.5 + r() * 2), top: FLOOR - 50 - r() * 75, e: 4.5, kind: "algae", age: 0, life: 45, settled: false, ph: r() * 6.28 });
   }
 
   _spawnFood() {
@@ -573,7 +596,7 @@ export class Tank {
     // Plankton blooms more when fewer fish are grazing it, so a thin tank recovers and a
     // full tank has to compete.
     const rate = this.foodRate * (1.7 - (1.1 * this.fish.length) / MAX_FISH);
-    if (this.food.length < 260) {
+    if (this.food.length < 400) {
       if (r() < (rate * 0.6 / 7.5) * DT) this._bloom();
       if (r() < rate * 0.4 * DT) this._algae();
     }
@@ -626,7 +649,8 @@ export class Tank {
       if (p.gone) return;
       const d = dhypot(p.x - f.x, p.y - f.y);
       // Food on the sand is half-buried: only whiskers find it from any distance.
-      const range = onFloor(p) && !T.parts.whisker ? T.sense * 0.3 : T.sense;
+      const feels = T.parts.whisker || T.plan === "catfish" || T.plan === "ray";
+      const range = onFloor(p) && !feels ? T.sense * 0.3 : T.sense;
       if (d > range) return;
       const s = foodValue(T, p) / (d + 12);
       if (s > foodScore) { foodScore = s; food = p; }
@@ -691,6 +715,10 @@ export class Tank {
 
     // Lookalikes want the same food and space, so a crowd of them wears every member down.
     f.energy -= Math.max(0, crowd - 2) * 0.2 * f.mass * DT;
+    // Sickness spreads among fish of the same body plan, so whichever shape fills the tank
+    // gets sick more often and rarer shapes get room to come back.
+    const share = this.planShare[f.T.plan] || 0;
+    if (this.fish.length > 12) f.energy -= SICK * Math.max(0, share - 0.2) * f.mass * DT;
   }
 
   _move(f) {
@@ -705,7 +733,7 @@ export class Tank {
     if (f.y < SURFACE + hy) { f.y = SURFACE + hy; f.vy = 0; }
     if (f.y > FLOOR - hy) { f.y = FLOOR - hy; f.vy = 0; }
     if (f.vx > 1.5) f.face = 1; else if (f.vx < -1.5) f.face = -1;
-    const s = sp / 50;
+    const s = sp / 62;
     f.energy -= (T.basal * (f.mass / T.mass) + 0.9 * f.mass * s * s + T.brain) * DT;
   }
 
@@ -765,6 +793,7 @@ export class Tank {
     f.rec.cause = cause;
     if (by) f.rec.by = by.id;
     this.counts[cause]++;
+    this.effects.push({ type: "death", x: f.x, y: f.y - f.ht / 2, t: this.t, cause });
     if (cause === "eaten") this.effects.push({ type: "bite", x: f.x, y: f.y, t: this.t });
     else {
       const n = 1 + Math.round(f.mass * 1.5);
