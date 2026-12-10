@@ -469,17 +469,19 @@ function trainStencil(dir, near) {
   const a = (dir * Math.PI) / 4;
   const c = Math.cos(a), sn = Math.sin(a);
   // Close in, two cars with a coupling between; far out, one short car.
-  const halfLen = near ? 3 : 1;
+  const halfLen = near ? 4 : 2;
+  const halfWid = near ? 2.3 : 1.8;
   const out = { outline: [], body: [], window: [], light: [], halfLen };
-  for (let y = -5; y <= 5; y++) {
-    for (let x = -5; x <= 5; x++) {
+  for (let y = -7; y <= 7; y++) {
+    for (let x = -7; x <= 7; x++) {
       const u = x * c + y * sn; // along the direction of travel
       const v = -x * sn + y * c; // across it
-      if (Math.abs(u) <= halfLen + 0.5 && Math.abs(v) <= 1.3) {
-        const front = Math.round(u) === halfLen && Math.abs(v) < 0.6;
-        const win = near && Math.abs(v) < 0.6 && [1, 2].includes(Math.abs(Math.round(u)));
+      if (Math.abs(u) <= halfLen + 0.5 && Math.abs(v) <= halfWid) {
+        const front = Math.round(u) === halfLen && Math.abs(v) < 1.3;
+        const ru = Math.abs(Math.round(u));
+        const win = near && Math.abs(v) < 0.6 && ru > 0 && ru < halfLen;
         out[front ? "light" : win ? "window" : "body"].push([x, y]);
-      } else if (Math.abs(u) <= halfLen + 1.5 && Math.abs(v) <= 2.3) {
+      } else if (Math.abs(u) <= halfLen + 1.5 && Math.abs(v) <= halfWid + 1) {
         out.outline.push([x, y]);
       }
     }
@@ -501,7 +503,7 @@ function drawTrains(now) {
   for (const t of state.trains) {
     if (state.hidden.has(t.line)) continue;
     const [fx, fy] = toPx(t.x, t.y);
-    if (fx < -8 || fy < -8 || fx > w + 8 || fy > h + 8) continue;
+    if (fx < -10 || fy < -10 || fx > w + 10 || fy > h + 10) continue;
     const [ox, oy] = laneOffset(t);
     const px = Math.round(fx + ox);
     const py = Math.round(fy + oy);
@@ -1017,19 +1019,25 @@ function drawCityTrains(now) {
     const { t, z, px, py, level } = it;
     const base = t.holiday ? HOLIDAY_LIGHTS[Math.floor(now / 400) % HOLIDAY_LIGHTS.length] : cityLine(t.line);
     if (level === "sub") ctx.globalAlpha = 0.6;
-    if (mpp < 2.5) {
+    if (mpp < 1.2) {
       drawCar3D(t, px, py, z, base, night);
     } else {
-      const r = mpp < 8 ? 4 : 3;
-      ctx.fillStyle = "#0e1424";
-      ctx.beginPath(); ctx.arc(px, py, r + 1.2, 0, 7); ctx.fill();
-      ctx.fillStyle = css32(base);
-      ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
+      // A short capsule pointing the way the train runs, big enough to spot
+      // among the buildings.
+      const wid = mpp < 2.5 ? 11 : mpp < 8 ? 9 : 7, half = mpp < 2.5 ? 10 : mpp < 8 ? 7 : 5;
       const [ax, ay] = toPx(t.x, t.y, z);
       const [hx, hy] = toPx(t.x + Math.cos(t.angle) * 10 * mpp, t.y + Math.sin(t.angle) * 10 * mpp, z);
       const dl = Math.hypot(hx - ax, hy - ay) || 1;
+      const ux = (hx - ax) / dl, uy = (hy - ay) / dl;
+      ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(px - ux * half, py - uy * half); ctx.lineTo(px + ux * half, py + uy * half);
+      // A dark edge and a white rim keep it clear of the coloured track below.
+      ctx.strokeStyle = "#0e1424"; ctx.lineWidth = wid + 5; ctx.stroke();
+      ctx.strokeStyle = "#f2f5fc"; ctx.lineWidth = wid + 2; ctx.stroke();
+      ctx.strokeStyle = css32(base); ctx.lineWidth = wid; ctx.stroke();
+      ctx.lineCap = "butt";
       ctx.fillStyle = HEADLIGHT;
-      ctx.fillRect(Math.round(px + ((hx - ax) / dl) * (r - 1)) - 1, Math.round(py + ((hy - ay) / dl) * (r - 1)) - 1, 2, 2);
+      ctx.beginPath(); ctx.arc(px + ux * half, py + uy * half, 2, 0, 7); ctx.fill();
     }
     ctx.globalAlpha = 1;
     state.drawn.push({ train: t, px, py });
@@ -1045,7 +1053,7 @@ function drawCityTrains(now) {
   }
   if (selected && blinkOn) {
     ctx.strokeStyle = night ? "#f2f5fc" : "#0e1424";
-    ctx.beginPath(); ctx.arc(selected.px, selected.py, mpp < 2.5 ? Math.max(12, 32 / mpp) : 9, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(selected.px, selected.py, mpp < 1.2 ? Math.max(14, 32 / mpp) : mpp < 2.5 ? 17 : 14, 0, 7); ctx.stroke();
   }
 }
 
@@ -1054,11 +1062,15 @@ function drawCar3D(t, px, py, z, lineCol, night) {
   const cars = t.line === "y" ? 2 : 4;
   const L = 14.6, W = 2.9, H = 3.6;
   const ca = Math.cos(t.angle), sa = Math.sin(t.angle);
+  // Cars are drawn wider and taller than life, more so as you zoom out, so
+  // they stay easy to see. Length stays real so the train still fits the track.
+  const kw = Math.min(2.2, Math.max(1.4, state.view.mpp / 0.45));
+  const kh = Math.min(1.8, kw);
   // Work in meters around the train, then shift onto its lane.
   const [cx0, cy0] = toPx(t.x, t.y, z);
   const shiftX = px - cx0, shiftY = py - cy0;
   const P = (u, s, zz) => {
-    const [x, y] = toPx(t.x + ca * u - sa * s, t.y + sa * u + ca * s, z + zz);
+    const [x, y] = toPx(t.x + ca * u - sa * s * kw, t.y + sa * u + ca * s * kw, z + zz * kh);
     return [x + shiftX, y + shiftY];
   };
   const steel = night ? "#7d8590" : "#d3d7dc";
@@ -1082,7 +1094,8 @@ function drawCar3D(t, px, py, z, lineCol, night) {
       ctx.fillStyle = night ? "#ffe6a8" : "#3b4656";
       fillPoly([P(p0[0], p0[1], 2.0), P(p1[0], p1[1], 2.0), P(p1[0], p1[1], 2.9), P(p0[0], p0[1], 2.9)]);
     }
-    ctx.fillStyle = night ? "#6b727c" : "#b5bac0";
+    // Roof in the line colour, so a train reads from above against the track.
+    ctx.fillStyle = css32(lineCol);
     fillPoly(corners.map(([u, s]) => P(u, s, H)));
     if (k === cars - 1) {
       ctx.fillStyle = HEADLIGHT;
@@ -1457,7 +1470,7 @@ function updateCard(force) {
 
 function hitTest(px, py) {
   let best = null;
-  let bestD = state.city.on ? 10 : 5;
+  let bestD = state.city.on ? 14 : 7;
   for (const d of state.drawn) {
     const dist = Math.hypot(d.px - px, d.py - py);
     if (dist < bestD) { bestD = dist; best = d.train; }
