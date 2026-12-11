@@ -133,3 +133,9 @@ test("the widget reads the weather in plain words", () => {
   assert.deepEqual(rows(null, null, "Unavailable"), [["Rain nearby", "Unavailable"]]);
   for (const k of ["sun", "moon", "part", "cloud", "rain", "snow", "storm", "fog"]) assert.ok(!icon(k).includes("NaN"));
 });
+
+test("the homepage and the weather page load the same version of the engine", async () => {
+  const { readFileSync } = await import("node:fs");
+  const versions = (f) => new Set([...readFileSync(new URL(f, import.meta.url), "utf8").matchAll(/(?:lib\/\w+|preview|app)\.js\?v=(\d+)/g)].map((m) => m[1]));
+  assert.deepEqual([...versions("../index.html")], [...versions("../weather/index.html")]);
+});

@@ -440,6 +440,9 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 .v-wx img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:1}
 .v-wx .st{opacity:0;transition:opacity 1.4s var(--ease)}
 .live .v-wx .st{opacity:1}
+.v-wx.drawn .st{display:none}
+.v-wx .wx-paint{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;opacity:0;transition:opacity .9s var(--ease)}
+.v-wx .wx-paint.on{opacity:1;transition-duration:.25s}
 .v-wx .chip{right:24px;bottom:24px}
 @media (max-width:700px){.pgrid .pc.wx-c{height:500px}.v-wx .chip{right:16px;bottom:16px}}
 @media (max-width:700px){.v-fish .br{left:5%;top:3%;width:70%}.v-fish .sk{right:5%;bottom:3%;width:54%}.v-fish .sw img{width:calc(var(--w) * 1.5px)}.v-fish .chip{display:none}}
@@ -655,6 +658,7 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
   .reveal{opacity:1;transform:none}
 }
 </style>
+  <script type="importmap">{"imports":{"/weather/lib/radar.js":"/weather/lib/radar.js?v=8","/weather/lib/scene.js":"/weather/lib/scene.js?v=8","/weather/lib/painter.js":"/weather/lib/painter.js?v=8","/weather/lib/canvas.js":"/weather/lib/canvas.js?v=8"}}</script>
 </head>
 <body>
 <header>
@@ -783,6 +787,43 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           <div class="chip pop">Queue re-ranked</div>
         </div>
       </article>
+      <article class="pc w cm-c reveal" data-p="casa-monica">
+        <div class="pc-head"><p class="k">Casa Monica Venue Preview</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">See a rehearsal dinner set up in the courtyard before the weekend</button></h3></div>
+        <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
+        <div class="vis v-cm" aria-hidden="true"><div class="field"></div>
+          <div class="fl plan"><div class="t"><span>Pool courtyard</span><span class="mono">rooftop deck, St. Augustine</span></div><svg class="cm-plan" viewBox="0 0 260 172" preserveAspectRatio="xMidYMid meet"></svg></div>
+          <div class="fl tod"><div class="t"><span>Time of day</span><b data-alt="8:30 pm">3:30 pm</b></div><div class="sg"><i></i><span>Day</span><span>Sunset</span><span>Night</span></div></div>
+          <div class="fl setup"><div class="t"><span>Setup</span><span class="mono">rehearsal dinner</span></div>
+            <div class="tg on"><span>Tables and gold chairs (40 seats)</span><s></s></div>
+            <div class="tg"><span>String lights</span><s></s></div>
+            <div class="tg"><span>Candles and hurricanes</span><s></s></div>
+          </div>
+          <div class="chip pop">Tour stop: rehearsal dinner</div>
+        </div>
+      </article>
+      <article class="pc w fish-c reveal" data-p="fish-tank">
+        <div class="pc-head"><p class="k">Fish Tank</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Machine learning in a pixel aquarium, where fish evolve brains that find food</button></h3></div>
+        <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
+        <div class="vis v-fish" aria-hidden="true"><div class="field"></div>
+          <div class="school"><span class="sw" style="--x:8;--y:64%;--t:46s"><img src="assets/fish/f4.png" alt="" width="40" height="41" style="--w:40" loading="lazy"></span><span class="sw" style="--x:30;--y:50%;--t:38s"><img src="assets/fish/f1.png" alt="" width="64" height="27" style="--w:64" loading="lazy"></span><span class="sw" style="--x:70;--y:12%;--t:30s"><img src="assets/fish/f5.png" alt="" width="30" height="32" style="--w:30" loading="lazy"></span><span class="sw" style="--x:52;--y:30%;--t:42s"><img src="assets/fish/f2.png" alt="" width="40" height="48" style="--w:40" loading="lazy"></span><span class="sw" style="--x:88;--y:78%;--t:34s"><img src="assets/fish/f3.png" alt="" width="34" height="31" style="--w:34" loading="lazy"></span></div>
+          <div class="fl br"><div class="t"><span>Brain</span><span class="mono">whiskered gold ray, gen 23</span></div>
+            <svg class="net" viewBox="0 0 282 160"><g class="w"><path class="n" d="M62 141.3L140 132.5" stroke-width="2.8" style="--d:0"/><path class="n" d="M140 132.5L206 80" stroke-width="2.1" style="--d:1"/><path class="n" d="M62 36.3L140 27.5" stroke-width="1.9" style="--d:2"/><path class="p" d="M62 123.8L140 27.5" stroke-width="1.7" style="--d:3"/><path class="n" d="M62 53.8L140 97.5" stroke-width="1.7" style="--d:4"/><path class="p" d="M62 18.8L140 132.5" stroke-width="1.6" style="--d:5"/><path class="p" d="M62 53.8L140 27.5" stroke-width="1.5" style="--d:6"/><path class="n" d="M140 27.5L206 126.7" stroke-width="1.5" style="--d:7"/><path class="n" d="M62 106.3L140 97.5" stroke-width="1.5" style="--d:8"/><path class="n" d="M140 27.5L206 80" stroke-width="1.4" style="--d:9"/><path class="p" d="M62 88.8L140 132.5" stroke-width="1.4" style="--d:10"/><path class="n" d="M62 141.3L140 27.5" stroke-width="1.4" style="--d:11"/><path class="p" d="M140 62.5L206 33.3" stroke-width="1.3" style="--d:12"/><path class="n" d="M140 132.5L206 126.7" stroke-width="1.3" style="--d:13"/><path class="p" d="M140 97.5L206 80" stroke-width="1.3" style="--d:14"/><path class="p" d="M62 18.8L140 62.5" stroke-width="1.2" style="--d:15"/><path class="p" d="M62 53.8L140 132.5" stroke-width="1.2" style="--d:16"/><path class="p" d="M62 36.3L140 97.5" stroke-width="1.2" style="--d:17"/><path class="p" d="M140 132.5L206 33.3" stroke-width="1.1" style="--d:18"/><path class="n" d="M62 88.8L140 97.5" stroke-width="1.1" style="--d:19"/><path class="p" d="M62 71.3L140 27.5" stroke-width="1.1" style="--d:20"/><path class="n" d="M140 97.5L206 126.7" stroke-width="1.1" style="--d:21"/><path class="p" d="M62 141.3L140 97.5" stroke-width="1.1" style="--d:22"/><path class="p" d="M62 36.3L140 62.5" stroke-width="1.1" style="--d:23"/></g><g class="pl"><path d="M62 141.3L140 132.5" pathLength="1" style="--d:6"/><path d="M140 132.5L206 80" pathLength="1" style="--d:7"/><path d="M62 36.3L140 27.5" pathLength="1" style="--d:8"/><path d="M62 123.8L140 27.5" pathLength="1" style="--d:0"/><path d="M62 53.8L140 97.5" pathLength="1" style="--d:1"/><path d="M62 18.8L140 132.5" pathLength="1" style="--d:2"/><path d="M62 53.8L140 27.5" pathLength="1" style="--d:3"/><path d="M140 27.5L206 126.7" pathLength="1" style="--d:4"/><path d="M62 106.3L140 97.5" pathLength="1" style="--d:5"/></g><g class="nd"><circle cx="62" cy="18.8" r="4"/><text x="53" y="21.8" text-anchor="end">food ↔</text><circle cx="62" cy="36.3" r="4"/><text x="53" y="39.3" text-anchor="end">food ↕</text><circle cx="62" cy="53.8" r="4"/><text x="53" y="56.8" text-anchor="end">hunter ↔</text><circle cx="62" cy="71.3" r="4"/><text x="53" y="74.3" text-anchor="end">hunter ↕</text><circle cx="62" cy="88.8" r="4"/><text x="53" y="91.8" text-anchor="end">mate ↔</text><circle cx="62" cy="106.3" r="4"/><text x="53" y="109.3" text-anchor="end">mate ↕</text><circle cx="62" cy="123.8" r="4"/><text x="53" y="126.8" text-anchor="end">hunger</text><circle cx="62" cy="141.3" r="4"/><text x="53" y="144.3" text-anchor="end">depth</text><circle class="h" cx="140" cy="27.5" r="5" style="--d:0"/><circle class="h" cx="140" cy="62.5" r="5" style="--d:1"/><circle class="h" cx="140" cy="97.5" r="5" style="--d:2"/><circle class="h" cx="140" cy="132.5" r="5" style="--d:3"/><circle class="o" cx="206" cy="33.3" r="5" style="--d:0"/><text x="216" y="36.3">left / right</text><circle class="o" cx="206" cy="80" r="5" style="--d:1"/><text x="216" y="83">up / down</text><circle class="o" cx="206" cy="126.7" r="5" style="--d:2"/><text x="216" y="129.7">speed</text></g></svg>
+          </div>
+          <div class="fl sk"><div class="t"><span>Swim straight at food</span><b data-alt="71%">24%</b></div>
+            <svg class="sk" viewBox="0 0 240 84"><path class="g" d="M4 60H236M4 42H236M4 24H236"/><path class="ar" d="M8.6 56.9L13.3 57.1L17.9 57.8L22.6 56.9L27.2 55.4L31.8 49.1L36.5 45.3L41.1 38.6L45.8 36.6L50.4 34.7L55 35.7L59.7 34.8L64.3 32.8L69 29.8L73.6 28.9L78.2 26.1L82.9 24.8L87.5 20.3L92.2 19.1L96.8 18.3L101.4 20.1L106.1 20.9L110.7 18.4L115.4 17.7L120 17.5L124.6 19.1L129.3 21.3L133.9 23L138.6 22.7L143.2 21.4L147.8 20.7L152.5 22.4L157.1 21.8L161.8 21.2L166.4 21.8L171 22.6L175.7 22.5L180.3 21.6L185 22L189.6 20.6L194.2 19.4L198.9 17.4L203.5 17.7L208.2 17.4L212.8 18.5L217.4 16.4L222.1 15.4L226.7 12.9L231.4 13.3L236 14L236 84L8.6 84Z"/><path class="ln" pathLength="1" d="M8.6 56.9L13.3 57.1L17.9 57.8L22.6 56.9L27.2 55.4L31.8 49.1L36.5 45.3L41.1 38.6L45.8 36.6L50.4 34.7L55 35.7L59.7 34.8L64.3 32.8L69 29.8L73.6 28.9L78.2 26.1L82.9 24.8L87.5 20.3L92.2 19.1L96.8 18.3L101.4 20.1L106.1 20.9L110.7 18.4L115.4 17.7L120 17.5L124.6 19.1L129.3 21.3L133.9 23L138.6 22.7L143.2 21.4L147.8 20.7L152.5 22.4L157.1 21.8L161.8 21.2L166.4 21.8L171 22.6L175.7 22.5L180.3 21.6L185 22L189.6 20.6L194.2 19.4L198.9 17.4L203.5 17.7L208.2 17.4L212.8 18.5L217.4 16.4L222.1 15.4L226.7 12.9L231.4 13.3L236 14"/><circle class="dot" cx="236" cy="14" r="3.5"/></svg>
+            <div class="ax"><span>0:00</span><span>tank #252</span><span>10:00</span></div>
+          </div>
+          <div class="chip pop">Nobody trained these brains</div>
+        </div>
+      </article>
+      <article class="pc wx-c reveal" data-p="weather">
+        <div class="pc-head"><p class="k">Chicago Weather, Painted</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Chicago's live weather as an impressionist painting, with the radar for a sky</button></h3></div>
+        <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
+        <div class="vis v-wx" aria-hidden="true">
+          <img src="assets/weather/sunset.webp?v=2" alt="" width="1600" height="773" loading="lazy"><img class="st" src="assets/weather/storm.webp?v=2" alt="" width="1600" height="773" loading="lazy">
+          <div class="chip pop">Same view, with a storm coming in</div>
+        </div>
+      </article>
       <article class="pc w snack-c reveal" data-p="snack-league">
         <div class="pc-head"><p class="k">Snack League</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Eleven-on-eleven football where every player is a snack</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
@@ -821,43 +862,6 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
             <div class="roll">Roll new design</div>
           </div>
           <div class="chip pop">Direction locked, layout rerolled</div>
-        </div>
-      </article>
-      <article class="pc w cm-c reveal" data-p="casa-monica">
-        <div class="pc-head"><p class="k">Casa Monica Venue Preview</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">See a rehearsal dinner set up in the courtyard before the weekend</button></h3></div>
-        <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
-        <div class="vis v-cm" aria-hidden="true"><div class="field"></div>
-          <div class="fl plan"><div class="t"><span>Pool courtyard</span><span class="mono">rooftop deck, St. Augustine</span></div><svg class="cm-plan" viewBox="0 0 260 172" preserveAspectRatio="xMidYMid meet"></svg></div>
-          <div class="fl tod"><div class="t"><span>Time of day</span><b data-alt="8:30 pm">3:30 pm</b></div><div class="sg"><i></i><span>Day</span><span>Sunset</span><span>Night</span></div></div>
-          <div class="fl setup"><div class="t"><span>Setup</span><span class="mono">rehearsal dinner</span></div>
-            <div class="tg on"><span>Tables and gold chairs (40 seats)</span><s></s></div>
-            <div class="tg"><span>String lights</span><s></s></div>
-            <div class="tg"><span>Candles and hurricanes</span><s></s></div>
-          </div>
-          <div class="chip pop">Tour stop: rehearsal dinner</div>
-        </div>
-      </article>
-      <article class="pc w fish-c reveal" data-p="fish-tank">
-        <div class="pc-head"><p class="k">Fish Tank</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Machine learning in a pixel aquarium, where fish evolve brains that find food</button></h3></div>
-        <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
-        <div class="vis v-fish" aria-hidden="true"><div class="field"></div>
-          <div class="school"><span class="sw" style="--x:8;--y:64%;--t:46s"><img src="assets/fish/f4.png" alt="" width="40" height="41" style="--w:40" loading="lazy"></span><span class="sw" style="--x:30;--y:50%;--t:38s"><img src="assets/fish/f1.png" alt="" width="64" height="27" style="--w:64" loading="lazy"></span><span class="sw" style="--x:70;--y:12%;--t:30s"><img src="assets/fish/f5.png" alt="" width="30" height="32" style="--w:30" loading="lazy"></span><span class="sw" style="--x:52;--y:30%;--t:42s"><img src="assets/fish/f2.png" alt="" width="40" height="48" style="--w:40" loading="lazy"></span><span class="sw" style="--x:88;--y:78%;--t:34s"><img src="assets/fish/f3.png" alt="" width="34" height="31" style="--w:34" loading="lazy"></span></div>
-          <div class="fl br"><div class="t"><span>Brain</span><span class="mono">whiskered gold ray, gen 23</span></div>
-            <svg class="net" viewBox="0 0 282 160"><g class="w"><path class="n" d="M62 141.3L140 132.5" stroke-width="2.8" style="--d:0"/><path class="n" d="M140 132.5L206 80" stroke-width="2.1" style="--d:1"/><path class="n" d="M62 36.3L140 27.5" stroke-width="1.9" style="--d:2"/><path class="p" d="M62 123.8L140 27.5" stroke-width="1.7" style="--d:3"/><path class="n" d="M62 53.8L140 97.5" stroke-width="1.7" style="--d:4"/><path class="p" d="M62 18.8L140 132.5" stroke-width="1.6" style="--d:5"/><path class="p" d="M62 53.8L140 27.5" stroke-width="1.5" style="--d:6"/><path class="n" d="M140 27.5L206 126.7" stroke-width="1.5" style="--d:7"/><path class="n" d="M62 106.3L140 97.5" stroke-width="1.5" style="--d:8"/><path class="n" d="M140 27.5L206 80" stroke-width="1.4" style="--d:9"/><path class="p" d="M62 88.8L140 132.5" stroke-width="1.4" style="--d:10"/><path class="n" d="M62 141.3L140 27.5" stroke-width="1.4" style="--d:11"/><path class="p" d="M140 62.5L206 33.3" stroke-width="1.3" style="--d:12"/><path class="n" d="M140 132.5L206 126.7" stroke-width="1.3" style="--d:13"/><path class="p" d="M140 97.5L206 80" stroke-width="1.3" style="--d:14"/><path class="p" d="M62 18.8L140 62.5" stroke-width="1.2" style="--d:15"/><path class="p" d="M62 53.8L140 132.5" stroke-width="1.2" style="--d:16"/><path class="p" d="M62 36.3L140 97.5" stroke-width="1.2" style="--d:17"/><path class="p" d="M140 132.5L206 33.3" stroke-width="1.1" style="--d:18"/><path class="n" d="M62 88.8L140 97.5" stroke-width="1.1" style="--d:19"/><path class="p" d="M62 71.3L140 27.5" stroke-width="1.1" style="--d:20"/><path class="n" d="M140 97.5L206 126.7" stroke-width="1.1" style="--d:21"/><path class="p" d="M62 141.3L140 97.5" stroke-width="1.1" style="--d:22"/><path class="p" d="M62 36.3L140 62.5" stroke-width="1.1" style="--d:23"/></g><g class="pl"><path d="M62 141.3L140 132.5" pathLength="1" style="--d:6"/><path d="M140 132.5L206 80" pathLength="1" style="--d:7"/><path d="M62 36.3L140 27.5" pathLength="1" style="--d:8"/><path d="M62 123.8L140 27.5" pathLength="1" style="--d:0"/><path d="M62 53.8L140 97.5" pathLength="1" style="--d:1"/><path d="M62 18.8L140 132.5" pathLength="1" style="--d:2"/><path d="M62 53.8L140 27.5" pathLength="1" style="--d:3"/><path d="M140 27.5L206 126.7" pathLength="1" style="--d:4"/><path d="M62 106.3L140 97.5" pathLength="1" style="--d:5"/></g><g class="nd"><circle cx="62" cy="18.8" r="4"/><text x="53" y="21.8" text-anchor="end">food ↔</text><circle cx="62" cy="36.3" r="4"/><text x="53" y="39.3" text-anchor="end">food ↕</text><circle cx="62" cy="53.8" r="4"/><text x="53" y="56.8" text-anchor="end">hunter ↔</text><circle cx="62" cy="71.3" r="4"/><text x="53" y="74.3" text-anchor="end">hunter ↕</text><circle cx="62" cy="88.8" r="4"/><text x="53" y="91.8" text-anchor="end">mate ↔</text><circle cx="62" cy="106.3" r="4"/><text x="53" y="109.3" text-anchor="end">mate ↕</text><circle cx="62" cy="123.8" r="4"/><text x="53" y="126.8" text-anchor="end">hunger</text><circle cx="62" cy="141.3" r="4"/><text x="53" y="144.3" text-anchor="end">depth</text><circle class="h" cx="140" cy="27.5" r="5" style="--d:0"/><circle class="h" cx="140" cy="62.5" r="5" style="--d:1"/><circle class="h" cx="140" cy="97.5" r="5" style="--d:2"/><circle class="h" cx="140" cy="132.5" r="5" style="--d:3"/><circle class="o" cx="206" cy="33.3" r="5" style="--d:0"/><text x="216" y="36.3">left / right</text><circle class="o" cx="206" cy="80" r="5" style="--d:1"/><text x="216" y="83">up / down</text><circle class="o" cx="206" cy="126.7" r="5" style="--d:2"/><text x="216" y="129.7">speed</text></g></svg>
-          </div>
-          <div class="fl sk"><div class="t"><span>Swim straight at food</span><b data-alt="71%">24%</b></div>
-            <svg class="sk" viewBox="0 0 240 84"><path class="g" d="M4 60H236M4 42H236M4 24H236"/><path class="ar" d="M8.6 56.9L13.3 57.1L17.9 57.8L22.6 56.9L27.2 55.4L31.8 49.1L36.5 45.3L41.1 38.6L45.8 36.6L50.4 34.7L55 35.7L59.7 34.8L64.3 32.8L69 29.8L73.6 28.9L78.2 26.1L82.9 24.8L87.5 20.3L92.2 19.1L96.8 18.3L101.4 20.1L106.1 20.9L110.7 18.4L115.4 17.7L120 17.5L124.6 19.1L129.3 21.3L133.9 23L138.6 22.7L143.2 21.4L147.8 20.7L152.5 22.4L157.1 21.8L161.8 21.2L166.4 21.8L171 22.6L175.7 22.5L180.3 21.6L185 22L189.6 20.6L194.2 19.4L198.9 17.4L203.5 17.7L208.2 17.4L212.8 18.5L217.4 16.4L222.1 15.4L226.7 12.9L231.4 13.3L236 14L236 84L8.6 84Z"/><path class="ln" pathLength="1" d="M8.6 56.9L13.3 57.1L17.9 57.8L22.6 56.9L27.2 55.4L31.8 49.1L36.5 45.3L41.1 38.6L45.8 36.6L50.4 34.7L55 35.7L59.7 34.8L64.3 32.8L69 29.8L73.6 28.9L78.2 26.1L82.9 24.8L87.5 20.3L92.2 19.1L96.8 18.3L101.4 20.1L106.1 20.9L110.7 18.4L115.4 17.7L120 17.5L124.6 19.1L129.3 21.3L133.9 23L138.6 22.7L143.2 21.4L147.8 20.7L152.5 22.4L157.1 21.8L161.8 21.2L166.4 21.8L171 22.6L175.7 22.5L180.3 21.6L185 22L189.6 20.6L194.2 19.4L198.9 17.4L203.5 17.7L208.2 17.4L212.8 18.5L217.4 16.4L222.1 15.4L226.7 12.9L231.4 13.3L236 14"/><circle class="dot" cx="236" cy="14" r="3.5"/></svg>
-            <div class="ax"><span>0:00</span><span>tank #252</span><span>10:00</span></div>
-          </div>
-          <div class="chip pop">Nobody trained these brains</div>
-        </div>
-      </article>
-      <article class="pc wx-c reveal" data-p="weather">
-        <div class="pc-head"><p class="k">Chicago Weather, Painted</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Chicago's live weather as an impressionist painting, with the radar for a sky</button></h3></div>
-        <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
-        <div class="vis v-wx" aria-hidden="true">
-          <img src="assets/weather/sunset.webp" alt="" width="1600" height="773" loading="lazy"><img class="st" src="assets/weather/storm.webp" alt="" width="1600" height="773" loading="lazy">
-          <div class="chip pop">Same view, with a storm coming in</div>
         </div>
       </article>
     </div>
@@ -1115,6 +1119,16 @@ cards.forEach(c=>{
   }
   c.querySelector('.pc-open').addEventListener('click',()=>openProject(c));
 });
+// The weather card paints its transition while you hover. Phones and reduced motion keep the plain crossfade.
+if(fine&&!reduce){
+  const c=document.querySelector('.wx-c'),vis=c.querySelector('.vis');let ready,over=false;
+  vis.classList.add('drawn');
+  c.addEventListener('pointerenter',async()=>{
+    over=true;ready??=import('/weather/preview.js?v=8').then(m=>m.preview(vis,vis.querySelector('img')));
+    try{const p=await ready;if(over)p.play()}catch{vis.classList.remove('drawn')}
+  });
+  c.addEventListener('pointerleave',()=>{over=false;ready?.then(p=>{if(!over)p.stop()},()=>{})});
+}
 if(!fine){const lio=new IntersectionObserver(es=>es.forEach(e=>setLive(e.target.querySelector('.vis'),e.target,e.isIntersecting)),{threshold:.55});cards.forEach(c=>lio.observe(c))}
 
 const dlg=document.getElementById('pd'),dIn=dlg.querySelector('.pd-in'),dVis=document.getElementById('pd-v');
@@ -1128,7 +1142,7 @@ function openProject(c){
   document.getElementById('pd-cta').innerHTML=d.cta.map(([label,href,ext],i)=>`<a class="btn ${i?'btn-line':'btn-primary'}" href="${href}"${ext?' target="_blank" rel="noreferrer"':''}>${label} ${ARROW}</a>`).join('');
   document.getElementById('pd-f').innerHTML=d.f.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   dVis.style.cssText=c.getAttribute('style')||'';dVis.className='pd-vis live '+[...c.classList].filter(x=>/-c$/.test(x)).join(' ');
-  const v=c.querySelector('.vis').cloneNode(true);v.querySelectorAll('img').forEach(i=>i.loading='eager');dVis.replaceChildren(v);
+  const v=c.querySelector('.vis').cloneNode(true);v.classList.remove('drawn');v.querySelector('.wx-paint')?.remove();v.querySelectorAll('img').forEach(i=>i.loading='eager');dVis.replaceChildren(v);
   dlg.showModal();dlg.scrollTop=0;setLive(v,dVis,true);
   history.replaceState(null,'','#'+c.dataset.p);
   if(reduce)return;
