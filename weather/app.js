@@ -99,7 +99,10 @@ function widget() {
 }
 
 // ---- painting ----
-function setScene() { scene.set(weatherNow()); }
+function setScene() {
+  scene.set(weatherNow());
+  document.body.classList.toggle("night", scene.night > 0.5);
+}
 // Paint the whole canvas again. `over` keeps the current painting up and dissolves the new one in.
 function repaint(over) {
   setScene();

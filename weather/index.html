@@ -17,62 +17,66 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600&display=swap" rel="stylesheet">
   <script type="importmap">
-    { "imports": { "./lib/radar.js": "./lib/radar.js?v=4", "./lib/scene.js": "./lib/scene.js?v=4", "./lib/painter.js": "./lib/painter.js?v=4", "./lib/canvas.js": "./lib/canvas.js?v=4", "./lib/conditions.js": "./lib/conditions.js?v=4" } }
+    { "imports": { "./lib/radar.js": "./lib/radar.js?v=6", "./lib/scene.js": "./lib/scene.js?v=6", "./lib/painter.js": "./lib/painter.js?v=6", "./lib/canvas.js": "./lib/canvas.js?v=6", "./lib/conditions.js": "./lib/conditions.js?v=6" } }
   </script>
   <style>
-    /* The controls are gallery labels: cream card, dark ink, set on the painting. */
+    /* The controls are frosted glass over the painting: cream by day, deep blue by night. */
     :root {
       color-scheme: light;
-      --card: rgba(248, 242, 230, .93); --ink: #2c2a36; --soft: #625d6b; --rule: rgba(44, 42, 54, .16); --hover: rgba(44, 42, 54, .09);
+      --card: rgba(250, 245, 235, .56); --ink: #23212c; --soft: #3b3845; --rule: rgba(35, 33, 44, .17); --hover: rgba(255, 252, 245, .5);
+      --edge: rgba(255, 253, 247, .6); --on: rgba(35, 33, 44, .82); --on-ink: #faf5eb;
       --gap: 16px;
-      --font: "EB Garamond", Garamond, Georgia, serif;
+      --font: "Nunito", ui-rounded, system-ui, sans-serif;
     }
+    .night { --card: rgba(20, 24, 58, .5); --ink: #f6f0e4; --soft: #d3d2de; --rule: rgba(246, 240, 228, .2); --hover: rgba(246, 240, 228, .16); --edge: rgba(220, 224, 250, .26); --on: rgba(246, 240, 228, .9); --on-ink: #1d2043; }
     * { box-sizing: border-box; }
     html { -webkit-text-size-adjust: 100%; background: #cfc3ae; }
-    body { margin: 0; color: var(--ink); font: 16px/1.35 var(--font); font-variant-numeric: lining-nums; overflow: hidden; }
+    body { margin: 0; color: var(--ink); font: 500 15px/1.4 var(--font); font-variant-numeric: lining-nums; overflow: hidden; }
     button { font: inherit; color: inherit; }
-    :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 5px rgba(248, 242, 230, .9); }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 5px var(--edge); }
     [hidden] { display: none !important; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     /* lvh, so a phone's address bar sliding away never resizes the canvas. */
     #paint { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100lvh; display: block; }
     #nogl { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; }
-    .card { position: fixed; background: var(--card); border-radius: 3px; box-shadow: 0 1px 2px rgba(30, 26, 40, .28), 0 6px 18px rgba(30, 26, 40, .2); }
-    .home { left: max(var(--gap), env(safe-area-inset-left)); top: max(var(--gap), env(safe-area-inset-top)); padding: 6px 12px; min-height: 36px; display: flex; align-items: center; color: var(--ink); text-decoration: none; }
-    .home:hover { background: #fbf7ee; }
+    .card { position: fixed; background: var(--card); -webkit-backdrop-filter: blur(9px) saturate(1.35); backdrop-filter: blur(9px) saturate(1.35); border-radius: 22px; box-shadow: inset 0 0 0 1px var(--edge), 0 8px 24px rgba(24, 22, 44, .16); transition: background-color 2s, color 2s; }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .card { background: #f2ecdf; color: #23212c; } .night .card { background: #262a52; color: #f6f0e4; } }
+    @media (prefers-reduced-transparency: reduce) { .card { background: #f2ecdf; } .night .card { background: #262a52; } }
+    .home { left: max(var(--gap), env(safe-area-inset-left)); top: max(var(--gap), env(safe-area-inset-top)); padding: 6px 16px; min-height: 38px; border-radius: 999px; font-size: 14px; display: flex; align-items: center; color: var(--ink); text-decoration: none; }
+    .home:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-    .wx { right: max(var(--gap), env(safe-area-inset-right)); top: max(var(--gap), env(safe-area-inset-top)); width: 236px; max-height: calc(100dvh - 100px); overflow: auto; padding: 14px 16px 12px; }
-    .wx h2 { margin: 0 0 6px; font-size: 15px; font-weight: 400; color: var(--soft); }
+    .wx { right: max(var(--gap), env(safe-area-inset-right)); top: max(var(--gap), env(safe-area-inset-top)); width: 250px; max-height: calc(100dvh - 100px); overflow: auto; padding: 16px 20px; }
+    .wx h2 { margin: 0 0 4px; font-size: 13.5px; font-weight: 500; color: var(--soft); }
     .sum { display: flex; align-items: center; gap: 12px; }
     .sum svg { width: 50px; height: 50px; flex: none; overflow: visible; }
-    .temp { font-size: 44px; line-height: 1; font-weight: 500; letter-spacing: -.02em; }
-    .cond { margin: 4px 0 0; font-size: 18px; line-height: 1.25; }
-    .hilo { margin: 0; color: var(--soft); }
-    .pick { display: inline-flex; gap: 2px; margin: 10px 0 0 -8px; }
-    .b { border: 0; background: none; border-radius: 2px; padding: 4px 8px; min-height: 30px; font-size: 15px; line-height: 1.2; cursor: pointer; white-space: nowrap; }
+    .temp { font-size: 42px; line-height: 1; font-weight: 400; letter-spacing: -.02em; }
+    .cond { margin: 4px 0 0; font-size: 16px; font-weight: 600; }
+    .hilo { margin: 0; font-size: 14px; color: var(--soft); }
+    .pick { display: inline-flex; gap: 2px; margin: 10px 0 0 -11px; }
+    .b { border: 0; background: none; border-radius: 999px; padding: 4px 11px; min-height: 30px; font-size: 13.5px; line-height: 1.2; cursor: pointer; white-space: nowrap; }
     .b:hover { background: var(--hover); }
-    .b[aria-pressed="true"] { background: var(--ink); color: #f8f2e6; }
-    .more { margin: 10px 0 0; border-top: 1px solid var(--rule); }
+    .b[aria-pressed="true"] { background: var(--on); color: var(--on-ink); }
+    .more { margin: 12px 0 0; font-size: 14px; border-top: 1px solid var(--rule); }
     .more div { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; border-bottom: 1px solid var(--rule); }
     .more dt { color: var(--soft); white-space: nowrap; }
     .more dd { margin: 0; text-align: right; font-variant-numeric: lining-nums tabular-nums; }
-    .src { margin: 8px 0 0; font-size: 13px; color: var(--soft); }
+    .src { margin: 8px 0 0; font-size: 12px; color: var(--soft); }
     .src a { color: inherit; }
 
-    .looks { right: max(var(--gap), env(safe-area-inset-right)); bottom: max(var(--gap), env(safe-area-inset-bottom)); padding: 3px; display: flex; gap: 1px; max-width: calc(100vw - 2 * var(--gap)); }
+    .looks { right: max(var(--gap), env(safe-area-inset-right)); bottom: max(var(--gap), env(safe-area-inset-bottom)); padding: 4px; border-radius: 999px; display: flex; gap: 1px; max-width: calc(100vw - 2 * var(--gap)); }
     @media (max-width: 700px), (pointer: coarse) {
       :root { --gap: 12px; }
-      .looks .b { min-height: 40px; padding: 4px 8px; }
+      .looks .b { min-height: 40px; padding: 4px 10px; }
       .pick .b { min-height: 38px; padding: 4px 10px; }
     }
     @media (max-width: 700px) {
-      .wx { width: 208px; padding: 11px 13px 9px; }
+      .wx { width: 222px; padding: 13px 17px; }
       .temp { font-size: 38px; }
       .sum svg { width: 42px; height: 42px; }
     }
-    @media (max-width: 370px) { .looks .b { padding: 4px 6px; font-size: 14px; } }
+    @media (max-width: 370px) { .looks .b { padding: 4px 7px; font-size: 12.5px; } }
   </style>
 </head>
 <body>
@@ -102,6 +106,6 @@
     <button class="b" data-look="sunset" aria-pressed="false">Sunset</button>
     <button class="b" data-look="night" aria-pressed="false">Night</button>
   </div>
-  <script type="module" src="app.js?v=4"></script>
+  <script type="module" src="app.js?v=6"></script>
 </body>
 </html>
