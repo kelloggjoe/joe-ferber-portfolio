@@ -29,7 +29,7 @@ export class Painter {
   }
 
   // One dab at (x, y). Strokes stop at edges: a sky stroke won't run across a tower.
-  dab(out, x, y, size, opacity = 0.92) {
+  dab(out, x, y, size, opacity = 0.92, clip = false) {
     const s = this.s, r = this.r, g = s.at(x, y);
     let len, wid, ang = g.a, thick = 0.5, amt = 1, curve = (r() - 0.5) * 0.5;
     if (g.m === "sky") {
@@ -47,7 +47,7 @@ export class Painter {
     if (g.m === "water" && size > 1.5) { wid *= 1.3; }
     // Pull in ends that cross onto something else.
     if (size > 5) { len = 0.15; wid = 0.034; thick = 0.12; opacity = 1; }
-    if (size < 1.7 || opacity < 0.5) for (const dir of [-1, 1]) for (let i = 0; i < 4; i++) {
+    if (clip || size < 1.7 || opacity < 0.5) for (const dir of [-1, 1]) for (let i = 0; i < 4; i++) {
       const ex = x + Math.cos(ang) * len * 0.5 * dir, ey = y + Math.sin(ang) * len * 0.5 * dir;
       const e = s.at(clamp(ex, -s.A / 2, s.A / 2), clamp(ey, 0, 0.999));
       if (e.m === g.m && (g.m !== "city" || size > 1.4 || e.id === g.id)) break;
@@ -59,7 +59,7 @@ export class Painter {
       c1 = lab(r() < 0.8 ? "ffc871" : "fff0c4"); c2 = mix(c1, c, 0.3); len *= 0.34; wid *= 0.75; thick = 0.9; opacity = 0.95;
     }
     if (g.m === "water" && s.whitecaps > 0 && r() < 0.05 * s.whitecaps) { c1 = mix(lab("f4f6f8"), s.p.h, 0.25 + s.night * 0.5); thick = 0.9; }
-    this.push(out, x, y, ang, len, wid, curve, c1, c2, opacity, thick, 0.35 + 0.65 * r());
+    this.push(out, x, y, ang, len, wid, curve, c1, c2, clip && size < 2 ? Math.max(opacity, 0.92) : opacity, thick, clip ? 0.15 + 0.5 * r() : 0.35 + 0.65 * r());
   }
 
   // Cover the canvas once, loosely ordered sky, then city, then water, the way it would be blocked in.
@@ -99,6 +99,43 @@ export class Painter {
       () => [this.weather(1)],
     ];
   }
+
+  // Painting over the last picture: one sweep across the canvas, broad strokes leading and fine ones following.
+  // Returns spots to dab, in order. `place` one at a time.
+  sweep() {
+    const { A, H } = this.s, r = this.r, out = [];
+    const lay = (lag, size, count, where) => {
+      const cell = Math.sqrt(A / count), nx = Math.ceil(A / cell), ny = Math.ceil(1 / cell);
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        // Reach a little past the edges so no old paint is left along them.
+        const u = clamp(((i + r()) / nx - 0.5) * 1.03 + 0.5), y = clamp(((j + r()) / ny - 0.5) * 1.03 + 0.5, 0, 0.999), x = (u - 0.5) * A;
+        if (!where || where(x, y)) out.push([u * 0.72 + y * 0.12 + r() * 0.2 + lag, x, y, size]);
+      }
+    };
+    const city = (x, y) => y > H - 0.32 && y < H && this.s.at(x, y).m === "city";
+    // Sky close around the towers and shore, recut so nothing of the last picture shows between strokes.
+    const rim = (x, y) => {
+      if (y < H - 0.33 || y > H || this.s.at(x, y).m !== "sky") return false;
+      if (y > H - 0.02) return true;
+      for (const [dx, dy] of [[0.014, 0], [-0.014, 0], [0, 0.014], [0.01, 0.01], [-0.01, 0.01]]) if (this.s.at(clamp(x + dx, -A / 2, A / 2), y + dy).m === "city") return true;
+      return false;
+    };
+    lay(0, 3.6, A * 420);
+    lay(0.03, 2.3, A * 1700);
+    lay(0.1, 1.5, A * 3000);
+    lay(0.2, 1.1, A * 3800);
+    lay(0.17, 1.9, A * 9000, city);
+    lay(0.22, 1.45, A * 14000, city);
+    lay(0.2, 1.2, A * 9000, (x, y) => y > H - 0.005 && y < H + 0.06);
+    lay(0.2, 1, A * 9000, rim);
+    lay(0.27, 0.65, A * 16000, rim);
+    lay(0.3, 0.75, A * 7500, city);
+    lay(0.28, 0.75, A * 9000, (x, y) => y > H - 0.012 && y < H + 0.02);
+    lay(0.28, 0.75, A * 3000, (x, y) => y > H);
+    lay(0.28, 0.7, A * 16000, (x, y) => y > 0.69 && y < 0.82 && x > this.s.pier.x0 && this.s.at(x, y).m === "fore");
+    return out.sort((a, b) => a[0] - b[0]);
+  }
+  place(out, [, x, y, size]) { this.dab(out, x, y, size * (0.75 + this.r() * 0.5), size < 1 ? 1 : 0.92, size < 2); }
 
   // Rain and snow in the air, as paint.
   weather(share) {

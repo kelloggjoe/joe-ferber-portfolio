@@ -85,5 +85,5 @@ RainViewer works too, but its terms limit it to personal and educational use and
 
 - The painting fills the screen. Title, captions and explanations are gone.
 - Weather buttons are a small label at the bottom right. The radar overlay and time slider are gone. Radar still drives the sky.
-- Changing weather paints the new picture out of sight and dissolves it in over about four seconds, as an even fade with a little brush texture.
+- Changing weather repaints in one calm sweep across the canvas over about six seconds, broad strokes leading and fine ones following. New strokes ease in instead of popping.
 - A frosted-glass widget at the top right shows Chicago's live weather, simple or detailed. It stays live even when a sample is being painted.

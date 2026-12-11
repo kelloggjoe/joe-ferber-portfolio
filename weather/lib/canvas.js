@@ -68,13 +68,6 @@ const LIGHT_FS = `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 o; uniform sampler2D paint, height, old; uniform vec2 res; uniform float thread, fade; uniform bool keep;
 ${NOISE}
-// The last painting fades out evenly, with a little brush texture.
-float turn(vec2 p){
-  if(fade>=1.) return 1.;
-  vec2 q=p/(thread*9.); q.x*=.55;
-  float n=n1(q)*.4+n1(q*.31+9.)*.6;
-  return smoothstep(0.,1.,clamp(fade*1.22-n*.22,0.,1.));
-}
 float thick(vec2 p,float k){ float h=texture(height,p/res).r; return k>=1.?h:mix(texture(old,p/res).a,h,k); }
 float weave(vec2 p){
   vec2 q=p/thread; q+=(vec2(n1(q*.11),n1(q*.11+7.))-.5)*1.4;
@@ -84,7 +77,7 @@ float weave(vec2 p){
 }
 float H(vec2 p,float k){ float h=thick(p,k); return h+weave(p)*mix(.13,.03,smoothstep(.08,.45,h)); }
 void main(){
-  vec2 p=uv*res; float k=turn(p), flat0=thick(p,k);
+  vec2 p=uv*res; float k=fade, flat0=thick(p,k);
   float h=H(p,k), dx=H(p+vec2(1,0),k)-H(p-vec2(1,0),k), dy=H(p+vec2(0,1),k)-H(p-vec2(0,1),k);
   vec3 n=normalize(vec3(-dx*1.9,-dy*1.9,1.)), l=normalize(vec3(-.55,.62,.62));
   float d=dot(n,l)/l.z;
@@ -123,6 +116,8 @@ export class PaintCanvas {
   build() {
     const gl = this.gl;
     gl.clearColor(0.83, 0.78, 0.69, 1); gl.clear(gl.COLOR_BUFFER_BIT); // bare canvas until the paint starts
+    // Slow easing rounds off to nothing in 8 bits, so use floats where we can.
+    this.float = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
     this.stroke = program(gl, STROKE_VS, STROKE_FS);
     this.light = program(gl, QUAD_VS, LIGHT_FS);
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
@@ -148,8 +143,8 @@ export class PaintCanvas {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       return t;
     };
-    this.tex = Array.from({ length: 5 }, () => tex(gl.RGBA8)); // paint, thickness, wet paint snapshot, last painting, spare
-    this.fade = 1;
+    this.tex = [0, 1, 2, 3, 4].map((i) => tex(i > 2 && this.float ? gl.RGBA16F : gl.RGBA8)); // paint, thickness, wet paint snapshot, two for easing
+    this.easing = false;
     this.fbos = Array.from({ length: 4 }, () => gl.createFramebuffer());
     const attach = (f, ...ts) => {
       gl.bindFramebuffer(gl.FRAMEBUFFER, f);
@@ -187,28 +182,28 @@ export class PaintCanvas {
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEG + 1) * 2, n);
     gl.disable(gl.BLEND);
   }
-  // Keep what's on screen now, so the next painting can dissolve in over it. Set `fade` from 0 to 1.
-  hold() {
+  // Let new strokes ease onto the screen instead of popping: call with the share (0 to 1) to move toward the wet paint.
+  ease(share) {
     const gl = this.gl;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbos[3]);
-    this.draw(true);
+    this.draw(true, this.easing ? share : 1);
     [this.tex[3], this.tex[4]] = [this.tex[4], this.tex[3]];
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbos[3]);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tex[4], 0);
-    this.fade = 0;
+    this.easing = true;
   }
   show() {
     this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
-    this.draw(false);
+    this.draw(false, this.easing ? 0 : 1);
   }
-  draw(keep) {
+  draw(keep, fade) {
     const gl = this.gl;
     gl.viewport(0, 0, this.w, this.h);
     gl.useProgram(this.light.p);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex[0]); gl.uniform1i(this.light.u.paint, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex[1]); gl.uniform1i(this.light.u.height, 1);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.tex[3]); gl.uniform1i(this.light.u.old, 2);
-    gl.uniform1f(this.light.u.fade, this.fade); gl.uniform1i(this.light.u.keep, keep ? 1 : 0);
+    gl.uniform1f(this.light.u.fade, fade); gl.uniform1i(this.light.u.keep, keep ? 1 : 0);
     gl.uniform2f(this.light.u.res, this.w, this.h);
     gl.uniform1f(this.light.u.thread, this.thread);
     gl.bindVertexArray(this.empty);
