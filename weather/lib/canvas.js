@@ -112,6 +112,7 @@ export class PaintCanvas {
   }
   build() {
     const gl = this.gl;
+    gl.clearColor(0.83, 0.78, 0.69, 1); gl.clear(gl.COLOR_BUFFER_BIT); // bare canvas until the paint starts
     this.stroke = program(gl, STROKE_VS, STROKE_FS);
     this.light = program(gl, QUAD_VS, LIGHT_FS);
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
