@@ -435,6 +435,13 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 .v-fish .sk .ax{display:flex;justify-content:space-between;font:400 10px var(--mono);color:var(--ink-muted);margin-top:4px}
 .v-fish .chip{left:5%;bottom:6%}
 @media (min-width:701px) and (max-width:1000px){.pgrid .pc.cm-c,.pgrid .pc.fish-c{grid-column:1/-1}}
+.pgrid .pc.wx-c{grid-column:1/-1;height:560px}
+.v-wx::before{display:none}
+.v-wx img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:1}
+.v-wx .st{opacity:0;transition:opacity 1.4s var(--ease)}
+.live .v-wx .st{opacity:1}
+.v-wx .chip{right:24px;bottom:24px}
+@media (max-width:700px){.pgrid .pc.wx-c{height:500px}.v-wx .chip{right:16px;bottom:16px}}
 @media (max-width:700px){.v-fish .br{left:5%;top:3%;width:70%}.v-fish .sk{right:5%;bottom:3%;width:54%}.v-fish .sw img{width:calc(var(--w) * 1.5px)}.v-fish .chip{display:none}}
 @media (max-width:700px){.v-cm .plan{left:5%;right:5%;bottom:30%;aspect-ratio:auto;max-width:none}.v-cm .tod{top:auto;bottom:6%;left:5%;right:auto;width:62%}.v-cm .setup,.v-cm .chip{display:none}}
 /* expanded project */
@@ -845,6 +852,14 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           <div class="chip pop">Nobody trained these brains</div>
         </div>
       </article>
+      <article class="pc wx-c reveal" data-p="weather">
+        <div class="pc-head"><p class="k">Chicago Weather, Painted</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Chicago's live weather as an impressionist painting, with the radar for a sky</button></h3></div>
+        <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
+        <div class="vis v-wx" aria-hidden="true">
+          <img src="assets/weather/sunset.webp" alt="" width="1600" height="773" loading="lazy"><img class="st" src="assets/weather/storm.webp" alt="" width="1600" height="773" loading="lazy">
+          <div class="chip pop">Same view, with a storm coming in</div>
+        </div>
+      </article>
     </div>
   </div>
 </section>
@@ -1009,6 +1024,11 @@ const PROJECTS={
     l:['Each fish is drawn from its own 23 genes, which pick one of 14 body plans, from sharks and swordfish to seahorses, anglers and rays, plus its mouth, fins, colors, pattern and extras like whiskers, a glowing lure, spines or ribbon fins','Each extra helps in its own way, so different kinds of fish can share a tank','A chart on the page tracks how many fish swim straight at food they can see','Click a fish to see its genes, a live diagram of its brain, its parents and its grandparents','Each tank is numbered, and its link replays it exactly'],
     cta:[['Open the tank','/fish/']],
     f:[['Built with','HTML, canvas and JavaScript with no build step'],['Art','Pixel art drawn in code from each fish\'s genes'],['Preview','The brain of the leading fish in tank #252 and how that tank improved over its first 10 minutes']]},
+  'weather':{k:'Live art',t:'Chicago Weather, Painted',
+    p:"Chicago's live weather as an impressionist painting. The view is downtown from out on Lake Michigan, facing west, and the sky is the weather radar. A storm starts as dark paint behind the buildings and climbs the canvas as it gets closer. I wanted it to look like a Monet, so there's no photo or filter underneath, only brush strokes.",
+    l:['Left to right is southwest to northwest, and bottom to top is about 90 miles out to right overhead','The sun, clouds, wind, fog and temperature come from current conditions','It paints itself when you open the page and keeps adding strokes','Drag the slider back to repaint the last hour of radar','If the radar is clear, you can paint a sample thunderstorm, snow, fog, sunset or night'],
+    cta:[['Open the painting','/weather/']],
+    f:[['Built with','HTML, JavaScript and WebGL with no build step'],['Radar','NEXRAD, from the Iowa Environmental Mesonet'],['Weather','Open-Meteo'],['Preview','The sample sunset and thunderstorm']]},
   'style-lab':{k:'Design tool',t:'Style Lab',
     p:'I make a lot of decks and websites with AI, and I wanted a faster way to try styles first. Style Lab turns a seed into a full eight-slide deck or a landing page, and every factor that shaped it has its own control.',
     l:['Fourteen factors cover layout, palette, type, shapes and imagery, and you can lock any of them before the next roll','Wildness keeps a roll inside one direction or lets every factor mix freely','The same seed always gives the same design','Copy a design out as an AI prompt, CSS tokens or a style code that brings it back later'],
