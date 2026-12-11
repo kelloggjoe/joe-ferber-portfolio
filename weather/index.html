@@ -1,0 +1,118 @@
+<!doctype html>
+<!-- Cloudflare caches JS for hours, so asset URLs carry ?v=. Bump it here and in the import map when weather/ changes. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Chicago Weather, Painted | Joe Ferber</title>
+  <meta name="description" content="Chicago's live weather as an impressionist painting. The sky is the weather radar.">
+  <meta name="theme-color" content="#32353f">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Chicago Weather, Painted">
+  <meta property="og:description" content="Chicago's live weather as an impressionist painting. The sky is the weather radar.">
+  <meta property="og:url" content="https://joeferber.com/weather/">
+  <meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://joeferber.com/weather/">
+  <link rel="icon" href="/assets/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <script type="importmap">
+    { "imports": { "./lib/radar.js": "./lib/radar.js?v=1", "./lib/scene.js": "./lib/scene.js?v=1", "./lib/painter.js": "./lib/painter.js?v=1", "./lib/canvas.js": "./lib/canvas.js?v=1" } }
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --wall: #32353f; --wall-2: #3d414d; --edge: #596070;
+      --text: #f3f1ec; --muted: #c3c5cd; --gold: #f2c879;
+      --sans: "Inter", system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--wall); color: var(--text); font: 16px/1.6 var(--sans); }
+    a { color: var(--gold); text-underline-offset: 3px; }
+    button, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+    .wrap { width: min(1400px, 100% - 48px, (100svh - 156px) * 1.6); min-width: min(680px, 100% - 48px); margin: 0 auto; }
+    .top { display: flex; justify-content: space-between; align-items: center; min-height: 56px; font-size: 14px; }
+    .top a { color: var(--muted); text-decoration: none; padding: 10px 0; }
+    .top a:hover { color: var(--text); }
+    .frame { position: relative; aspect-ratio: 1.6; background: #cfc3ae; border: 1px solid #24262e; box-shadow: 0 1px 0 rgba(255,255,255,.14), 0 18px 34px rgba(0,0,0,.42); }
+    .frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #over { pointer-events: none; }
+    #nogl { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #3c3527; }
+    [hidden] { display: none !important; }
+    .under { position: relative; display: flex; gap: 16px 32px; justify-content: space-between; align-items: flex-start; padding: 18px 0 8px; }
+    h1 { font-size: 22px; line-height: 1.25; font-weight: 600; margin: 0 0 4px; letter-spacing: -.01em; }
+    #now { margin: 0; color: var(--muted); max-width: 60ch; min-height: 3.2em; }
+    #now b { color: var(--text); font-weight: 500; }
+    .tools { display: flex; flex-direction: column; gap: 10px; align-items: flex-end; flex: none; max-width: 100%; }
+    .looks { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+    .b { border: 1px solid var(--edge); background: transparent; border-radius: 4px; padding: 9px 13px; min-height: 42px; font-size: 14px; line-height: 1.4; cursor: pointer; }
+    .b:hover { background: var(--wall-2); }
+    .b[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: #24262e; }
+    .past { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--muted); }
+    .past label { display: flex; align-items: center; gap: 10px; }
+    .past input { accent-color: var(--gold); width: 150px; height: 42px; }
+    .past output { min-width: 8.5em; font-variant-numeric: tabular-nums; }
+    .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 48px; padding: 28px 0 56px; border-top: 1px solid var(--wall-2); margin-top: 20px; }
+    .notes h2 { font-size: 16px; font-weight: 600; margin: 0 0 6px; }
+    .notes p { margin: 0 0 14px; color: var(--muted); max-width: 62ch; }
+    .notes .src { font-size: 14px; }
+    @media (max-width: 1000px) { .under { flex-direction: column; } .tools { align-items: flex-start; } .looks { justify-content: flex-start; } }
+    @media (max-width: 700px) {
+      .wrap { width: 100%; min-width: 0; }
+      .top, .under, .notes { margin-left: 18px; margin-right: 18px; }
+      .frame { aspect-ratio: .8; border-width: 1px 0; max-height: none; }
+      .notes { grid-template-columns: 1fr; }
+      .past input { width: 120px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top"><a href="/">Joe Ferber</a></header>
+    <main>
+      <div class="frame" id="frame">
+        <canvas id="paint" role="img" aria-label="Impressionist painting of the Chicago skyline from Lake Michigan"></canvas>
+        <canvas id="over" aria-hidden="true" hidden></canvas>
+        <div id="nogl" hidden><p>This painting needs WebGL 2, and this browser doesn't have it turned on.</p></div>
+      </div>
+      <div class="under">
+        <div>
+          <h1>Chicago weather, painted</h1>
+          <p id="now" aria-live="polite">Checking the radar.</p>
+        </div>
+        <div class="tools">
+          <div class="looks" id="looks" role="group" aria-label="Weather to paint">
+            <button class="b" data-look="" aria-pressed="true">Live</button>
+            <button class="b" data-look="storm" aria-pressed="false">Thunderstorm</button>
+            <button class="b" data-look="snow" aria-pressed="false">Snow</button>
+            <button class="b" data-look="fog" aria-pressed="false">Fog</button>
+            <button class="b" data-look="sunset" aria-pressed="false">Sunset</button>
+            <button class="b" data-look="night" aria-pressed="false">Night</button>
+          </div>
+          <div class="past">
+            <button class="b" id="radar" aria-pressed="false">Show the radar</button>
+            <label id="pastlabel"><input id="past" type="range" min="-55" max="0" step="5" value="0" aria-label="Radar time"> <output id="pastout" for="past">Now</output></label>
+          </div>
+        </div>
+      </div>
+      <section class="notes">
+        <div>
+          <h2>How to read it</h2>
+          <p>This is downtown from out on Lake Michigan, looking west. The sky is the weather radar. Left is southwest and right is northwest. The horizon is about 90 miles away and the top of the canvas is right overhead.</p>
+          <p>Most of Chicago's weather comes from the west, so a storm starts as dark paint behind the buildings and climbs as it gets closer.</p>
+        </div>
+        <div>
+          <h2>How it works</h2>
+          <p>I wanted it to look like a Monet, so there's no photo or filter underneath. Your browser lays down thousands of brush strokes and keeps adding more. The sun, clouds, wind, fog and temperature are real too.</p>
+          <p class="src">Radar from NEXRAD, by way of the <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>. Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a>.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="app.js?v=1"></script>
+</body>
+</html>
