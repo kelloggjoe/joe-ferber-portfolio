@@ -68,12 +68,12 @@ const LIGHT_FS = `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 o; uniform sampler2D paint, height, old; uniform vec2 res; uniform float thread, fade; uniform bool keep;
 ${NOISE}
-// The last painting gives way in soft brush-sized patches.
+// The last painting fades out evenly, with a little brush texture.
 float turn(vec2 p){
   if(fade>=1.) return 1.;
   vec2 q=p/(thread*9.); q.x*=.55;
   float n=n1(q)*.4+n1(q*.31+9.)*.6;
-  return smoothstep(0.,1.,clamp(fade*1.9-n*.9,0.,1.));
+  return smoothstep(0.,1.,clamp(fade*1.22-n*.22,0.,1.));
 }
 float thick(vec2 p,float k){ float h=texture(height,p/res).r; return k>=1.?h:mix(texture(old,p/res).a,h,k); }
 float weave(vec2 p){
