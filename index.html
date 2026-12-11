@@ -698,7 +698,7 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
 <section class="work" id="work">
   <div class="guides" aria-hidden="true"><div class="wrap"><span></span><span></span><span></span><span></span></div></div>
   <div class="wrap" style="position:relative">
-    <div class="sec-head reveal"><h2>Selected work. <span>A live product, a train map, a football game, an evolving fish tank, a planet builder, two 3D models, a design tool, and three planning tools I built on my own time.</span></h2></div>
+    <div class="sec-head reveal"><h2>Selected work. <span>A live product, a train map, a football game, an evolving fish tank, a planet to throw asteroids at, two 3D models, a design tool, and three planning tools I built on my own time.</span></h2></div>
     <div class="pgrid">
       <article class="pc w reveal" data-p="ledger-leagues">
         <div class="pc-head"><p class="k">Ledger Leagues</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Private NFL leagues built on weekly head-to-head picks</button></h3></div>
@@ -872,11 +872,11 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
         </div>
       </article>
       <article class="pc pl-c reveal" data-p="planet">
-        <div class="pc-head"><p class="k">Planet Builder</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Shape a small planet and watch its climate respond</button></h3></div>
+        <div class="pc-head"><p class="k">Planet Sandbox</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Throw asteroids, comets and moons at a planet</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
         <div class="vis v-pl" aria-hidden="true">
-          <img src="assets/planet/natural.webp?v=1" alt="" width="1800" height="870" loading="lazy"><img class="st" src="assets/planet/temp.webp?v=1" alt="" width="1800" height="870" loading="lazy">
-          <div class="chip pop">The same planet, by temperature</div>
+          <img src="assets/planet/sandbox.webp?v=1" alt="" width="1800" height="870" loading="lazy"><img class="st" src="assets/planet/breakup.webp?v=1" alt="" width="1800" height="870" loading="lazy">
+          <div class="chip pop">The same planet, after something bigger</div>
         </div>
       </article>
     </div>
@@ -1048,11 +1048,11 @@ const PROJECTS={
     l:['Left to right is southwest to northwest, and bottom to top is about 90 miles out to right overhead','The sun, clouds, wind, fog and temperature come from current conditions','It paints itself when you open the page and keeps adding strokes','A small weather panel has a simple view and a detailed one','If the radar is clear, you can paint a sample thunderstorm, snow, fog, sunset or night'],
     cta:[['Open the painting','/weather/']],
     f:[['Built with','HTML, JavaScript and WebGL with no build step'],['Radar','NEXRAD, from the Iowa Environmental Mesonet'],['Weather','Open-Meteo'],['Preview','The sample sunset and thunderstorm']]},
-  'planet':{k:'Simulation',t:'Planet Builder',
-    p:"A small planet you can shape in your browser. Raise land, lower it or drop an asteroid on it, and a physics simulation works out the temperature, wind, rain, rivers, ice and plants that follow. You can try things like tilting the axis to 60° and see what changes.",
-    l:['Change the tilt, sunlight, CO₂, water, day length or gravity','Seven what-if buttons save a baseline, so you can see what changed','Color the globe by temperature, rain, wind and more','Click any spot to see its temperature and rain through the year','Copy a link to share the planet you made'],
-    cta:[['Build a planet','/planet/']],
-    f:[['Built with','HTML, JavaScript and WebGL with no build step'],['Simulation','About 41,000 patches of ground and 10,000 of air'],['Simplified','No storms, ocean currents or plate tectonics'],['Preview','The starting planet, and the same planet colored by temperature']]},
+  'planet':{k:'Simulation',t:'Planet Sandbox',
+    p:"A planet you can throw things at. Tap it and an asteroid comes in and hits that spot, or drag from empty space to throw one yourself and let gravity bend its path. The craters glow and cool, and the debris falls back down.",
+    l:['Throw asteroids, comets, moons or a whole other planet','Throw something slowly enough and it goes into orbit','Break a moon and the pieces spread into a ring','Hit the planet hard enough and it comes apart, then falls back together','Start from an ocean, desert, ice or lava world'],
+    cta:[['Open the sandbox','/planet/']],
+    f:[['Built with','HTML, JavaScript and WebGL with no build step'],['Physics','Gravity on every rock, with craters sized by a published impact formula'],['Simplified','Time runs about 400 times faster than real life'],['Preview','Both pictures are from the sandbox']]},
   'style-lab':{k:'Design tool',t:'Style Lab',
     p:'I make a lot of decks and websites with AI, and I wanted a faster way to try styles first. Style Lab turns a seed into a full eight-slide deck or a landing page, and every factor that shaped it has its own control.',
     l:['Fourteen factors cover layout, palette, type, shapes and imagery, and you can lock any of them before the next roll','Wildness keeps a roll inside one direction or lets every factor mix freely','The same seed always gives the same design','Copy a design out as an AI prompt, CSS tokens or a style code that brings it back later'],
