@@ -66,24 +66,34 @@ out vec2 uv; void main(){ vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexI
 // Raking light from the upper left over paint ridges, and canvas weave where paint is thin.
 const LIGHT_FS = `#version 300 es
 precision highp float;
-in vec2 uv; out vec4 o; uniform sampler2D paint, height; uniform vec2 res; uniform float thread;
+in vec2 uv; out vec4 o; uniform sampler2D paint, height, old; uniform vec2 res; uniform float thread, fade; uniform bool keep;
 ${NOISE}
+// The last painting gives way in soft brush-sized patches.
+float turn(vec2 p){
+  if(fade>=1.) return 1.;
+  vec2 q=p/(thread*9.); q.x*=.55;
+  float n=n1(q)*.4+n1(q*.31+9.)*.6;
+  return smoothstep(0.,1.,clamp(fade*1.9-n*.9,0.,1.));
+}
+float thick(vec2 p,float k){ float h=texture(height,p/res).r; return k>=1.?h:mix(texture(old,p/res).a,h,k); }
 float weave(vec2 p){
   vec2 q=p/thread; q+=(vec2(n1(q*.11),n1(q*.11+7.))-.5)*1.4;
   vec2 c=fract(q)-.5; float odd=mod(floor(q.x)+floor(q.y),2.);
   float wx=cos(c.y*3.14159)*(.72+.28*cos(c.x*3.14159)), wy=cos(c.x*3.14159)*(.72+.28*cos(c.y*3.14159));
   return mix(wx,wy,odd)*(.8+.4*n1(q*.7));
 }
-float H(vec2 p){ float h=texture(height,p/res).r; return h+weave(p)*mix(.13,.03,smoothstep(.08,.45,h)); }
+float H(vec2 p,float k){ float h=thick(p,k); return h+weave(p)*mix(.13,.03,smoothstep(.08,.45,h)); }
 void main(){
-  vec2 p=uv*res;
-  float h=H(p), dx=H(p+vec2(1,0))-H(p-vec2(1,0)), dy=H(p+vec2(0,1))-H(p-vec2(0,1));
+  vec2 p=uv*res; float k=turn(p), flat0=thick(p,k);
+  float h=H(p,k), dx=H(p+vec2(1,0),k)-H(p-vec2(1,0),k), dy=H(p+vec2(0,1),k)-H(p-vec2(0,1),k);
   vec3 n=normalize(vec3(-dx*1.9,-dy*1.9,1.)), l=normalize(vec3(-.55,.62,.62));
   float d=dot(n,l)/l.z;
-  float r=3.*max(1.,thread/4.), ao=(texture(height,(p+vec2(r,0))/res).r+texture(height,(p-vec2(r,0))/res).r+texture(height,(p+vec2(0,r))/res).r+texture(height,(p-vec2(0,r))/res).r)*.25;
+  float r=3.*max(1.,thread/4.), ao=(thick(p+vec2(r,0),k)+thick(p-vec2(r,0),k)+thick(p+vec2(0,r),k)+thick(p-vec2(0,r),k))*.25;
   vec3 c=texture(paint,uv).rgb;
+  if(k<1.) c=mix(texture(old,uv).rgb,c,k);
+  if(keep){ o=vec4(c,flat0); return; }
   c*=1.+clamp(d-1.,-.5,.5)*.36;
-  c*=1.-clamp(ao-texture(height,uv).r,0.,.3)*.22;
+  c*=1.-clamp(ao-flat0,0.,.3)*.22;
   float s=pow(max(dot(n,normalize(l+vec3(0,0,1))),0.),38.);
   c+=vec3(1.,.98,.94)*max(s-.2,0.)*.055*smoothstep(.1,.5,h);
   o=vec4(c,1.);
@@ -138,8 +148,9 @@ export class PaintCanvas {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       return t;
     };
-    this.tex = [tex(gl.RGBA8), tex(gl.RGBA8), tex(gl.RGBA8)]; // paint, thickness, snapshot of wet paint
-    this.fbos = [gl.createFramebuffer(), gl.createFramebuffer(), gl.createFramebuffer()];
+    this.tex = Array.from({ length: 5 }, () => tex(gl.RGBA8)); // paint, thickness, wet paint snapshot, last painting, spare
+    this.fade = 1;
+    this.fbos = Array.from({ length: 4 }, () => gl.createFramebuffer());
     const attach = (f, ...ts) => {
       gl.bindFramebuffer(gl.FRAMEBUFFER, f);
       ts.forEach((t, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0));
@@ -148,6 +159,7 @@ export class PaintCanvas {
     attach(this.fbos[0], this.tex[0], this.tex[1]);
     attach(this.fbos[1], this.tex[2]);
     attach(this.fbos[2], this.tex[0]);
+    attach(this.fbos[3], this.tex[4]);
     this.clear();
   }
   clear() {
@@ -175,13 +187,28 @@ export class PaintCanvas {
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEG + 1) * 2, n);
     gl.disable(gl.BLEND);
   }
-  show() {
+  // Keep what's on screen now, so the next painting can dissolve in over it. Set `fade` from 0 to 1.
+  hold() {
     const gl = this.gl;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbos[3]);
+    this.draw(true);
+    [this.tex[3], this.tex[4]] = [this.tex[4], this.tex[3]];
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbos[3]);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tex[4], 0);
+    this.fade = 0;
+  }
+  show() {
+    this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
+    this.draw(false);
+  }
+  draw(keep) {
+    const gl = this.gl;
     gl.viewport(0, 0, this.w, this.h);
     gl.useProgram(this.light.p);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex[0]); gl.uniform1i(this.light.u.paint, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex[1]); gl.uniform1i(this.light.u.height, 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.tex[3]); gl.uniform1i(this.light.u.old, 2);
+    gl.uniform1f(this.light.u.fade, this.fade); gl.uniform1i(this.light.u.keep, keep ? 1 : 0);
     gl.uniform2f(this.light.u.res, this.w, this.h);
     gl.uniform1f(this.light.u.thread, this.thread);
     gl.bindVertexArray(this.empty);

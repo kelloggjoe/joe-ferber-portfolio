@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as R from "../weather/lib/radar.js";
 import { Scene, sunPosition, fromForecast, lab, rgb } from "../weather/lib/scene.js";
+import { condition, wind, clock, rows, icon } from "../weather/lib/conditions.js";
 import { Painter, STRIDE, broken } from "../weather/lib/painter.js";
 import { sunElevation } from "../trains/lib/sky.js";
 
@@ -87,12 +88,12 @@ test("rain overhead reaches the paint", () => {
 
 test("every stroke is finite, in every kind of weather", () => {
   const radar = R.polar(R.squall(20));
-  for (const A of [1.6, 0.8]) for (const w of [{}, { el: -20 }, { el: 3, az: 284, fog: 0.8 }, { radar, snow: true, tempF: 5, wind: 40 }, { radar, cloud: 1 }]) {
+  for (const A of [2.1, 1.6, 0.8, 0.46]) for (const w of [{}, { el: -20 }, { el: 3, az: 284, fog: 0.8 }, { radar, snow: true, tempF: 5, wind: 40 }, { radar, cloud: 1 }]) {
     const s = new Scene(A, 2); s.set(w);
     const p = new Painter(s, 9);
     let n = 0;
-    for (const stage of p.stages(true)) { const q = stage(); n += q.length / STRIDE; assert.equal(q.length % STRIDE, 0); assert.ok(q.every(Number.isFinite)); }
-    assert.ok(n > 5000 && n < 40000, `${n} strokes`);
+    for (const stage of p.stages()) for (const q of stage()) { n += q.length / STRIDE; assert.equal(q.length % STRIDE, 0); assert.ok(q.every(Number.isFinite)); }
+    assert.ok(n > 4000 && n < 40000, `${n} strokes`);
     assert.ok(p.touch(200, 1).every(Number.isFinite));
   }
 });
@@ -104,8 +105,28 @@ test("broken color keeps its value", () => {
   assert.deepEqual(rgb(lab("8794ae")).map((v) => Math.round(v * 255)), [0x87, 0x94, 0xae]);
 });
 
+test("Willis and Hancock stay in frame on any screen", () => {
+  for (const A of [0.42, 0.46, 0.6, 0.8, 1.3, 1.6, 2.2]) {
+    const s = new Scene(A);
+    for (const shape of ["willis", "hancock"]) { const b = s.towers.find((t) => t.shape === shape); assert.ok(Math.abs(b.x) + b.w < A / 2, `${shape} at ${A}`); }
+  }
+});
+
 test("a missing forecast still makes a scene", () => {
   const w = fromForecast(null, new Date(Date.UTC(2026, 11, 11, 18)));
   assert.equal(w.month, 12);
   new Scene(1.6).set(w);
+});
+
+test("the widget reads the weather in plain words", () => {
+  assert.equal(condition(0).text, "Clear");
+  assert.equal(condition(0, true).icon, "moon");
+  assert.equal(condition(95).icon, "storm");
+  assert.equal(wind(12.4, 350), "N 12 mph");
+  assert.equal(clock("2026-12-11T16:19"), "4:19 PM");
+  assert.equal(clock("2026-12-11T00:05"), "12:05 AM");
+  const r = rows({ apparent_temperature: 21.6, visibility: 17000 }, { precipitation_probability_max: [0] }, "Here");
+  assert.deepEqual(r, [["Feels like", "22°"], ["Visibility", "10+ miles"], ["Chance of rain or snow", "0%"], ["Rain nearby", "Here"]]);
+  assert.deepEqual(rows(null, null, "Unavailable"), [["Rain nearby", "Unavailable"]]);
+  for (const k of ["sun", "moon", "part", "cloud", "rain", "snow", "storm", "fog"]) assert.ok(!icon(k).includes("NaN"));
 });

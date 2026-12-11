@@ -116,10 +116,10 @@ export class Scene {
     this.A = aspect;
     this.portrait = aspect < 1.1;
     this.H = this.portrait ? 0.66 : 0.655;
-    this.half = aspect * 0.31 + 0.17;
+    this.half = Math.min(aspect * 0.31 + 0.17, aspect * 0.52); // keeps Willis and Hancock both in frame on a tall phone
     this.fov = this.portrait ? 86 : 112;
     const r = mulberry32(seed), list = [];
-    const ms = M * (this.portrait ? 0.92 : 1.03);
+    const ms = M * (this.portrait ? Math.min(0.92, 0.6 + aspect * 0.4) : 1.03);
     for (const [sx, w, h, d, tint, shape] of TOWERS) list.push({ x: sx * this.half, w: (w * ms * 1.12) / 2, h: h * ms, d, tint, shape });
     const keys = Object.keys(TINT);
     for (let i = 0; i < 74; i++) {
@@ -129,7 +129,7 @@ export class Scene {
     list.sort((a, b) => a.d - b.d);
     this.towers = list;
     const bx = this.A * (this.portrait ? 0.2 : 0.25);
-    this.pier = { y: 0.815, x0: bx - 0.17, x1: this.A / 2 + 0.1, lx: bx };
+    this.pier = { y: 0.815, x0: bx - Math.min(0.17, this.A * 0.2), x1: this.A / 2 + 0.1, lx: bx };
     this.boats = [{ x: -this.A * 0.27, y: 0.765, s: 0.042 }, { x: -this.A * 0.09, y: 0.725, s: 0.024 }, { x: -this.A * 0.35, y: 0.87, s: 0.062 }];
     this.set({});
   }

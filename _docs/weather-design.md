@@ -80,3 +80,10 @@ RainViewer works too, but its terms limit it to personal and educational use and
 - Radar clutter: the mosaic shows Illinois wind farms as fixed 40 dBZ pixels, so echoes outside a solid patch are dropped before painting or captioning.
 - Stroke size, color jitter and relief were all cut back from the first render, which looked closer to Van Gogh than Monet.
 - The sun disc only shows below 13 degrees. Higher up it's just a glow.
+
+## Version 2 (Joe's notes)
+
+- The painting fills the screen. Title, captions and explanations are gone.
+- Weather buttons are a small label at the bottom right. The radar overlay and time slider are gone. Radar still drives the sky.
+- Changing weather paints the new picture out of sight and dissolves it in over about four seconds, in brush-sized patches.
+- A gallery-label widget at the top right shows Chicago's live weather, simple or detailed. It stays live even when a sample is being painted.
