@@ -47,7 +47,7 @@ export class Painter {
     if (g.m === "water" && size > 1.5) { wid *= 1.3; }
     // Pull in ends that cross onto something else.
     if (size > 5) { len = 0.15; wid = 0.034; thick = 0.12; opacity = 1; }
-    if (size < 1.7 || opacity < 0.5 || opacity === 0.95) for (const dir of [-1, 1]) for (let i = 0; i < 4; i++) {
+    if (size < 1.7 || opacity < 0.5) for (const dir of [-1, 1]) for (let i = 0; i < 4; i++) {
       const ex = x + Math.cos(ang) * len * 0.5 * dir, ey = y + Math.sin(ang) * len * 0.5 * dir;
       const e = s.at(clamp(ex, -s.A / 2, s.A / 2), clamp(ey, 0, 0.999));
       if (e.m === g.m && (g.m !== "city" || size > 1.4 || e.id === g.id)) break;
@@ -63,7 +63,8 @@ export class Painter {
   }
 
   // Cover the canvas once, loosely ordered sky, then city, then water, the way it would be blocked in.
-  pass(size, count, where, opacity) {
+  // Yields strokes in small batches so a frame never waits on a whole pass.
+  *pass(size, count, where, opacity) {
     const { A } = this.s, r = this.r, spots = [], cell = Math.sqrt(A / count), nx = Math.ceil(A / cell), ny = Math.ceil(1 / cell);
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const x = ((i + r()) / nx - 0.5) * A, y = (j + r()) / ny;
@@ -71,17 +72,22 @@ export class Painter {
       spots.push([(y > this.s.H ? 2 : y < this.s.H - 0.3 ? 0 : 1) + y * 0.7 + r() * 0.9, x, y]);
     }
     spots.sort((a, b) => a[0] - b[0]);
-    const out = [];
-    for (const [, x, y] of spots) this.dab(out, x, y, size * (0.7 + r() * 0.6), opacity);
-    return out;
+    let out = [];
+    for (const [, x, y] of spots) {
+      this.dab(out, x, y, size * (0.7 + r() * 0.6), opacity);
+      if (out.length >= 32 * STRIDE) { yield out; out = []; }
+    }
+    if (out.length) yield out;
   }
 
   // The whole painting, as steps to run in order so no single frame plans it all.
-  // `fresh` starts from bare canvas; otherwise it's painted over what's there.
-  stages(fresh = true) {
+  // Each step is a function returning batches of strokes.
+  stages() {
     const { A, H } = this.s, r = this.r;
     return [
-      ...(fresh ? [() => this.pass(9, A * 330), () => this.pass(3.6, A * 420), () => this.pass(2, A * 1500)] : [() => this.pass(2, A * 1500, null, 0.95), () => this.pass(1.6, A * 1500)]),
+      () => this.pass(9, A * 330),
+      () => this.pass(3.6, A * 420),
+      () => this.pass(2, A * 1500),
       () => this.pass(1.3, A * 4600),
       () => this.pass(2.4, A * 700, (x, y) => y < H, 0.3),
       () => this.pass(1, A * 2300),
@@ -89,8 +95,8 @@ export class Painter {
       () => this.pass(0.8, A * 3600, (x, y) => y > H - 0.3 * r()),
       () => this.pass(1.1, A * 4500, (x, y) => y > H - 0.32 && y < H && this.s.at(x, y).m === "city", 1),
       () => this.pass(0.72, A * 6500, (x, y) => y > H - 0.32 && y < H + 0.03 && this.s.at(x, y).m === "city"),
-      () => this.accents(),
-      () => this.weather(1),
+      () => [this.accents()],
+      () => [this.weather(1)],
     ];
   }
 
