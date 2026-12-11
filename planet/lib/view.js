@@ -16,7 +16,7 @@ const GLOBE_V = `#version 300 es
 layout(location=0) in vec3 pos; layout(location=1) in vec4 A; layout(location=2) in vec4 B; layout(location=3) in vec4 nrm; layout(location=4) in float ann; layout(location=5) in float val;
 uniform mat4 mvp; uniform float scale;
 out vec3 vP, vN, vW; out vec4 vA, vB; out float vT, vV;
-void main(){ float s=max(A.x,A.y)+B.w*.4; vec3 p=pos*(1.+s*scale); vP=pos; vW=p; vN=nrm.xyz; vA=A; vB=B; vT=ann; vV=val; gl_Position=mvp*vec4(p,1.); }`;
+void main(){ float s=max(A.x,A.y)+B.w*.2; vec3 p=pos*(1.+s*scale); vP=pos; vW=p; vN=nrm.xyz; vA=A; vB=B; vT=ann; vV=val; gl_Position=mvp*vec4(p,1.); }`;
 const GLOBE_F = `#version 300 es
 precision highp float; precision highp int;
 in vec3 vP, vN, vW; in vec4 vA, vB; in float vT, vV; out vec4 o;
@@ -163,7 +163,7 @@ export class View {
     if (f.riv) this.buildRivers(f);
   }
   setValues(v) { this.up(this.b.V, v); }
-  height(i) { const A = this.frame.A, o = i * 4; return 1 + (Math.max(A[o], A[o + 1]) + this.frame.B[o + 3] * 0.4) * SCALE; }
+  height(i) { const A = this.frame.A, o = i * 4; return 1 + (Math.max(A[o], A[o + 1]) + this.frame.B[o + 3] * 0.2) * SCALE; }
 
   // Ribbons along the drainage network, curved through the middle of each cell so the grid doesn't show.
   buildRivers({ riv }) {

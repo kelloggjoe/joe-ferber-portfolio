@@ -342,7 +342,7 @@ worker.onmessage = ({ data: m }) => {
     if (!history.length || m.day - history.at(-1).day >= 6) { const { zt, zp, ...s } = m.stats; history.push({ day: m.day, ...s }); if (history.length > 900) history.shift(); }
     readouts(); drawPlots();
     $("year").textContent = `Year ${fmt(Math.floor(m.day / 360))}, month ${Math.floor(m.day % 360 / 30) + 1}`;
-    $("age").textContent = m.age >= 1e6 ? `${fmt(m.age / 1e6, 1)} million years of geology` : m.age >= 1000 ? `${fmt(m.age / 1000)} thousand years of geology` : "";
+    $("age").textContent = m.age >= 1e6 ? `${fmt(m.age / 1e6, 1)} million geologic years` : m.age >= 1000 ? `${fmt(m.age / 1000)} thousand geologic years` : "";
     const b = m.stats.bal; $("state").textContent = m.burst < 1 ? `Running ahead, ${fmt(m.burst * 100)}%` : Math.abs(b) < 1.5 ? "Climate is steady" : b > 0 ? `Warming, ${signed(b, 1)} W/m²` : `Cooling, ${signed(b, 1)} W/m²`;
     if (!ready) { ready = true; $("load").hidden = true; hint(); }
   } else if (m.type === "params") { p = { ...m.p }; seed = m.seed; sync(); $("undo").disabled = !m.undo; $("redo").disabled = !m.redo; craterText(); }

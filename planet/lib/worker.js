@@ -42,7 +42,7 @@ function frame() {
     const w = pl.isLake(i) ? pl.fill[i] : sea;
     A[o] = h[i]; A[o + 1] = w; A[o + 2] = snow[i]; A[o + 3] = heat[i];
     B[o] = t[i]; B[o + 1] = pAnn[i]; B[o + 2] = veg[i]; B[o + 3] = ice[i]; C[i] = tAnn[i];
-    top[i] = (h[i] > w ? h[i] : w) + ice[i] * 0.4;
+    top[i] = (h[i] > w ? h[i] : w) + ice[i] * 0.2;
   }
   const { pos, nbr, deg } = GROUND;
   for (let i = 0; i < N; i++) {
