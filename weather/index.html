@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <script type="importmap">
-    { "imports": { "./lib/radar.js": "./lib/radar.js?v=1", "./lib/scene.js": "./lib/scene.js?v=1", "./lib/painter.js": "./lib/painter.js?v=1", "./lib/canvas.js": "./lib/canvas.js?v=1" } }
+    { "imports": { "./lib/radar.js": "./lib/radar.js?v=2", "./lib/scene.js": "./lib/scene.js?v=2", "./lib/painter.js": "./lib/painter.js?v=2", "./lib/canvas.js": "./lib/canvas.js?v=2" } }
   </script>
   <style>
     :root {
@@ -49,7 +49,7 @@
     #now b { color: var(--text); font-weight: 500; }
     .tools { display: flex; flex-direction: column; gap: 10px; align-items: flex-end; flex: none; max-width: 100%; }
     .looks { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-    .b { border: 1px solid var(--edge); background: transparent; border-radius: 4px; padding: 9px 13px; min-height: 42px; font-size: 14px; line-height: 1.4; cursor: pointer; }
+    .b { border: 1px solid var(--edge); background: transparent; border-radius: 4px; padding: 9px 13px; min-height: 42px; font-size: 14px; line-height: 1.4; white-space: nowrap; cursor: pointer; }
     .b:hover { background: var(--wall-2); }
     .b[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: #24262e; }
     .past { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--muted); }
@@ -113,6 +113,6 @@
       </section>
     </main>
   </div>
-  <script type="module" src="app.js?v=1"></script>
+  <script type="module" src="app.js?v=2"></script>
 </body>
 </html>

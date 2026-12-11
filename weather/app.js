@@ -270,7 +270,7 @@ if (canvas) {
   let t;
   addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => begun && layout(), 200); });
   document.addEventListener("visibilitychange", run);
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; run(); }).observe($("frame"));
+  new IntersectionObserver((es) => { visible = es.at(-1).isIntersecting; run(); }).observe($("frame"));
   const el = $("paint");
   el.addEventListener("webglcontextlost", (e) => e.preventDefault());
   el.addEventListener("webglcontextrestored", () => { canvas.build(); lastSize = ""; layout(); run(); });
