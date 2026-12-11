@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600&display=swap" rel="stylesheet">
   <script type="importmap">
-    { "imports": { "./lib/radar.js": "./lib/radar.js?v=6", "./lib/scene.js": "./lib/scene.js?v=6", "./lib/painter.js": "./lib/painter.js?v=6", "./lib/canvas.js": "./lib/canvas.js?v=6", "./lib/conditions.js": "./lib/conditions.js?v=6" } }
+    { "imports": { "./lib/radar.js": "./lib/radar.js?v=7", "./lib/scene.js": "./lib/scene.js?v=7", "./lib/painter.js": "./lib/painter.js?v=7", "./lib/canvas.js": "./lib/canvas.js?v=7", "./lib/conditions.js": "./lib/conditions.js?v=7" } }
   </script>
   <style>
     /* The controls are frosted glass over the painting: cream by day, deep blue by night. */
@@ -43,6 +43,7 @@
     #nogl { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; }
     .card { position: fixed; background: var(--card); -webkit-backdrop-filter: blur(9px) saturate(1.35); backdrop-filter: blur(9px) saturate(1.35); border-radius: 22px; box-shadow: inset 0 0 0 1px var(--edge), 0 8px 24px rgba(24, 22, 44, .16); transition: background-color 2s, color 2s; }
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .card { background: #f2ecdf; color: #23212c; } .night .card { background: #262a52; color: #f6f0e4; } }
+    @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
     @media (prefers-reduced-transparency: reduce) { .card { background: #f2ecdf; } .night .card { background: #262a52; } }
     .home { left: max(var(--gap), env(safe-area-inset-left)); top: max(var(--gap), env(safe-area-inset-top)); padding: 6px 16px; min-height: 38px; border-radius: 999px; font-size: 14px; display: flex; align-items: center; color: var(--ink); text-decoration: none; }
     .home:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -106,6 +107,6 @@
     <button class="b" data-look="sunset" aria-pressed="false">Sunset</button>
     <button class="b" data-look="night" aria-pressed="false">Night</button>
   </div>
-  <script type="module" src="app.js?v=6"></script>
+  <script type="module" src="app.js?v=7"></script>
 </body>
 </html>

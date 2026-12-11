@@ -95,6 +95,9 @@ test("every stroke is finite, in every kind of weather", () => {
     for (const stage of p.stages()) for (const q of stage()) { n += q.length / STRIDE; assert.equal(q.length % STRIDE, 0); assert.ok(q.every(Number.isFinite)); }
     assert.ok(n > 4000 && n < 40000, `${n} strokes`);
     assert.ok(p.touch(200, 1).every(Number.isFinite));
+    const spots = p.sweep(), q = [];
+    for (const sp of spots) p.place(q, sp);
+    assert.ok(spots.length > 3000 && q.length === spots.length * STRIDE && q.every(Number.isFinite));
   }
 });
 

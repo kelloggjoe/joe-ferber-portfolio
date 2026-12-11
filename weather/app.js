@@ -12,7 +12,8 @@ const CLOCK = "https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q
 const live = { forecast: null, day: null, raster: null, valid: 0, motion: null, radarDown: false, loaded: false };
 let begun = false, look = "", lookStart = 0;
 let canvas, scene, painter;
-let queue = [], stages = [], batches = null, rate = 2000, laid = 0, due = 1, busy = 0;
+let queue = [], stages = [], batches = null, rate = 2000, busy = 0;
+let sweep = null, settle = 0; // a change of weather being painted, and how long to keep easing after it
 
 // ---- data ----
 async function json(url) {
@@ -99,24 +100,25 @@ function widget() {
 }
 
 // ---- painting ----
+const SWEEP = 6; // seconds to repaint when the weather changes
 function setScene() {
   scene.set(weatherNow());
   document.body.classList.toggle("night", scene.night > 0.5);
 }
-// Paint the whole canvas again. `over` keeps the current painting up and dissolves the new one in.
+// Paint the whole canvas again. `over` paints across the current picture instead of starting on bare canvas.
 function repaint(over) {
   setScene();
-  queue = []; batches = null; laid = 0;
-  due = 12500 * scene.A;
+  queue = []; batches = null; sweep = null;
   stages = painter.stages();
   if (still) {
     for (const s of stages) for (const b of s()) canvas.strokes(b);
-    stages = []; canvas.fade = 1;
+    stages = []; canvas.easing = false;
     canvas.show();
     return;
   }
-  if (over) canvas.hold();
-  rate = (over ? 6500 : 2400) * Math.max(0.6, scene.A);
+  if (over) { stages = []; sweep = { spots: painter.sweep(), i: 0, t: 0 }; }
+  else canvas.easing = false;
+  rate = 2400 * Math.max(0.6, scene.A);
 }
 // The next `n` strokes of the painting in progress. Empty when it's done.
 function next(n) {
@@ -151,16 +153,40 @@ function tick(t) {
   last = t;
   if (t > nextSet) { nextSet = t + (look === "storm" ? 1500 : 45000); setScene(); }
   busy = look === "storm" ? 1 : clamp(scene.anyRain * 1.2);
-  if (canvas.fade < 1) canvas.fade = Math.min(1, canvas.fade + dt / 4, stages.length || batches || queue.length ? (laid / due) * 0.9 : 1);
-  if (stages.length || batches || queue.length) {
+  const first = stages.length || batches || queue.length; // still on the opening painting
+  if (first) settle = 0;
+  else if (look === "storm") settle = Math.max(settle, 0.5);
+  if (sweep || settle > 0) {
+    if (!canvas.easing) canvas.ease(1);
+    const q = [];
+    if (sweep) {
+      sweep.t += dt;
+      const p = Math.min(1, sweep.t / SWEEP), goal = Math.min(sweep.i + 420, Math.floor(sweep.spots.length * (p * 0.55 + p * p * (3 - 2 * p) * 0.45)));
+      while (sweep.i < goal) painter.place(q, sweep.spots[sweep.i++]);
+      if (sweep.i >= sweep.spots.length) { q.push(...painter.accents(), ...painter.weather(1)); sweep = null; settle = 2; }
+    } else {
+      settle -= dt;
+      owed += dt * (look === "storm" ? 420 : 90) * Math.max(0.7, scene.A);
+      const n = Math.floor(owed);
+      owed -= n;
+      if (n) q.push(...painter.touch(n, busy));
+      if (Math.random() < 0.01) q.push(...painter.accents());
+    }
+    canvas.strokes(q);
+    canvas.ease(1 - Math.exp(-dt / 0.4));
+    if (!sweep && settle <= 0) canvas.easing = false;
+    canvas.show();
+    return;
+  }
+  if (first) {
     owed += dt * rate;
     const q = next(Math.min(Math.floor(owed), 450));
     owed = Math.min(owed - q.length / STRIDE, 60);
-    if (q.length) { laid += q.length / STRIDE; canvas.strokes(q); canvas.show(); }
+    if (q.length) { canvas.strokes(q); canvas.show(); }
     return;
   }
-  owed += dt * (look === "storm" ? 700 : 60 + busy * 120) * Math.max(0.7, scene.A);
-  if (owed < 6) { if (canvas.fade < 1) canvas.show(); return; }
+  owed += dt * (60 + busy * 120) * Math.max(0.7, scene.A);
+  if (owed < 6) return;
   const n = Math.floor(owed);
   owed -= n;
   canvas.strokes(painter.touch(n, busy));
@@ -179,7 +205,7 @@ function press(name) {
   look = SAMPLE[name] ? name : "";
   lookStart = performance.now();
   for (const b of $("looks").children) b.setAttribute("aria-pressed", String(b.dataset.look === look));
-  nextSet = performance.now() + 4000;
+  nextSet = performance.now() + SWEEP * 1000;
   repaint(true); run();
 }
 $("looks").addEventListener("click", (e) => { const b = e.target.closest("[data-look]"); if (b) press(b.dataset.look); });
