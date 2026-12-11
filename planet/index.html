@@ -4,256 +4,106 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Planet Builder | Joe Ferber</title>
-  <meta name="description" content="Shape a small planet and watch its climate respond. Wind, rain, rivers, ice and plants come from a physics simulation in your browser.">
-  <meta name="theme-color" content="#1e2022">
+  <title>Planet Sandbox | Joe Ferber</title>
+  <meta name="description" content="Throw asteroids, comets and moons at a planet. Gravity, craters, debris and rings come from a physics simulation in your browser.">
+  <meta name="theme-color" content="#000000">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Planet Builder">
-  <meta property="og:description" content="Shape a small planet and watch its climate respond.">
+  <meta property="og:title" content="Planet Sandbox">
+  <meta property="og:description" content="Throw asteroids, comets and moons at a planet.">
   <meta property="og:url" content="https://joeferber.com/planet/">
   <meta name="twitter:card" content="summary">
   <link rel="canonical" href="https://joeferber.com/planet/">
   <link rel="icon" href="/assets/favicon.svg?v=2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2">
   <style>
-    /* Dark because the globe and color scales need a quiet surround. Amber marks what is active and nothing else. */
-    :root {
-      color-scheme: dark;
-      --bg: #17191a; --panel: #1e2022; --raise: #292c2f; --hover: #33373a; --line: #373b3e; --ink: #e8eaeb; --soft: #a9aeb2; --amber: #f2b544;
-      --font: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", sans-serif;
-    }
+    :root { color-scheme: dark; --ink: #f1f1ee; --soft: #b3b5b8; --panel: rgb(20 21 24 / .82); --line: rgb(255 255 255 / .13); --hot: #ff9d4d; --font: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", sans-serif; }
     * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); }
-    html { -webkit-text-size-adjust: 100%; }
-    body { color: var(--ink); font: 13px/1.4 var(--font); -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+    body { color: var(--ink); font: 14px/1.4 var(--font); -webkit-font-smoothing: antialiased; }
     button, input, select { font: inherit; color: inherit; }
-    button { background: var(--raise); border: 1px solid var(--line); border-radius: 4px; height: 30px; padding: 0 10px; cursor: pointer; white-space: nowrap; }
-    button:hover { background: var(--hover); }
-    button:disabled { color: #73797d; cursor: default; background: none; }
-    button[aria-pressed="true"], button[aria-checked="true"], button[aria-selected="true"] { color: var(--amber); border-color: var(--amber); }
-    select { background: var(--raise); border: 1px solid var(--line); border-radius: 4px; height: 30px; padding: 0 6px; }
-    :focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
     [hidden] { display: none !important; }
-    .num { font-variant-numeric: tabular-nums; }
-    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-    .app { display: grid; height: 100vh; height: 100dvh; grid-template: "top top top" 44px "tools view panel" minmax(0, 1fr) "time time panel" 48px / 76px minmax(0, 1fr) 320px; }
-    .top { grid-area: top; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
-    .top h1 { white-space: nowrap; font-size: 14px; font-weight: 600; margin: 0; }
-    .top .home { color: var(--soft); text-decoration: none; padding: 6px 0; }
-    .top .home:hover { color: var(--ink); text-decoration: underline; }
-    .top .sep { color: #73797d; }
-    .top .grow { flex: 1; }
-    .tools { grid-area: tools; display: flex; flex-direction: column; background: var(--panel); border-right: 1px solid var(--line); padding: 6px; gap: 4px; overflow-y: auto; }
-    .tools button { height: 54px; padding: 4px 0 0; display: grid; justify-items: center; align-content: center; gap: 3px; background: none; border-color: transparent; font-size: 11px; color: var(--soft); }
-    .tools button:hover { background: var(--raise); color: var(--ink); }
-    .tools button[aria-checked="true"] { background: var(--raise); color: var(--amber); border-color: transparent; box-shadow: inset 2px 0 var(--amber); }
-    .tools svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-    .view { grid-area: view; position: relative; min-width: 0; overflow: hidden; background: #232527; }
-    #globe { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-    #globe:focus-visible { outline-offset: -2px; }
-    .layers { position: absolute; left: 12px; top: 10px; right: 12px; display: flex; gap: 4px; flex-wrap: wrap; pointer-events: none; }
-    .layers > * { pointer-events: auto; }
-    .layers button { background: var(--panel); height: 28px; padding: 0 9px; }
-    .opts { position: absolute; left: 12px; top: 48px; width: 196px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 9px 11px; }
-    .opts p { margin: 0; color: var(--soft); font-size: 12px; }
-    .opts label { display: grid; grid-template-columns: 1fr auto; margin-bottom: 6px; }
-    .opts label:last-of-type { margin-bottom: 0; }
-    .opts input { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; }
-    .legend { position: absolute; left: 12px; bottom: 44px; width: 258px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 9px 11px; }
-    .legend b { font-weight: 600; }
-    .legend .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-    .legend .bar { position: relative; height: 10px; margin: 7px 0 3px; border-radius: 2px; }
-    .legend .bar i { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px #000; }
-    .legend .ticks { display: flex; justify-content: space-between; color: var(--soft); font-size: 11px; }
-    .check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; min-height: 24px; }
-    .check input { accent-color: var(--amber); margin: 0; width: 15px; height: 15px; }
-    .cursor { position: absolute; left: 12px; right: 12px; bottom: 10px; color: var(--soft); font-size: 12px; pointer-events: none; min-height: 17px; text-shadow: 0 1px 2px #000; }
-    .hint { position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); background: var(--ink); color: #17191a; padding: 9px 14px; border-radius: 4px; pointer-events: none; max-width: calc(100% - 24px); text-align: center; font-weight: 500; width: max-content; }
-    .north { position: absolute; color: var(--amber); font-size: 11px; font-weight: 600; pointer-events: none; left: 0; top: 0; text-shadow: 0 1px 2px #000; }
-    .time { grid-area: time; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: var(--panel); border-top: 1px solid var(--line); min-width: 0; }
-    .time .clock { font-size: 14px; font-weight: 600; min-width: 132px; white-space: nowrap; }
-    .time .clock small { display: block; font-size: 11px; font-weight: 400; color: var(--soft); }
-    .time .state { margin-left: auto; color: var(--soft); font-size: 12px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .time label { color: var(--soft); font-size: 12px; display: flex; align-items: center; gap: 6px; }
-    .time select { color: var(--ink); font-size: 13px; }
-    #play { width: 68px; }
-
-    .panel { grid-area: panel; background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; }
-    .panel section { padding: 12px 14px 14px; border-bottom: 1px solid var(--line); }
-    .panel h2 { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .asks { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-    .asks button { text-align: left; height: auto; min-height: 32px; padding: 5px 10px; white-space: normal; }
-    .param { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; margin-bottom: 4px; }
-    .param .val { display: flex; align-items: center; gap: 4px; color: var(--soft); }
-    .param input[type="number"] { width: 66px; height: 24px; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; text-align: right; padding: 0 5px; -moz-appearance: textfield; appearance: textfield; }
-    .param input[type="number"]::-webkit-inner-spin-button { display: none; }
-    .param .val span { width: 34px; font-size: 12px; }
-    .param input[type="range"] { grid-column: 1 / -1; width: 100%; }
-    input[type="range"] { accent-color: var(--amber); height: 22px; margin: 0; }
-    details summary { cursor: pointer; color: var(--soft); min-height: 26px; }
-    details summary:hover { color: var(--ink); }
-    table { width: 100%; border-collapse: collapse; }
-    th { text-align: right; font-weight: 400; color: var(--soft); font-size: 12px; padding: 0 0 3px; }
-    th:first-child { text-align: left; }
-    td { padding: 0; border-top: 1px solid #2b2e31; }
-    td:nth-child(n+2) { text-align: right; padding: 3px 0 3px 10px; white-space: nowrap; }
-    td .u { color: var(--soft); font-size: 12px; }
-    td button { border: 0; background: none; height: 27px; padding: 0; width: 100%; text-align: left; }
-    td button:hover { background: none; text-decoration: underline; }
-    .plot { width: 100%; height: 118px; display: block; margin-top: 4px; }
-    .cap { color: var(--soft); font-size: 12px; margin: 10px 0 0; }
-    .key { display: flex; gap: 14px; color: var(--soft); font-size: 12px; }
-    .key i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 5px; background: var(--c); }
-    .tabs { display: none; }
-    .toast { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); background: var(--ink); color: #17191a; border-radius: 4px; padding: 9px 14px; max-width: min(460px, calc(100vw - 24px)); width: max-content; font-weight: 500; z-index: 5; }
-    dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; max-width: 620px; width: calc(100vw - 24px); padding: 20px 24px; max-height: calc(100dvh - 24px); }
-    dialog::backdrop { background: rgba(0, 0, 0, .6); }
-    dialog h2 { margin: 0; font-size: 17px; }
-    dialog h3 { margin: 16px 0 4px; font-size: 14px; }
-    dialog p, dialog li { color: #cfd2d4; line-height: 1.5; font-size: 14px; }
-    dialog p { margin: 0 0 8px; } dialog ul { margin: 0; padding-left: 18px; }
-    .load { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--soft); pointer-events: none; }
-    @media (max-width: 1180px) and (min-width: 861px) { .app { grid-template-columns: 76px minmax(0, 1fr) 284px; } .time .state { display: none; } }
-
-    /* Phone: globe on top, tools in a row under it, one sheet at a time. */
-    @media (max-width: 860px) {
-      .app { grid-template: "top" 48px "view" minmax(0, 1fr) "tools" 60px "time" 52px "tabs" calc(52px + env(safe-area-inset-bottom)) / minmax(0, 1fr); }
-      button, select { height: 44px; }
-      .top { padding: 0 8px 0 12px; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-      .top button { padding: 0 9px; border-color: transparent; background: none; }
-      .top .home { white-space: nowrap; padding: 12px 0; } .top .sep { margin: 0 3px; } .top .grow { min-width: 6px; }
-      .tools { flex-direction: row; border: 0; border-top: 1px solid var(--line); padding: 3px 4px; gap: 2px; overflow: visible; }
-      .tools button { flex: 1; min-width: 0; }
-      .tools button[aria-checked="true"] { box-shadow: inset 0 2px var(--amber); }
-      .layers { left: 0; right: 0; top: 0; padding: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
-      .layers button { height: 40px; flex: none; padding: 0 12px; }
-      .opts { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; padding: 6px 12px; }
-      .opts label { margin: 0; } .opts p { grid-column: 1 / -1; } .opts label:only-of-type { grid-column: 1 / -1; } .opts input { height: 32px; }
-      .legend { left: 8px; right: 8px; width: auto; top: 56px; bottom: auto; padding: 6px 10px; }
-      .check { min-height: 40px; }
-      .legend .check { min-height: 30px; }
-      .cursor { bottom: 88px; text-align: center; }
-      .hint { bottom: 100px; }
-      .time { padding: 0 8px; gap: 5px; }
-      .time .clock { min-width: 0; flex: 1; font-size: 13px; line-height: 1.25; white-space: nowrap; overflow: hidden; }
-      #step, .time .state, .time .pace, .time label > span { display: none; }
-      .time button { padding: 0 9px; } #play { width: 62px; } .time select { max-width: 92px; }
-      .tabs { grid-area: tabs; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px 8px env(safe-area-inset-bottom); background: var(--panel); border-top: 1px solid var(--line); }
-      .tabs button { border-color: transparent; background: none; }
-      .panel { grid-area: view / view / time / time; z-index: 3; border: 0; border-top: 1px solid var(--line); align-self: end; max-height: 62%; width: 100%; display: none; }
-      .panel section { display: none; border: 0; }
-      body[data-sheet="what"] .panel, body[data-sheet="planet"] .panel, body[data-sheet="data"] .panel { display: block; }
-      body[data-sheet="what"] .s-what, body[data-sheet="planet"] .s-planet, body[data-sheet="data"] .s-data { display: block; }
-      .param input[type="number"] { height: 36px; font-size: 16px; width: 76px; } input[type="range"] { height: 34px; }
-      td button { height: 38px; } details summary { min-height: 44px; padding-top: 10px; }
-      .toast { bottom: calc(180px + env(safe-area-inset-bottom)); }
-      dialog { padding: 16px 18px; }
+    :focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+    #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; outline-offset: -3px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .top, .stats, .dock { position: fixed; z-index: 2; }
+    .top { top: max(12px, env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; align-items: center; gap: 6px; pointer-events: none; }
+    .top > * { pointer-events: auto; }
+    .top h1 { font-size: 15px; font-weight: 600; margin: 0 auto 0 0; white-space: nowrap; }
+    .top a { color: var(--soft); font-weight: 400; text-decoration: none; padding: 8px 0; } .top a:hover { color: var(--ink); text-decoration: underline; }
+    .top a::after { content: "/"; margin: 0 7px; color: #777; display: inline-block; }
+    .btn, .top select { height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); cursor: pointer; white-space: nowrap; }
+    .btn:hover, .top select:hover { background: rgb(52 54 60 / .9); }
+    .btn[aria-pressed="true"] { color: var(--hot); border-color: var(--hot); }
+    .stats { left: 16px; top: 64px; width: 236px; pointer-events: none; text-shadow: 0 1px 6px #000; }
+    .stats dl { margin: 14px 0 0; } .stats dt { color: var(--soft); font-size: 12px; } .stats dd { margin: 0 0 8px; font-variant-numeric: tabular-nums; }
+    .row { display: flex; justify-content: space-between; gap: 10px; }
+    .row span:first-child { color: var(--soft); } .row span:last-child, .num { font-variant-numeric: tabular-nums; }
+    #meter { height: 3px; margin-top: 6px; background: rgb(255 255 255 / .18); border-radius: 2px; overflow: hidden; } #meter i { display: block; height: 100%; background: var(--hot); transform: scaleX(0); transform-origin: 0 0; transition: transform .6s cubic-bezier(.16,1,.3,1); }
+    .dock { left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(720px, calc(100% - 24px)); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px; }
+    .tools { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .tools button { border: 0; border-radius: 9px; background: none; min-height: 56px; padding: 6px 2px; cursor: pointer; display: grid; justify-items: center; gap: 3px; font-size: 13px; color: var(--soft); }
+    .tools button:hover { background: rgb(255 255 255 / .07); color: var(--ink); } .tools button[aria-pressed="true"] { background: rgb(255 157 77 / .15); color: var(--hot); }
+    .tools svg { width: 24px; height: 24px; }
+    .set { display: grid; grid-template-columns: 1fr 1fr auto; gap: 18px; align-items: center; padding: 8px 8px 4px; }
+    .set label { display: grid; gap: 2px; font-size: 13px; } .set p { margin: 0; width: 196px; font-size: 13px; color: var(--soft); text-align: right; }
+    input[type=range] { width: 100%; margin: 0; height: 24px; accent-color: var(--hot); cursor: pointer; }
+    #say { position: fixed; z-index: 1; left: 50%; bottom: 178px; transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100% - 32px); text-align: center; font-size: 15px; text-shadow: 0 1px 8px #000, 0 0 3px #000; opacity: 0; transition: opacity .5s; pointer-events: none; } #say.on { opacity: 1; }
+    #aim { position: fixed; z-index: 1; transform: translate(14px, -30px); font-size: 13px; text-shadow: 0 1px 4px #000; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #fail { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; background: #000; padding: 24px; text-align: center; }
+    dialog { width: min(560px, calc(100% - 32px)); max-height: 84dvh; overflow: auto; color: var(--ink); background: #17181b; border: 1px solid var(--line); border-radius: 14px; padding: 22px 24px; } dialog::backdrop { background: rgb(0 0 0 / .6); }
+    dialog h2 { font-size: 18px; margin: 0 0 10px; } dialog h3 { font-size: 14px; margin: 16px 0 4px; } dialog p, dialog li { margin: 0 0 8px; color: #d3d4d6; } dialog ul { margin: 0; padding-left: 18px; } dialog a { color: var(--hot); }
+    @media (max-width: 760px) {
+      .top { left: 10px; right: 10px; flex-wrap: wrap; } .top h1 { flex: 1 0 100%; } .top { gap: 4px; row-gap: 2px; } .top .btn, .top select { height: 36px; padding: 0 7px; font-size: 12px; } .top select { max-width: 78px; }
+      .stats { left: 12px; top: 100px; width: 178px; font-size: 12px; } .stats dl { display: none; }
+      .set { grid-template-columns: 1fr 1fr; gap: 4px 14px; padding: 6px 6px 2px; } .set p { grid-column: 1 / -1; width: auto; text-align: left; } #say { bottom: 196px; font-size: 14px; } .tools button { font-size: 12px; }
     }
-    @media (max-width: 400px) { .tools button { font-size: 10.5px; } .layers button { padding: 0 10px; } }
-    @media (max-width: 860px) and (max-height: 560px) { .app { grid-template-rows: 44px minmax(0, 1fr) 56px 0 48px; } .time { display: none; } }
+    @media (max-height: 500px) { .tools svg { display: none; } .tools button { min-height: 36px; } .stats dl { display: none; } #say { bottom: 120px; } }
   </style>
 </head>
 <body>
-  <div class="app">
-    <header class="top">
-      <a class="home" href="/">Joe Ferber</a><span class="sep" aria-hidden="true">/</span>
-      <h1>Planet Builder</h1>
-      <span class="grow"></span>
-      <button id="undo" disabled>Undo</button>
-      <button id="redo" disabled>Redo</button>
-      <button id="reset">Reset</button>
-      <button id="new">New planet</button>
-      <button id="share">Copy link</button>
-      <button id="image">Save image</button>
-      <button id="about">How it works</button>
-    </header>
-
-    <div class="tools" id="tools" role="radiogroup" aria-label="Tools"></div>
-
-    <main class="view" id="view">
-      <canvas id="globe" tabindex="0" aria-label="The planet. Arrow keys turn it, plus and minus zoom, Enter uses the selected tool at the center."></canvas>
-      <div class="north" id="north" aria-hidden="true">N</div>
-      <div class="layers" id="layers" role="group" aria-label="What the globe shows"></div>
-      <div class="opts" id="opts"></div>
-      <div class="legend" id="legend" hidden>
-        <div class="head"><b id="lname"></b><label class="check" id="lchange"><input type="checkbox" id="change">Change</label></div>
-        <div class="bar" id="lbar"><i id="lmark" hidden></i></div>
-        <div class="ticks num" id="lticks"></div>
-      </div>
-      <div class="cursor num" id="cursor" aria-live="off"></div>
-      <div class="hint" id="hint" hidden></div>
-      <div class="load" id="load">Building the planet</div>
-    </main>
-
-    <footer class="time">
-      <button id="play">Pause</button>
-      <button id="step">Step</button>
-      <button id="skip">Skip 10 years</button>
-      <div class="clock num"><span id="year">Year 0</span><small id="age"></small></div>
-      <label><span>Speed</span><select id="rate" aria-label="Speed"><option value="15">15 days/s</option><option value="60" selected>60 days/s</option><option value="240">240 days/s</option></select></label>
-      <label class="pace"><span>Geology</span><select id="pace" aria-label="Geologic years per year"><option value="1">real time</option><option value="10000">10,000×</option><option value="100000" selected>100,000×</option><option value="1000000">1,000,000×</option></select></label>
-      <span class="state" id="state"></span>
-    </footer>
-
-    <aside class="panel" id="panel" aria-label="Settings and readouts">
-      <section class="s-what">
-        <h2>What if</h2>
-        <div class="asks" id="asks"></div>
-      </section>
-      <section class="s-planet">
-        <h2>Planet</h2>
-        <div id="params"></div>
-        <details id="more"><summary>Gravity and spin</summary><div id="params2"></div>
-          <label class="check"><input type="checkbox" id="spin">Spin backward</label></details>
-        <details><summary>View</summary>
-          <label class="check"><input type="checkbox" id="vClouds" checked>Clouds</label><br>
-          <label class="check"><input type="checkbox" id="vLines">Latitude lines, with tropics and polar circles</label><br>
-          <label class="check"><input type="checkbox" id="vDay">Day and night</label></details>
-      </section>
-      <section class="s-data">
-        <div class="row"><h2 style="margin:0">Readouts</h2><button id="base">Set baseline</button></div>
-        <table><thead><tr><th scope="col"><span class="sr">Measure</span></th><th scope="col">Now</th><th scope="col" id="thc"></th></tr></thead><tbody id="rows" class="num"></tbody></table>
-        <p class="cap" id="cap1"></p><canvas class="plot" id="plot1" role="img" aria-label="Selected readout over time"></canvas>
-        <div class="row cap"><span id="cap2">By latitude</span><span class="key"><span><i style="--c:#f2b544"></i>°C</span><span><i style="--c:#57a5e8"></i>mm/yr</span></span></div><canvas class="plot" id="plot2" role="img" aria-label="Yearly temperature and rain from south pole to north pole"></canvas>
-      </section>
-      <section class="s-data">
-        <h2 id="placeName">One place</h2>
-        <p class="cap" id="placeText" style="margin:0">Choose Probe, then click the planet to see a year there.</p>
-        <canvas class="plot" id="plot3" hidden role="img" aria-label="Monthly temperature and rain at the probe"></canvas>
-      </section>
-    </aside>
-
-    <nav class="tabs" id="tabs" aria-label="Panels"><button data-s="what" aria-expanded="false">What if</button><button data-s="planet" aria-expanded="false">Planet</button><button data-s="data" aria-expanded="false">Data</button></nav>
-  </div>
-  <div class="toast" id="toast" role="status" hidden></div>
-
-  <dialog id="help" aria-labelledby="helpT">
-    <div class="row"><h2 id="helpT">How it works</h2><button id="close">Close</button></div>
-    <p style="margin-top:12px">You control the land and six settings. A simulation works out the rest, so nothing about the climate is drawn by hand. It runs in your browser on about 41,000 patches of ground and 10,000 of air.</p>
-    <h3>What it simulates</h3>
-    <ul>
-      <li><b>Heat.</b> Sunlight by latitude, season and tilt, less what ocean, land, snow and ice reflect. Heat leaves as infrared, and CO₂ slows that down. Ocean warms and cools more slowly than land.</li>
-      <li><b>Wind.</b> Bands of high and low pressure, plus low pressure over warm ground, turned by the planet's spin.</li>
-      <li><b>Rain.</b> Wind carries water vapor. Warm air holds more of it and high ground leaves room for less, so it rains on the way up a mountain and stays dry on the far side.</li>
-      <li><b>Water and ice.</b> The total is fixed. Ice sheets grow where snow outlasts the summer, and the sea falls as they do.</li>
-      <li><b>Rivers and erosion.</b> Runoff flows downhill, cuts valleys and leaves the rock on the sea floor.</li>
-      <li><b>Plants.</b> Growth follows yearly temperature and rain.</li>
-      <li><b>Asteroids.</b> Crater size comes from a published scaling law for a rock hitting at 20 km/s. Dust dims the sun for a year or two.</li>
-    </ul>
-    <h3>What I simplified</h3>
-    <ul>
-      <li>The air is one layer with average winds, so there are no storms. Clouds are drawn where it rains, but they don't affect the heat.</li>
-      <li>There are no ocean currents and no plate tectonics, so mountains only grow if you raise them.</li>
-      <li>Mountains are drawn 30 times too tall.</li>
-      <li>Ice and rock change far more slowly than seasons, so each year on the clock also stands for up to a million years of geology. The Geology menu sets how many.</li>
-      <li>Very hot planets would be worse in real life. The model leaves out the runaway greenhouse effect.</li>
-      <li>Each volcano adds 100 ppm of CO₂, which is far more than a real one.</li>
-    </ul>
-    <h3>Shortcuts</h3>
-    <p>1 to 7 pick a tool. Space plays and pauses. [ and ] change the brush. Right-drag turns the planet with any tool, and scrolling zooms. A copied link keeps the starting planet, settings and edits, then runs the climate again.</p>
+  <canvas id="view" tabindex="0" aria-label="A planet in space. Press Enter to hit the middle of it, arrow keys to turn it, plus and minus to zoom."></canvas>
+  <header class="top">
+    <h1><a href="/">Joe Ferber</a>Planet Sandbox</h1>
+    <button class="btn" id="pause">Pause</button>
+    <button class="btn" id="slow" aria-pressed="false">Slow</button>
+    <button class="btn" id="sound" aria-pressed="false">Sound</button>
+    <select id="kind" aria-label="Kind of planet"><option value="0">Ocean world</option><option value="1">Red desert</option><option value="2">Ice world</option><option value="3">Lava world</option></select>
+    <button class="btn" id="new">New</button>
+    <button class="btn" id="moonBtn" aria-label="Add a moon">+ Moon</button>
+    <button class="btn" id="help" aria-label="How it works">?</button>
+  </header>
+  <section class="stats" aria-label="Damage">
+    <div class="row"><span>Damage</span><span id="share">0%</span></div><div id="meter"><i></i></div>
+    <div id="hit" hidden><dl><dt>Last hit</dt><dd id="hitName"></dd><dt>Energy</dt><dd id="hitE"></dd><dt>Crater</dt><dd id="hitC"></dd></dl></div>
+  </section>
+  <p id="say" role="status"></p><div id="aim" hidden></div>
+  <section class="dock" aria-label="Throw">
+    <div class="tools">
+      <button data-tool="asteroid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M8 4.5l6-1 5 4 1.5 6-3.5 5.5-6.5 1.5-5.5-3-1.5-6.5z"/><circle cx="10" cy="10" r="1.8"/><circle cx="15" cy="15" r="1.3"/></svg>Asteroid</button>
+      <button data-tool="comet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="16.5" cy="16.5" r="4"/><path d="M13 13L4 4M12 17L4.5 11M17 12L11.5 4.5"/></svg>Comet</button>
+      <button data-tool="shower"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="11" r="1.7"/><circle cx="17" cy="9" r="1.7"/><circle cx="14" cy="19" r="1.7"/><path d="M6.8 9.8L3 6M15.8 7.8L12 4M12.8 17.8L8 13"/></svg>Shower</button>
+      <button data-tool="moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><circle cx="9.5" cy="9.5" r="2"/><circle cx="15" cy="14" r="2.5"/><circle cx="9" cy="16" r="1"/></svg>Moon</button>
+      <button data-tool="killer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M13 3.5l-3 5 4.5 3-5 3.5 2.5 5.5"/></svg>Planet</button>
+    </div>
+    <div class="set">
+      <label><span class="row"><span>Size</span><span id="sizeV"></span></span><input id="size" type="range" min="0" max="1000"></label>
+      <label><span class="row"><span>Speed</span><span id="speedV"></span></span><input id="speed" type="range" min="11" max="70"></label>
+      <p id="does"></p>
+    </div>
+  </section>
+  <dialog id="how" aria-labelledby="howT">
+    <h2 id="howT">How it works</h2>
+    <p>Tap the planet and the thing you picked comes in and hits that spot. Press and hold for a stream of small rocks. Drag from empty space to throw one yourself, and the dotted line shows where gravity will take it. Throw slowly enough and it goes into orbit.</p>
+    <p>Drag the planet to turn it, and scroll or pinch to zoom.</p>
+    <h3>What's physics</h3>
+    <ul><li>Everything you throw falls under the gravity of the planet and its moons. So do the sparks and debris.</li>
+    <li>Crater widths come from a <a href="https://impact.ese.ic.ac.uk/ImpactEarth/ImpactEffects/" rel="noreferrer">published formula</a> for impacts on Earth. A hit's energy comes from its size, density and speed.</li>
+    <li>A hit on a moon breaks it up if it carries more energy than the moon's gravity holds it together with. So does drifting too close to the planet. The pieces orbit and spread into a ring.</li>
+    <li>Pulling an Earth apart takes about 2.2 × 10³² joules. Once your hits add up to that, the planet becomes hundreds of chunks that all pull on each other, and most of them fall back together.</li></ul>
+    <h3>What's simplified</h3>
+    <p>Time runs about 400 times faster than real life, and cooling runs much faster than that. Mountains and craters are drawn taller than they'd be. Real planets wouldn't break at a running total, because they radiate heat away between hits.</p>
+    <p><button class="btn" data-close>Close</button></p>
   </dialog>
-  <script type="module" src="app.js?v=1"></script>
+  <div id="fail" hidden><p>This needs WebGL2, and it isn't available in this browser.<br><a href="/" style="color:#ff9d4d">Back to the site</a></p></div>
+  <script type="module" src="app.js?v=2"></script>
 </body>
 </html>

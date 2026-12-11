@@ -7,7 +7,7 @@ Static site served by GitHub Pages from `main`. There's no build step. Each page
 - `trains/`: the Chicago 'L' tracker and its case study (`trains/about/` uses the root `styles.css`)
 - `st-augustine/`: Bridge of Lions traffic simulator (`lib/sim.js` is the engine, tested in `_tests/st-augustine.test.mjs`)
 - `casa-monica/`: 3D model of the Casa Monica pool courtyard. It is generated: edit it in `kelloggjoe/casa-monica-pool-model` and run `python3 tools/deploy_portfolio.py /path/to/joe-ferber-portfolio` there, which copies the site in with `?v=` hashes on every script.
-- `planet/`: Planet builder (`lib/sim.js` is the engine and runs in a worker, tested in `_tests/planet.test.mjs`; design notes in `_docs/planet-design.md`). Imports carry `?v=`; bump them all together.
+- `planet/`: Planet sandbox (`lib/physics.js` is the physics, tested in `_tests/planet.test.mjs`; `lib/view.js` and `lib/shaders.js` draw it; design notes in `_docs/planet-design.md`). Imports carry `?v=`; bump them all together.
 - `weather/`: Chicago weather as a live painting (`lib/` is the engine, tested in `_tests/weather.test.mjs`; design notes in `_docs/weather-design.md`)
 
 ## Merging
