@@ -436,12 +436,22 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 @media (min-width:701px) and (max-width:1000px){.pgrid .pc.cm-c,.pgrid .pc.fish-c{grid-column:1/-1}}
 @media (min-width:1001px){.pc.snack-c:not(.w) .v-sn .dr{right:4%;width:72%}.pc.snack-c:not(.w) .v-sn .pa{right:12%}.pc.snack-c:not(.w) .v-sn .tabs span{padding:3px 4px}.pc.sx-c:not(.w) .v-sx .fx{right:4%;width:62%}}
 .pl-c{--g1:#36a8ec;--g2:#fe9615;--g3:#ffd166}
-.v-pl .sl{left:7%;right:7%;top:5%;aspect-ratio:16/10;overflow:hidden;border-radius:8px;background:#05060a}
-.v-pl .sl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .45s var(--ease),transform .7s var(--ease-out)}
-.v-pl .sl .b{opacity:0;transform:scale(1.05)}
-.live .v-pl .sl .a{opacity:0;transform:scale(.97)}
-.live .v-pl .sl .b{opacity:1;transform:none}
-.v-pl .fx{right:6%;bottom:7%;width:min(64%,220px);padding:12px 14px}
+.v-pl .tr{left:6%;right:6%;top:4%;padding:11px 12px 10px}
+.v-pl .tr .t{display:flex;justify-content:space-between;font-size:12px;font-weight:500;color:var(--ink-deep);margin-bottom:8px}
+.v-pl .orb{display:block;width:100%;height:auto;border-radius:6px;background:#f6f9fc}
+.v-pl .gd{stroke:#e3e9f1;stroke-width:1}
+.v-pl .gl{fill:none;stroke:#fff;stroke-opacity:.28;stroke-width:1}
+.v-pl .ob{fill:none;stroke:#b6c2d3;stroke-width:1.2;stroke-dasharray:3 3}
+.v-pl .ob.back{stroke-opacity:.6}
+.v-pl .mn{fill:#fff;stroke:#8792a2;stroke-width:1.5}
+.v-pl .aim{fill:none;stroke:#fe9615;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:0 6}
+.v-pl .trv{fill:none;stroke:#fe9615;stroke-width:1.4;stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
+.live .v-pl .trv{opacity:1}
+.v-pl .ast{fill:var(--ink-deep)}
+.v-pl .cr{fill:#2a1f8f;stroke:#fe9615;stroke-width:1.5}
+.v-pl .bst{fill:none;stroke:#fe9615;stroke-width:2;opacity:0}
+.v-pl text{font:400 9px var(--mono);fill:var(--ink-muted)}
+.v-pl .fx{right:6%;bottom:6%;width:min(50%,180px);padding:10px 12px}
 .v-pl .fx .t{display:flex;justify-content:space-between;font-size:12px;font-weight:500;color:var(--ink-deep);margin-bottom:6px}
 .v-pl .fr{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:5px 0;border-top:1px solid var(--rule);color:var(--ink-muted)}
 .v-pl .fr b{font-weight:500;color:var(--ink-deep);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -879,11 +889,22 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
         <div class="pc-head"><p class="k">Planet Sandbox</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Throw asteroids, comets and moons at a planet</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
         <div class="vis v-pl" aria-hidden="true"><div class="field"></div>
-          <div class="fl sl"><img class="a" src="assets/planet/a.webp?v=1" alt="" loading="lazy" width="960" height="600"><img class="b" src="assets/planet/b.webp?v=1" alt="" loading="lazy" width="960" height="600"></div>
-          <div class="fl fx"><div class="t"><span>Last hit</span><span class="mono" data-alt="planet">asteroid</span></div>
-            <div class="fr"><span>Size</span><b data-alt="6,000 km">250 km</b></div>
-            <div class="fr"><span>Speed</span><b data-alt="51 km/s">22 km/s</b></div>
-            <div class="fr"><span>Crater</span><b data-alt="Broke apart">2,100 km</b></div>
+          <div class="fl tr"><div class="t"><span>Aim</span><span class="mono">gravity on</span></div>
+            <svg class="orb" viewBox="0 0 300 190"><path class="gd" d="M0 38H300M0 76H300M0 114H300M0 152H300M50 0V190M100 0V190M150 0V190M200 0V190M250 0V190"/>
+              <defs><radialGradient id="plg" cx=".34" cy=".3" r=".8"><stop offset="0" stop-color="#a9a4ff"/><stop offset=".55" stop-color="#635bff"/><stop offset="1" stop-color="#3b2fc9"/></radialGradient><clipPath id="plc"><circle cx="164" cy="80" r="46"/></clipPath></defs>
+              <path class="ob back" d="M72 80a92 22 0 0 1 184 0"/>
+              <circle cx="164" cy="80" r="46" fill="url(#plg)"/><g class="gl" clip-path="url(#plc)"><ellipse cx="164" cy="52" rx="36.5" ry="6.6"/><ellipse cx="164" cy="69" rx="44.7" ry="8.0"/><ellipse cx="164" cy="87" rx="45.5" ry="8.2"/><ellipse cx="164" cy="104" rx="39.2" ry="7.1"/><ellipse cx="164" cy="80" rx="15" ry="46"/><ellipse cx="164" cy="80" rx="33" ry="46"/></g>
+              <g clip-path="url(#plc)"><circle class="cr" cx="119.8" cy="67.3" r="0"><animate attributeName="r" dur="2.6s" repeatCount="indefinite" keyTimes="0;.74;.8;1" values="0;0;9;9"/></circle></g>
+              <path class="ob" d="M256 80a92 22 0 0 1-184 0"/>
+              <circle class="mn" r="7"><animateMotion dur="9s" repeatCount="indefinite" begin="-2s" path="M72 80a92 22 0 1 0 184 0a92 22 0 1 0-184 0"/></circle>
+              <path class="aim" d="M12 150C40 70 80 52 119.8 67.3"/><path class="trv" pathLength="1" d="M12 150C40 70 80 52 119.8 67.3"><animate attributeName="stroke-dashoffset" dur="2.6s" repeatCount="indefinite" keyTimes="0;.74;1" values="1;0;0"/><animate attributeName="opacity" dur="2.6s" repeatCount="indefinite" keyTimes="0;.74;.9;1" values="1;1;0;0"/></path>
+              <path class="ast" d="M-5-2L-2-5L3-4L5 0L3 4L-2 5L-5 2Z"><animateMotion dur="2.6s" repeatCount="indefinite" keyTimes="0;.74;1" keyPoints="0;1;1" calcMode="spline" keySplines=".4 0 .9 .6;0 0 1 1" path="M12 150C40 70 80 52 119.8 67.3" rotate="auto"/><animate attributeName="opacity" dur="2.6s" repeatCount="indefinite" keyTimes="0;.74;.745;1" values="1;1;0;0"/></path>
+              <circle class="bst" cx="119.8" cy="67.3" r="0"><animate attributeName="r" dur="2.6s" repeatCount="indefinite" keyTimes="0;.74;1" values="0;0;24"/><animate attributeName="opacity" dur="2.6s" repeatCount="indefinite" keyTimes="0;.74;1" values="0;1;0"/></circle><circle r="1.8" fill="#fe9615" opacity="0"><animate attributeName="cx" dur="2.6s" repeatCount="indefinite" keyTimes="0;.74;1" values="119.8;119.8;103.8"/><animate attributeName="cy" dur="2.6s" repeatCount="indefinite" keyTimes="0;.74;1" values="67.3;67.3;55.3"/><animate attributeName="opacity" dur="2.6s" repeatCount="indefinite" keyTimes="0;.73;.74;1" values="0;0;1;0"/></circle><circle r="1.8" fill="#fe9615" opacity="0"><animate attributeName="cx" dur="2.6s" repeatCount="indefinite" keyTimes="0;.74;1" values="119.8;119.8;99.8"/><animate attributeName="cy" dur="2.6s" repeatCount="indefinite" keyTimes="0;.74;1" values="67.3;67.3;71.3"/><animate attributeName="opacity" dur="2.6s" repeatCount="indefinite" keyTimes="0;.73;.74;1" values="0;0;1;0"/></circle><circle r="1.8" fill="#fe9615" opacity="0"><animate attributeName="cx" dur="2.6s" repeatCount="indefinite" keyTimes="0;.74;1" values="119.8;119.8;111.8"/><animate attributeName="cy" dur="2.6s" repeatCount="indefinite" keyTimes="0;.74;1" values="67.3;67.3;47.3"/><animate attributeName="opacity" dur="2.6s" repeatCount="indefinite" keyTimes="0;.73;.74;1" values="0;0;1;0"/></circle><circle r="1.8" fill="#fe9615" opacity="0"><animate attributeName="cx" dur="2.6s" repeatCount="indefinite" keyTimes="0;.74;1" values="119.8;119.8;95.8"/><animate attributeName="cy" dur="2.6s" repeatCount="indefinite" keyTimes="0;.74;1" values="67.3;67.3;63.3"/><animate attributeName="opacity" dur="2.6s" repeatCount="indefinite" keyTimes="0;.73;.74;1" values="0;0;1;0"/></circle><circle r="1.8" fill="#fe9615" opacity="0"><animate attributeName="cx" dur="2.6s" repeatCount="indefinite" keyTimes="0;.74;1" values="119.8;119.8;113.8"/><animate attributeName="cy" dur="2.6s" repeatCount="indefinite" keyTimes="0;.74;1" values="67.3;67.3;81.3"/><animate attributeName="opacity" dur="2.6s" repeatCount="indefinite" keyTimes="0;.73;.74;1" values="0;0;1;0"/></circle>
+              <text x="22" y="160">22 km/s</text><text x="81.8" y="55.3">hits</text></svg>
+          </div>
+          <div class="fl fx"><div class="t"><span>Last hit</span><span class="mono">asteroid</span></div>
+            <div class="fr"><span>Size</span><b>250 km</b></div>
+            <div class="fr"><span>Crater</span><b><span data-from="0" data-to="2100">2,100</span> km</b></div>
           </div>
         </div>
       </article>
@@ -1060,7 +1081,7 @@ const PROJECTS={
     p:"A planet you can throw things at. Tap it and an asteroid comes in and hits that spot, or drag from empty space to throw one yourself and let gravity bend its path. The craters glow and cool, and the debris falls back down.",
     l:['Throw asteroids, comets, moons or a whole other planet','Throw something slowly enough and it goes into orbit','Break a moon and the pieces spread into a ring','Hit the planet hard enough and it comes apart, then falls back together','Start from an ocean, desert, ice or lava world'],
     cta:[['Open the sandbox','/planet/']],
-    f:[['Built with','HTML, JavaScript and WebGL with no build step'],['Physics','Gravity on every rock, with craters sized by a published impact formula'],['Simplified','Time runs about 400 times faster than real life'],['Preview','A 250 km asteroid hit, and a planet-sized one']]},
+    f:[['Built with','HTML, JavaScript and WebGL with no build step'],['Physics','Gravity on every rock, with craters sized by a published impact formula'],['Simplified','Time runs about 400 times faster than real life'],['Preview','A 250 km asteroid bending toward the planet and hitting it']]},
   'style-lab':{k:'Design tool',t:'Style Lab',
     p:'I make a lot of decks and websites with AI, and I wanted a faster way to try styles first. Style Lab turns a seed into a full eight-slide deck or a landing page, and every factor that shaped it has its own control.',
     l:['Fourteen factors cover layout, palette, type, shapes and imagery, and you can lock any of them before the next roll','Wildness keeps a roll inside one direction or lets every factor mix freely','The same seed always gives the same design','Copy a design out as an AI prompt, CSS tokens or a style code that brings it back later'],
