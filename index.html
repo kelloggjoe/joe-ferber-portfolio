@@ -468,6 +468,59 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 @media (max-width:700px){.pgrid .pc.wx-c{height:500px}.v-wx .chip{right:16px;bottom:16px}}
 @media (max-width:700px){.v-fish .br{left:5%;top:3%;width:70%}.v-fish .sk{right:5%;bottom:3%;width:54%}.v-fish .sw img{width:calc(var(--w) * 1.5px)}.v-fish .chip{display:none}}
 @media (max-width:700px){.v-cm .plan{left:5%;right:5%;bottom:30%;aspect-ratio:auto;max-width:none}.v-cm .tod{top:auto;bottom:6%;left:5%;right:auto;width:62%}.v-cm .setup,.v-cm .chip{display:none}}
+/* Open Palm */
+.pgrid .pc.op-c{grid-column:1/-1}
+.op-c{--g1:#3fd6c6;--g2:#f44bcc;--g3:#ffd166}
+.pd-vis .v-op .cmb{display:none}.pd-vis .v-op .stage{left:auto;right:0;width:64%;height:88%}.pd-vis .v-op .hud{left:20px;top:20px;width:232px}.pd-vis .v-op .chip{right:20px;bottom:20px}
+.v-op .stage{position:absolute;left:26%;right:26%;bottom:0;height:96%;width:48%;z-index:1;overflow:visible}
+.v-op .mat{fill:rgba(255,255,255,.55);stroke:#d6deea}
+.v-op .ring{fill:none;stroke:#c8a060;stroke-opacity:.5;stroke-width:1.2;stroke-dasharray:4 4}
+.v-op .o,.v-op .f{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.v-op .o{stroke:var(--ink-deep);stroke-width:13}
+.v-op .fj .f{stroke:#fff;stroke-width:9}
+.v-op .fc .f{stroke:#4a4a55;stroke-width:9}
+.v-op .hd{stroke:var(--ink-deep);stroke-width:2.2}
+.v-op .fj .hd{fill:#fff}.v-op .fc .hd{fill:#4a4a55}
+.v-op .sash{fill:none;stroke-width:4.5;stroke-linecap:round}
+.v-op .fj .sash{stroke:#1fb3a5}.v-op .fc .sash{stroke:#e5484d}
+.v-op .gh .o{stroke:#1fb3a5;stroke-width:11;opacity:.2}.v-op .gh .f{stroke:#fff;stroke-width:7;opacity:.5}
+.v-op .gh{opacity:0;transition:opacity .4s var(--ease)}
+.v-op .gh.g1{transition-delay:.35s}.v-op .gh.g2{transition-delay:.2s}
+.live .v-op .gh{opacity:1}
+.v-op .fj{transform-box:view-box;transform-origin:150px 206px;transform:translateX(-10px);transition:transform .7s var(--ease-out) .1s}
+.live .v-op .fj{transform:none}
+.v-op .fc{transform-box:view-box;transform-origin:292px 208px;transform:rotate(-3deg);transition:transform .6s var(--ease-out) .5s}
+.live .v-op .fc{transform:rotate(5deg) translateX(8px)}
+.v-op .hit{fill:none;stroke:#fe9615;stroke-width:2.5;opacity:0}
+.live .v-op .hit{animation:op-hit 2.8s var(--ease-out) .55s infinite}
+@keyframes op-hit{0%{r:0;opacity:1}30%{r:26px;opacity:0}100%{r:26px;opacity:0}}
+.v-op .spk{stroke:#fe9615;stroke-width:2.2;stroke-linecap:round;opacity:0}
+.live .v-op .spk{animation:op-spk 2.8s var(--ease) .55s infinite}
+@keyframes op-spk{0%,22%{opacity:1}30%,100%{opacity:0}}
+.v-op .hud{left:4%;top:8%;width:258px;padding:14px 16px 12px}
+.v-op .t{display:flex;justify-content:space-between;font-size:13px;font-weight:500;color:var(--ink-deep);margin-bottom:8px}
+.v-op .hb{display:grid;grid-template-columns:88px 1fr auto;gap:10px;align-items:center;font-size:11px;color:var(--ink-2);padding:6px 0;border-top:1px solid var(--rule)}
+.v-op .hb s{height:7px;border-radius:4px;background:var(--surface-blue);overflow:hidden;text-decoration:none}
+.v-op .hb i{display:block;height:100%;width:var(--w);border-radius:4px;background:#1fb3a5;transition:width 1.2s var(--ease-out) .4s,background .3s var(--ease) 1.4s}
+.v-op .hb s.cr i{background:#e5484d}
+.v-op .hb.st i{background:linear-gradient(90deg,#f4e7c8,#ffb347)}
+.live .v-op .hb i{width:var(--w2)}
+.live .v-op .hb.st i{background:#e5484d}
+.v-op .hb b{font:500 10px var(--mono);color:#c0234b;opacity:0;transition:opacity .3s var(--ease) 1.5s}
+.v-op .hb:not(.st) b{display:none}
+.live .v-op .hb b{opacity:1}
+.v-op .fo{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-2);padding-top:7px;border-top:1px solid var(--rule)}
+.v-op .fo span{width:88px;margin-right:5px}
+.v-op .fo em{width:24px;height:6px;border-radius:3px;background:var(--surface-blue)}
+.v-op .fo em.on{background:#f0b429}
+.v-op .cmb{right:4%;top:10%;width:258px;padding:14px 16px 10px}
+.v-op .st4{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;font-size:12px;color:var(--ink-2);padding:6px 0;border-top:1px solid var(--rule);transition:color .3s var(--ease)}
+.v-op .st4 kbd{display:grid;place-items:center;width:24px;height:22px;border-radius:5px;border:1px solid var(--rule);font:500 11px var(--mono);color:var(--ink-muted);background:#fff;transition:background .3s var(--ease),color .3s var(--ease),border-color .3s var(--ease);transition-delay:calc(var(--d)*180ms + .2s)}
+.live .v-op .st4 kbd{background:var(--accent-strong);border-color:var(--accent-strong);color:#fff}
+.live .v-op .st4{color:var(--ink-deep)}
+.v-op .chip{right:4%;bottom:8%}
+@media (max-width:1000px){.v-op .stage{left:18%;right:auto;width:64%}.v-op .hud{width:228px}.v-op .cmb{width:228px;top:auto;bottom:22%}}
+@media (max-width:700px){.v-op .stage,.pd-vis .v-op .stage{left:0;right:0;width:100%;height:58%}.v-op .hud,.pd-vis .v-op .hud{left:16px;top:12px;width:auto;right:16px;padding:6px 14px 4px}.v-op .hud .hb:first-of-type{border-top:0}.v-op .cmb,.v-op .hb.st,.v-op .fo,.v-op .hud .t{display:none}.v-op .chip{right:16px;bottom:16px}}
 /* expanded project */
 html:has(.pd[open]){overflow:hidden}
 .pd{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:48px 24px;border:0;background:transparent;overflow-y:auto;overscroll-behavior:contain}
@@ -712,7 +765,7 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
 <section class="work" id="work">
   <div class="guides" aria-hidden="true"><div class="wrap"><span></span><span></span><span></span><span></span></div></div>
   <div class="wrap" style="position:relative">
-    <div class="sec-head reveal"><h2>Selected work. <span>A live product, a train map, a football game, an evolving fish tank, a planet to throw asteroids at, two 3D models, a design tool, and three planning tools I built on my own time.</span></h2></div>
+    <div class="sec-head reveal"><h2>Selected work. <span>A live product, a train map, a football game, a kung fu fighting game, an evolving fish tank, a planet to throw asteroids at, two 3D models, a design tool, and three planning tools I built on my own time.</span></h2></div>
     <div class="pgrid">
       <article class="pc w reveal" data-p="ledger-leagues">
         <div class="pc-head"><p class="k">Ledger Leagues</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Private NFL leagues built on weekly head-to-head picks</button></h3></div>
@@ -908,6 +961,41 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           </div>
         </div>
       </article>
+      <article class="pc op-c reveal" data-p="open-palm">
+        <div class="pc-head"><p class="k">Open Palm</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">A kung fu fight in the browser, where reading your opponent beats mashing</button></h3></div>
+        <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
+        <div class="vis v-op" aria-hidden="true"><div class="field"></div>
+          <svg class="stage" viewBox="0 0 420 240" preserveAspectRatio="xMidYMax meet">
+            <ellipse class="mat" cx="214" cy="214" rx="186" ry="20"/><ellipse class="ring" cx="214" cy="214" rx="120" ry="12"/>
+            <g class="gh g2"><path class="o" d="M150 140L172 104L176 140"/><path class="f" d="M150 140L172 104L176 140"/></g>
+            <g class="gh g1"><path class="o" d="M150 140L194 112L236 124"/><path class="f" d="M150 140L194 112L236 124"/></g>
+            <g class="fj">
+              <path class="o" d="M150 140L141 175L134 206M150 140L205 124L270 117M140 98L160 108L172 94M138 102L124 116L136 102M150 140L138 94"/>
+              <path class="f" d="M150 140L141 175L134 206M150 140L205 124L270 117M140 98L160 108L172 94M138 102L124 116L136 102M150 140L138 94"/>
+              <circle class="hd" cx="131" cy="76" r="13"/><path class="sash" d="M139 136L162 140M141 138L130 156"/>
+            </g>
+            <g class="fc">
+              <path class="o" d="M292 148L276 179L268 208M292 148L302 180L312 208M300 106L282 98L270 84M302 108L320 118L334 106M292 148L303 102"/>
+              <path class="f" d="M292 148L276 179L268 208M292 148L302 180L312 208M300 106L282 98L270 84M302 108L320 118L334 106M292 148L303 102"/>
+              <circle class="hd" cx="310" cy="83" r="13"/><path class="sash" d="M282 144L303 148M302 147L316 162"/>
+            </g>
+            <circle class="hit" cx="276" cy="117" r="0"/><path class="spk" d="M262 102l-8-9M290 102l8-9M260 132l-9 6M292 132l9 6"/>
+          </svg>
+          <div class="fl hud"><div class="t"><span>Round 3</span><span class="mono">exhibition</span></div>
+            <div class="hb"><span>Jade Sash</span><s class="jd"><i style="--w:74%;--w2:74%"></i></s></div>
+            <div class="hb"><span>Crimson Sash</span><s class="cr"><i style="--w:66%;--w2:41%"></i></s></div>
+            <div class="hb st"><span>Structure</span><s><i style="--w:58%;--w2:100%"></i></s><b>broken</b></div>
+            <div class="fo"><span>Focus</span><em class="on"></em><em class="on"></em><em></em></div>
+          </div>
+          <div class="fl cmb"><div class="t"><span>Combo string</span><span class="mono">pause to branch</span></div>
+            <div class="st4" style="--d:0"><kbd>J</kbd><span>Jab</span><span class="mono">light</span></div>
+            <div class="st4" style="--d:1"><kbd>J</kbd><span>Cross</span><span class="mono">light</span></div>
+            <div class="st4" style="--d:2"><kbd>J</kbd><span>Chain punches</span><span class="mono">after a beat</span></div>
+            <div class="st4" style="--d:3"><kbd>K</kbd><span>Side kick</span><span class="mono">heavy</span></div>
+          </div>
+          <div class="chip pop">Iron Gate, structure broken</div>
+        </div>
+      </article>
     </div>
   </div>
 </section>
@@ -1047,6 +1135,11 @@ const PROJECTS={
     l:['Each quadrant of the map lines up with one recommendation','A sample portfolio is loaded so you can try it right away','Your data stays in your browser','The call is a starting point. Dependencies, security and compliance still need a person to look at them'],
     cta:[['Open Modernization Mapper','https://kelloggjoe.github.io/modernization-mapper/',1],['View the code','https://github.com/kelloggjoe/modernization-mapper',1]],
     f:[['Built with','HTML, CSS and JavaScript with no build step'],['Data','Saved in the browser with localStorage'],['Sample data','Illustrative, not from a real client']]},
+  'open-palm':{k:'Browser game',t:'Open Palm',
+    p:"A one-on-one kung fu fighting game in the browser. You fight a single opponent in a lantern-lit dojo. Blocking wears down your structure, a well-timed tap of block parries, and breaking the other fighter's structure opens a takedown. In Exhibition mode two AI fighters go all out against each other at up to one and a half times speed.",
+    l:['A combo tree where pausing between strikes branches into different moves, with named combos for landing a full sequence','Parries and perfect dodges, plus ducks and hops that only beat one attack height','A focus meter that pays for an unblockable strike','An opponent that notices mashing and starts parrying it','Exhibition mode, with a directed camera that cuts between angles','Mannequin fighters animated from about 140 poses written in code, with sound that is also made in code'],
+    cta:[['Play Open Palm','/open-palm/']],
+    f:[['Built with','three.js and plain JavaScript with no build step'],['Controls','Keyboard and mouse, or a gamepad. On a phone you can watch Exhibition mode'],['Modes','Four difficulty levels, plus Exhibition']]},
   'go-live-readiness':{k:'Planning tool',t:'Go-Live Readiness',
     p:'A command center for launch-readiness meetings. Workstream checklists, a readiness score, launch blockers and an editable risk register share one screen.',
     l:['A readiness score for every workstream','Launch blockers pulled to the top before the go or no-go call','A risk register you can edit in place','Changes save in your browser and reset whenever you want'],
