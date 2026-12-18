@@ -472,13 +472,46 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 .v-wx .wx-paint{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;opacity:0;transition:opacity .9s var(--ease)}
 .v-wx .wx-paint.on{opacity:1;transition-duration:.25s}
 .v-wx .chip{right:24px;bottom:24px}
-.pgrid .pc.apt-c{grid-column:1/-1;height:560px}
-.v-apt::before{display:none}
-.v-apt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:1}
-.v-apt .st{opacity:0;transition:opacity 1.4s var(--ease)}
-.live .v-apt .st{opacity:1}
-.v-apt .chip{right:24px;bottom:24px}
-@media (max-width:700px){.pgrid .pc.apt-c{height:500px}.v-apt .chip{right:16px;bottom:16px}}
+.pgrid .pc.apt-c{grid-column:1/-1;--g1:#635bff;--g2:#f44bcc;--g3:#c5c0ff}
+.v-apt .iso{position:absolute;left:1%;top:0;width:72%;height:100%;z-index:1}
+.v-apt polygon{stroke-linejoin:round}
+.v-apt .fl0{fill:#fff;stroke:#d6deea;stroke-width:.6}
+.v-apt .fl1{fill:#f6f5ff;stroke:#e1e0fb;stroke-width:.5}
+.v-apt .fl2{fill:#eceefb;stroke:#dcdff5;stroke-width:.5}
+.v-apt .flb{fill:#f7f9fc;stroke:#d6deea;stroke-width:.6}
+.v-apt .rug{fill:#e6e8ff}
+.v-apt .w polygon{stroke:rgba(10,37,64,.13);stroke-width:.5}
+.v-apt .w .t{fill:#fff}.v-apt .w .l{fill:#e6e8ff;stroke:#e6e8ff}.v-apt .w .r{fill:#c3c5fb;stroke:#c3c5fb}
+.v-apt .f polygon{stroke:rgba(10,37,64,.1);stroke-width:.4}
+.v-apt .f .t{fill:#f1efff}.v-apt .f .l{fill:#d9d7ff}.v-apt .f .r{fill:#b4b1fa}
+.v-apt .f.hot .t{fill:#f1efff}.v-apt .f.hot .l{fill:#8f88ff}.v-apt .f.hot .r{fill:#5b52f0}
+.v-apt .g polygon{fill:rgba(128,202,255,.16);stroke:none}.v-apt .g .l,.v-apt .g .r{fill:rgba(128,202,255,.22)}
+.v-apt .g .t{fill:rgba(99,91,255,.45)}
+.v-apt .f,.v-apt .w,.v-apt .g{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(.25);opacity:0;transition:transform .9s var(--ease-out),opacity .35s var(--ease);transition-delay:calc(var(--d)*7ms)}
+.reveal.in .v-apt .f,.reveal.in .v-apt .w,.reveal.in .v-apt .g,.pd-vis .v-apt .f,.pd-vis .v-apt .w,.pd-vis .v-apt .g{transform:none;opacity:1}
+.v-apt .path{fill:none;stroke:#635bff;stroke-width:1.6;stroke-dasharray:5 4;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.live .v-apt .path{animation:march 1.2s linear infinite}
+.v-apt .stop{fill:#fff;stroke:#635bff;stroke-width:1.2}
+.v-apt .stop.on{fill:#635bff}
+.v-apt .ring{fill:none;stroke:#635bff;stroke-width:1;opacity:.5}
+.v-apt .me{fill:#f44bcc;stroke:#fff;stroke-width:1.2;opacity:0;transition:opacity .5s var(--ease) .4s}
+.live .v-apt .me{opacity:1}
+.v-apt .modes{left:4%;top:6%;display:flex;gap:2px;padding:4px;border-radius:999px;font-size:12px;color:var(--ink-2)}
+.v-apt .modes span{padding:6px 12px;border-radius:999px;transition:background .5s var(--ease),color .5s var(--ease)}
+.v-apt .modes .on{background:var(--accent-strong);color:#fff}
+.live .v-apt .modes .on{background:transparent;color:var(--ink-2)}
+.live .v-apt .modes .tr{background:var(--accent-strong);color:#fff}
+.v-apt .tourp{right:4%;bottom:12%;width:min(30%,290px);min-width:236px;padding:14px 16px}
+.v-apt .tourp .bt span{white-space:nowrap}
+.v-apt .tourp .t{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:500;color:var(--ink-deep)}
+.v-apt .tourp p{margin:8px 0 12px;font-size:12px;line-height:1.5;color:var(--ink-2)}
+.v-apt .tourp p b{display:block;font-size:15px;font-weight:500;color:var(--ink-deep);margin-bottom:2px}
+.v-apt .tourp .bt{display:flex;gap:6px;font-size:12px}
+.v-apt .tourp .bt span{padding:6px 12px;border-radius:999px;border:1px solid var(--rule);color:var(--ink-2)}
+.v-apt .tourp .bt .go{margin-left:auto;background:var(--accent-strong);border-color:var(--accent-strong);color:#fff;transition:transform .2s var(--ease)}
+.live .v-apt .tourp .bt .go{transform:scale(.96)}
+.v-apt .chip{left:4%;bottom:9%}
+@media (max-width:700px){.v-apt .iso{left:0;right:0;width:100%;top:10%;height:80%}.v-apt .modes{left:4%;top:3%;font-size:11px}.v-apt .modes span{padding:5px 9px}.v-apt .tourp,.v-apt .chip{display:none}}
 @media (max-width:700px){.pgrid .pc.wx-c{height:500px}.v-wx .chip{right:16px;bottom:16px}}
 @media (max-width:700px){.v-fish .br{left:5%;top:3%;width:70%}.v-fish .sk{right:5%;bottom:3%;width:54%}.v-fish .sw img{width:calc(var(--w) * 1.5px)}.v-fish .chip{display:none}}
 @media (max-width:700px){.v-cm .plan{left:5%;right:5%;bottom:30%;aspect-ratio:auto;max-width:none}.v-cm .tod{top:auto;bottom:6%;left:5%;right:auto;width:62%}.v-cm .setup,.v-cm .chip{display:none}}
@@ -921,9 +954,11 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
       <article class="pc apt-c reveal" data-p="apartment" data-g="places">
         <div class="pc-head"><p class="k">Apartment Walkthrough</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Walk through my apartment in 3D, rebuilt from a video tour</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
-        <div class="vis v-apt" aria-hidden="true">
-          <img src="assets/apartment/dollhouse.webp?v=1" alt="" width="1600" height="773" loading="lazy"><img class="st" src="assets/apartment/dining.webp?v=1" alt="" width="1600" height="773" loading="lazy">
-          <div class="chip pop">Tour stop: the dining corner</div>
+        <div class="vis v-apt" aria-hidden="true"><div class="field"></div>
+          <svg class="iso apt" viewBox="0 0 440 256" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="fl modes"><span class="on">Dollhouse</span><span>Walk</span><span>Floor plan</span><span class="tr">Tour</span></div>
+          <div class="fl tourp"><div class="t">Tour<span class="mono" data-alt="stop 10 of 10">stop 9 of 10</span></div><p><b data-alt="Balcony">Dining</b><span data-alt="Out on the wraparound balcony, looking out over the city.">The table runs along the west glass, short end to the corner column.</span></p><div class="bt"><span>Exit</span><span>Pause</span><span class="go">Next stop</span></div></div>
+          <div class="chip pop">Rebuilt from a video tour</div>
         </div>
       </article>
       <article class="pc snack-c reveal" data-p="snack-league" data-g="games">
@@ -1187,7 +1222,7 @@ const PROJECTS={
     p:"A 3D model of my apartment, with the furniture and decorations where they actually were. I rebuilt it from a walkthrough video, a few photos and the building's floor plan, so you can walk through it like you're standing in it or look down on it like a floor plan on a listing.",
     l:['A guided tour starts at the front door, goes through both bedrooms and bathrooms, the living room, kitchen and dining corner, and ends out on the balcony','Walk it yourself with the keyboard and mouse, or with a joystick on a phone','Switch to a dollhouse view to orbit the whole unit, or a floor plan with room sizes','Jump to any room from the bar along the bottom','The framed photos are rough stand-ins for the real ones'],
     cta:[['Take the tour','/apartment/#tour'],['Walk through it','/apartment/']],
-    f:[['Built with','three.js'],['Layout','Traced from a walkthrough video, photos and the floor plan'],['Preview','The dollhouse view, then the dining corner from the tour']]},
+    f:[['Built with','three.js'],['Layout','Traced from a walkthrough video, photos and the floor plan'],['Preview','The dollhouse view with the tour route, from the entry to the balcony']]},
   'planet':{k:'Simulation',t:'Planet Sandbox',
     p:"A planet you can throw things at. Tap it and an asteroid comes in and hits that spot, or drag from empty space to throw one yourself and let gravity bend its path. The craters glow and cool, and the debris falls back down.",
     l:['Throw asteroids, comets, moons or a whole other planet','Throw something slowly enough and it goes into orbit','Break a moon and the pieces spread into a ring','Hit the planet hard enough and it comes apart, then falls back together','Start from an ocean, desert, ice or lava world'],
@@ -1330,6 +1365,60 @@ document.querySelectorAll('svg.iso').forEach(svg=>{
   o+=fp+polygon('sel',[[.9,.5],[9.4,.5],[9.4,7.6],[.9,7.6]])+tw;
   const walk=(a,b,d,beg,c='')=>`<circle r="2.6"${c?` class="${c}"`:''}><animateMotion dur="${d}s" begin="${beg}s" repeatCount="indefinite" path="M${P(...a)}L${P(...b)}"/></circle>`;
   o+='<g class="ppl">'+walk([3.3,.3],[3.3,7.7],9,-1)+walk([3.7,7.7],[3.7,.3],11,-5,'a')+walk([.3,5.3],[9.7,5.3],10,-3)+walk([9.7,5.7],[.3,5.7],8,-6,'a')+walk([3.3,.3],[3.3,7.7],9,-6)+'</g>';
+  svg.innerHTML=o;
+});
+document.querySelectorAll('svg.iso.apt').forEach(svg=>{
+  const W=10.2,P=(x,z,y=0)=>[(220+(x+z-8.8)*16.5).toFixed(1),(130+(z-x-.35)*8.9-y*14).toFixed(1)].join(',');
+  const pts=a=>a.map(p=>P(...p)).join(' ');
+  const quad=(x1,z1,x2,z2,y=0)=>pts([[x1,z1,y],[x2,z1,y],[x2,z2,y],[x1,z2,y]]);
+  let o='';const fl=(c,x1,z1,x2,z2)=>o+=`<polygon class="${c}" points="${quad(x1,z1,x2,z2)}"/>`;
+  fl('flb',-1.8,-1.07,W,0);fl('flb',-1.8,0,0,W);fl('fl0',0,0,W,W);
+  fl('fl1',6.05,0,W,5.1);fl('fl1',0,6.2,3.8,W);fl('fl2',4.7,8.4,7.45,W);
+  o+=`<polygon class="fl2" points="${pts([[6.95,5.1],[W,5.1],[W,8.5],[9.6,8.5],[6.95,5.85]])}"/>`;
+  fl('rug',4.3,1.7,5.5,4.1);fl('rug',0.55,0.85,2.55,3.05);fl('rug',1.2,7.6,3.3,9.6);
+  // prisms: footprint, height, kind. Faces facing the viewer (southwest) get drawn.
+  const items=[];
+  const prism=(fp,h,k,y0=0)=>{
+    let g='';for(let i=0;i<fp.length;i++){const a=fp[i],b=fp[(i+1)%fp.length],nx=b[1]-a[1],nz=a[0]-b[0];
+      if(-nx+nz<=0)continue;g+=`<polygon class="${Math.abs(nx)>Math.abs(nz)?'l':'r'}" points="${pts([[a[0],a[1],y0],[b[0],b[1],y0],[b[0],b[1],y0+h],[a[0],a[1],y0+h]])}"/>`}
+    g+=`<polygon class="t" points="${pts(fp.map(p=>[p[0],p[1],y0+h]))}"/>`;
+    const cx=fp.reduce((s,p)=>s+p[0],0)/fp.length,cz=fp.reduce((s,p)=>s+p[1],0)/fp.length;
+    items.push({d:cz-cx,k,g});
+  };
+  const bx=(x1,z1,x2,z2,h,k='f')=>prism([[x1,z1],[x2,z1],[x2,z2],[x1,z2]],h,k);
+  const T=.06,WH=1.15;
+  const segs=(a,b,gaps=[])=>{const r=[];let s=a;gaps.forEach(([g1,g2])=>{r.push([s,g1]);s=g2});r.push([s,b]);return r};
+  const wx=(z,x1,x2,gaps,k='w',h=WH)=>segs(x1,x2,gaps).forEach(([a,b])=>{for(let x=a;x<b-1e-3;x+=.7)bx(x,z-T,Math.min(b,x+.7),z+T,h,k)});
+  const wz=(x,z1,z2,gaps,k='w',h=WH)=>segs(z1,z2,gaps).forEach(([a,b])=>{for(let z=a;z<b-1e-3;z+=.7)bx(x-T,z,x+T,Math.min(b,z+.7),h,k)});
+  // outer shell, glass on the north and west
+  wx(0,0.95,9.0,[],'g',WH);wx(0,9.0,W);wz(0,0.45,3.45,[],'g',WH);wz(0,3.45,6.35);wz(0,6.35,9.0,[],'g',WH);wz(0,9.0,W);
+  wx(W,0,W,[[8.8,9.7]]);wz(W,0,W);bx(-T,-T,0.95,0.45,WH,'w');
+  wx(-1.07,-1.8,W,[],'g',.5);wz(-1.8,-1.07,W,[],'g',.5);
+  // interior walls
+  wz(6.05,0,5.1);wx(5.1,6.05,W,[[6.12,7.02],[7.32,8.2]]);wz(8.3,3.7,5.1);wx(3.7,8.3,W,[[8.6,9.4]]);wz(6.95,5.1,5.85);
+  for(let i=0;i<5;i++){const t0=i/5,t1=(i+1)/5,L=(t)=>[6.95+2.65*t,5.85+2.65*t],a=L(t0),b=L(t1);
+    prism([[a[0]-.05,a[1]+.05],[a[0]+.05,a[1]-.05],[b[0]+.05,b[1]-.05],[b[0]-.05,b[1]+.05]],WH,'w')}
+  wx(8.5,9.6,W);wz(8.35,8.45,W);wx(8.45,7.45,8.35);wz(7.45,8.4,W);wx(8.4,3.8,7.45,[[6.15,7.08]]);wz(4.7,8.4,W);
+  wz(3.8,6.2,W,[[7.22,8.3]]);wx(6.2,0,5.6);wx(7.0,3.8,5.6);wz(5.6,6.2,7.0);bx(2.78,5.74,3.18,6.14,WH,'w');
+  // furniture
+  bx(.95,1.25,2.15,2.65,.62,'f hot');[1.45,1.95,2.45].forEach(z=>{bx(.62,z-.16,.9,z+.16,.4,'f hot');bx(2.2,z-.16,2.48,z+.16,.4,'f hot')});
+  bx(.06,3.7,1.95,4.45,.75);bx(0,5.55,1.86,6.14,.75);bx(1.86,5.45,2.7,6.14,1.55);
+  bx(3.25,1.5,4.05,4.3,.62);bx(4.6,2.45,5.2,3.35,.36);bx(5.6,1.8,5.98,4.0,.48);bx(3.4,.4,4.0,1.0,.55);
+  bx(7.9,1.1,10.05,3.05,.5);bx(9.9,1.0,10.12,3.15,1.0);bx(9.62,.55,10.05,.95,.45);bx(9.62,3.2,10.05,3.6,.45);
+  bx(9.6,3.76,10.12,5.0,1.3);bx(8.4,4.62,9.55,5.0,1.3);
+  bx(9.38,5.2,10.12,6.58,.45);bx(8.7,5.22,9.1,5.6,.35);
+  bx(.08,6.3,2.6,6.72,1.6);bx(.12,8.7,1.15,10.1,.62);bx(1.8,8.1,2.6,8.7,.6);bx(.15,6.85,.5,7.2,1.0);
+  bx(6.85,8.6,7.38,9.8,.68);bx(6.4,9.5,6.8,10.08,.35);bx(4.78,8.45,5.6,10.1,.08);
+  bx(-1.3,1.6,-.7,2.4,.35);bx(-1.35,2.7,-.75,3.3,.35);
+  items.sort((a,b)=>a.d-b.d).forEach((it,i)=>o+=`<g class="${it.k.split(' ')[0]}${it.k.includes('hot')?' hot':''}" style="--d:${Math.min(i,90)}">${it.g}</g>`);
+  // tour path, entry to the balcony
+  const R=[[9.3,9.72],[9.1,8.6],[8.7,8.05],[7.1,7.88],[4.7,7.88],[3.05,7.8],[4.7,7.88],[6.35,6.75],[6.55,5.6],[6.8,4.5],[7.0,3.6],[7.55,4.0],[7.75,4.75],[7.75,5.5],[7.7,4.6],[6.6,5.0],[5.6,5.3],[4.5,5.25],[2.6,5.0],[2.5,3.2],[.75,3.22],[.66,2.5],[.3,1.6],[-.55,1.6],[-.55,.2],[.6,-.55],[3.2,-.55]];
+  const d='M'+R.map(p=>P(p[0],p[1],.05)).join('L');
+  o+=`<path class="path" d="${d}"/>`;
+  [[9.3,9.72],[3.05,7.8],[6.8,4.5],[7.0,3.6],[7.75,5.5],[5.6,5.3],[2.5,3.2],[3.2,-.55]].forEach(p=>o+=`<circle class="stop" r="2.6" cx="${P(p[0],p[1],.05).split(',')[0]}" cy="${P(p[0],p[1],.05).split(',')[1]}"/>`);
+  const [dx,dy]=P(.75,3.22,.05).split(',');
+  o+=`<circle class="ring" cx="${dx}" cy="${dy}" r="4"><animate attributeName="r" values="4;10" dur="1.8s" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;0" dur="1.8s" repeatCount="indefinite"/></circle><circle class="stop on" r="3.2" cx="${dx}" cy="${dy}"/>`;
+  o+=`<circle class="me" r="3.4"><animateMotion dur="26s" repeatCount="indefinite" path="${d}"/></circle>`;
   svg.innerHTML=o;
 });
 {const pf=document.querySelector('.portrait');
