@@ -387,8 +387,10 @@ input,select,option{font-family:Bar,Georgia}
 </pattern>
 <path id="scriptR" d="M24 91C-1 36 186 9 165 63C155 89 99 105 72 103M93 57L41 162M77 103C128 91 88 156 138 152 M197 96C188 69 123 121 143 141C159 156 195 95 198 88C164 161 206 132 234 98C275 49 271 17 252 42C236 62 205 138 232 131C262 125 322 11 302 24C285 30 249 133 278 124C291 121 307 93 319 73C305 94 298 126 321 115C334 109 350 83 360 66C344 106 309 184 288 164C273 147 359 111 383 89"/>
 <path id="swash" d="M35 203 Q204 141 428 140L447 166Q225 147 35 203Z"/>
+<mask id="inkMask" maskUnits="userSpaceOnUse" x="-80" y="-80" width="640" height="400"><g id="inkPaths" fill="none" stroke="#fff" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"></g></mask>
 </defs>
 <g transform="translate(17 3) skewX(-5)" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<g id="ink">
 <use href="#scriptR" stroke="#142c3a" stroke-width="47" transform="translate(0 6)"/>
 <use href="#scriptR" stroke="#8596b4" stroke-width="43" transform="translate(0 3)"/>
 <use href="#scriptR" stroke="#ffffff" stroke-width="42"/>
@@ -396,15 +398,16 @@ input,select,option{font-family:Bar,Georgia}
 <use href="#scriptR" stroke="url(#redWool)" stroke-width="34"/>
 <use href="#scriptR" stroke="#9c1728" stroke-width="22" transform="translate(0 1.5)"/>
 <image id="braid" x="-12" y="-12" width="420" height="200"/>
-<use href="#swash" fill="url(#redWool)" stroke="#fff" stroke-width="5"/>
-<path d="M56 195Q223 144 429 151" stroke="#fff7df" stroke-width="2" stroke-dasharray="5 5"/>
 </g>
-<g transform="translate(433 72) rotate(18)">
+<g id="swashG"><use href="#swash" fill="url(#redWool)" stroke="#fff" stroke-width="5"/>
+<path d="M56 195Q223 144 429 151" stroke="#fff7df" stroke-width="2" stroke-dasharray="5 5"/></g>
+</g>
+<g id="dot" transform="translate(433 72) rotate(18)">
 <circle r="39" fill="url(#whiteWool)" stroke="#183440" stroke-width="5"/>
 <path d="M-26-28Q-1 0-26 28M26-28Q1 0 26 28" stroke="#c63031" stroke-width="7" stroke-dasharray="3 4"/>
 <path d="M-26-28Q-1 0-26 28M26-28Q1 0 26 28" stroke="#a92831" stroke-width="1.5"/>
 </g>
-<g transform="rotate(-5 280 211)">
+<g id="park" transform="rotate(-5 280 211)">
 <text x="253" y="239" text-anchor="middle" fill="url(#whiteWool)" font-family="Stitch" font-size="73" letter-spacing="6" paint-order="stroke" stroke="#143745" stroke-width="12" stroke-linejoin="round">PARK</text>
 </g></svg>
 </div>
@@ -2269,6 +2272,54 @@ function showModes(){
  $('menu').classList.remove('opening');pickMode(selection);document.activeElement.blur()
 }
 $('begin').onclick=showModes;
+(function writeLogo(){
+ const ink=$('ink'),dot=$('dot'),holder=$('inkPaths'),extras=[$('swashG'),$('park')];
+ if(!ink||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ // The script sits in a translate(17 3) skewX(-5) group; the ball is drawn outside it.
+ const skew=Math.tan(-5*Math.PI/180),outer=p=>({x:17+p.x+skew*p.y,y:3+p.y}),rest={x:433,y:72};
+ const parts=$('scriptR').getAttribute('d').match(/M[^M]+/g).map(d=>{
+  const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);holder.append(p);
+  const len=p.getTotalLength();p.style.strokeDasharray=len+' '+(len+60);p.style.strokeDashoffset=len;p.style.visibility='hidden';
+  return {p,len}
+ });
+ const speed=parts.reduce((s,a)=>s+a.len,0)/1.75,steps=[];
+ let from={x:rest.x-150,y:-190};
+ for(const part of parts){
+  const start=outer(part.p.getPointAtLength(0));
+  steps.push({hop:true,from,to:start,dur:from.y<0?.34:.15});
+  steps.push({part,dur:part.len/speed});
+  from=outer(part.p.getPointAtLength(part.len))
+ }
+ steps.push({hop:true,from,to:rest,dur:.26,last:true});
+ ink.setAttribute('mask','url(#inkMask)');
+ for(const e of extras)e.style.opacity=0;
+ let t0=null,spin=0,lastX=rest.x,lastY=rest.y;
+ const place=(x,y,squash=1)=>{spin+=Math.hypot(x-lastX,y-lastY)/39*57.3;lastX=x;lastY=y;dot.setAttribute('transform','translate('+x.toFixed(2)+' '+y.toFixed(2)+') rotate('+(18+spin).toFixed(1)+') scale('+(2-squash).toFixed(3)+' '+squash.toFixed(3)+')')};
+ function finish(){
+  ink.removeAttribute('mask');dot.setAttribute('transform','translate(433 72) rotate(18)');
+  for(const e of extras){e.style.transition='opacity .35s';e.style.opacity=1}
+ }
+ function frame(now){
+  if(!$('menu').classList.contains('opening'))return finish();
+  if(t0===null)t0=now+450;
+  let t=(now-t0)/1000;
+  if(t<0){dot.setAttribute('transform','translate(-999 -999)');return requestAnimationFrame(frame)}
+  for(const s of steps){
+   if(t>s.dur){t-=s.dur;if(s.part){s.part.p.style.visibility='';s.part.p.style.strokeDashoffset=0}continue}
+   const k=t/s.dur;
+   if(s.part){
+    const d=s.part.len*k;s.part.p.style.visibility='';s.part.p.style.strokeDashoffset=s.part.len-d;
+    const q=outer(s.part.p.getPointAtLength(d));place(q.x,q.y)
+   }else{
+    const e=s.last?1-(1-k)**2:k,lift=Math.sin(Math.PI*k)*(s.from.y<0?40:18+Math.hypot(s.to.x-s.from.x,s.to.y-s.from.y)*.25);
+    place(s.from.x+(s.to.x-s.from.x)*e,s.from.y+(s.to.y-s.from.y)*e-lift,s.last&&k>.8?1-Math.sin(Math.PI*(k-.8)/.2)*.18:1)
+   }
+   return requestAnimationFrame(frame)
+  }
+  finish()
+ }
+ requestAnimationFrame(frame)
+})();
 modes.forEach((b,i)=>{
  b.onpointerenter=e=>{if(e.pointerType!=='touch')pickMode(i)};
  b.onfocus=()=>pickMode(i);
