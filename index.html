@@ -472,6 +472,13 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 .v-wx .wx-paint{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;opacity:0;transition:opacity .9s var(--ease)}
 .v-wx .wx-paint.on{opacity:1;transition-duration:.25s}
 .v-wx .chip{right:24px;bottom:24px}
+.pgrid .pc.apt-c{grid-column:1/-1;height:560px}
+.v-apt::before{display:none}
+.v-apt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:1}
+.v-apt .st{opacity:0;transition:opacity 1.4s var(--ease)}
+.live .v-apt .st{opacity:1}
+.v-apt .chip{right:24px;bottom:24px}
+@media (max-width:700px){.pgrid .pc.apt-c{height:500px}.v-apt .chip{right:16px;bottom:16px}}
 @media (max-width:700px){.pgrid .pc.wx-c{height:500px}.v-wx .chip{right:16px;bottom:16px}}
 @media (max-width:700px){.v-fish .br{left:5%;top:3%;width:70%}.v-fish .sk{right:5%;bottom:3%;width:54%}.v-fish .sw img{width:calc(var(--w) * 1.5px)}.v-fish .chip{display:none}}
 @media (max-width:700px){.v-cm .plan{left:5%;right:5%;bottom:30%;aspect-ratio:auto;max-width:none}.v-cm .tod{top:auto;bottom:6%;left:5%;right:auto;width:62%}.v-cm .setup,.v-cm .chip{display:none}}
@@ -911,6 +918,14 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           <div class="chip pop">Same view, with a storm coming in</div>
         </div>
       </article>
+      <article class="pc apt-c reveal" data-p="apartment" data-g="places">
+        <div class="pc-head"><p class="k">Apartment Walkthrough</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Walk through my apartment in 3D, rebuilt from a video tour</button></h3></div>
+        <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
+        <div class="vis v-apt" aria-hidden="true">
+          <img src="assets/apartment/dollhouse.webp?v=1" alt="" width="1600" height="773" loading="lazy"><img class="st" src="assets/apartment/dining.webp?v=1" alt="" width="1600" height="773" loading="lazy">
+          <div class="chip pop">Tour stop: the dining corner</div>
+        </div>
+      </article>
       <article class="pc snack-c reveal" data-p="snack-league" data-g="games">
         <div class="pc-head"><p class="k">Snack League</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Eleven-on-eleven football where every player is a snack</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
@@ -1168,6 +1183,11 @@ const PROJECTS={
     l:['Left to right is southwest to northwest, and bottom to top is about 90 miles out to right overhead','The sun, clouds, wind, fog and temperature come from current conditions','It paints itself when you open the page and keeps adding strokes','A small weather panel has a simple view and a detailed one','If the radar is clear, you can paint a sample thunderstorm, snow, fog, sunset or night'],
     cta:[['Open the painting','/weather/']],
     f:[['Built with','HTML, JavaScript and WebGL with no build step'],['Radar','NEXRAD, from the Iowa Environmental Mesonet'],['Weather','Open-Meteo'],['Preview','The sample sunset and thunderstorm']]},
+  'apartment':{k:'3D model',t:'Apartment Walkthrough',
+    p:"A 3D model of my apartment, with the furniture and decorations where they actually were. I rebuilt it from a walkthrough video, a few photos and the building's floor plan, so you can walk through it like you're standing in it or look down on it like a floor plan on a listing.",
+    l:['A guided tour starts at the front door, goes through both bedrooms and bathrooms, the living room, kitchen and dining corner, and ends out on the balcony','Walk it yourself with the keyboard and mouse, or with a joystick on a phone','Switch to a dollhouse view to orbit the whole unit, or a floor plan with room sizes','Jump to any room from the bar along the bottom','The framed photos are rough stand-ins for the real ones'],
+    cta:[['Take the tour','/apartment/#tour'],['Walk through it','/apartment/']],
+    f:[['Built with','three.js'],['Layout','Traced from a walkthrough video, photos and the floor plan'],['Preview','The dollhouse view, then the dining corner from the tour']]},
   'planet':{k:'Simulation',t:'Planet Sandbox',
     p:"A planet you can throw things at. Tap it and an asteroid comes in and hits that spot, or drag from empty space to throw one yourself and let gravity bend its path. The craters glow and cool, and the debris falls back down.",
     l:['Throw asteroids, comets, moons or a whole other planet','Throw something slowly enough and it goes into orbit','Break a moon and the pieces spread into a ring','Hit the planet hard enough and it comes apart, then falls back together','Start from an ocean, desert, ice or lava world'],
