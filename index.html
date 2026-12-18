@@ -516,7 +516,6 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 @media (max-width:700px){.v-fish .br{left:5%;top:3%;width:70%}.v-fish .sk{right:5%;bottom:3%;width:54%}.v-fish .sw img{width:calc(var(--w) * 1.5px)}.v-fish .chip{display:none}}
 @media (max-width:700px){.v-cm .plan{left:5%;right:5%;bottom:30%;aspect-ratio:auto;max-width:none}.v-cm .tod{top:auto;bottom:6%;left:5%;right:auto;width:62%}.v-cm .setup,.v-cm .chip{display:none}}
 /* Open Palm */
-.pgrid .pc.rp-c{grid-column:1/-1}
 .rp-c{--g1:#fe9615;--g2:#635bff;--g3:#ffd7a8}
 .v-rp .park{position:absolute;left:24%;width:52%;bottom:0;height:100%;z-index:1;overflow:visible}
 .v-rp .gr{fill:#eef0fd}.v-rp .gs{fill:#e3e6fb}
@@ -554,9 +553,8 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 .v-rp .st4.on,.live .v-rp .st4.pw{color:var(--ink-deep)}
 .v-rp .chip{right:4%;bottom:8%}
 .pd-vis .v-rp .sw{display:none}.pd-vis .v-rp .park{left:auto;right:0;width:66%}.pd-vis .v-rp .rsb{left:20px;top:20px;width:226px}.pd-vis .v-rp .chip{right:20px;bottom:20px}
-@media (max-width:1000px){.v-rp .park{left:16%;width:68%}.v-rp .rsb{width:220px}.v-rp .sw{width:228px;top:auto;bottom:20%}}
+@media (min-width:701px){.v-rp .park{left:-2%;width:104%;height:96%}.v-rp .rsb{left:5%;top:4%;width:212px;padding:12px 14px 10px}.v-rp .rtr{padding:5px 0}.v-rp .sw{right:5%;top:auto;bottom:7%;width:214px;padding:12px 14px 6px}.v-rp .sw .st4:nth-of-type(n+5){display:none}.v-rp .chip{display:none}}
 @media (max-width:700px){.v-rp .park{left:-4%;width:108%;height:78%}.v-rp .sw,.v-rp .chip{display:none}.v-rp .rsb{left:4%;top:4%;width:176px;padding:10px 12px 8px}.v-rp .rtr{font-size:11px;padding:5px 0}.v-rp .rt{font-size:12px;margin-bottom:5px}}
-.pgrid .pc.op-c{grid-column:1/-1}
 .op-c{--g1:#3fd6c6;--g2:#f44bcc;--g3:#ffd166}
 .pd-vis .v-op .cmb{display:none}.pd-vis .v-op .stage{left:auto;right:0;width:64%;height:88%}.pd-vis .v-op .hud{left:20px;top:20px;width:232px}.pd-vis .v-op .chip{right:20px;bottom:20px}
 .v-op .stage{position:absolute;left:26%;right:26%;bottom:0;height:96%;width:48%;z-index:1;overflow:visible}
@@ -595,7 +593,8 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 .v-op .st4.on kbd{background:var(--accent-strong);border-color:var(--accent-strong);color:#fff}
 .v-op .st4.on{color:var(--ink-deep)}
 .v-op .chip{right:4%;bottom:8%}
-@media (max-width:1000px){.v-op .stage{left:18%;right:auto;width:64%}.v-op .hud{width:228px}.v-op .cmb{width:228px;top:auto;bottom:22%}}
+@media (min-width:701px){.v-op .stage{left:12%;right:auto;width:76%}.v-op .hud{left:4%;top:4%;width:206px;padding:12px 14px 10px}.v-op .cmb{right:4%;top:16%;bottom:auto;width:228px;padding:12px 14px 6px}.v-op .cmb .st4:nth-of-type(n+4){display:none}.v-op .chip{display:none}}
+@media (min-width:701px) and (max-width:1000px){.v-op .cmb{display:none}}
 @media (max-width:700px){.v-op .stage,.pd-vis .v-op .stage{left:0;right:0;width:100%;height:58%}.v-op .hud,.pd-vis .v-op .hud{left:16px;top:12px;width:auto;right:16px;padding:6px 14px 4px}.v-op .hud .hb:first-of-type{border-top:0}.v-op .cmb,.v-op .hud{display:none}.v-op .chip{right:16px;bottom:16px}}
 /* expanded project */
 html:has(.pd[open]){overflow:hidden}
@@ -647,6 +646,7 @@ html:has(.pd[open]){overflow:hidden}
 /* With a filter on, card widths change so every row still fills. "All" keeps the usual layout. */
 @media (min-width:1001px){
   .pgrid[data-f=tools] .pc.sx-c,.pgrid[data-f=games] .pc{grid-column:span 3}
+  .pgrid[data-f=games] .pc.fish-c{grid-column:1/-1}
   .pgrid[data-f=tools] .pc:not(.w):not(.sx-c){order:1}
   .pgrid[data-f=places]{grid-auto-flow:row dense}
 }
@@ -654,6 +654,7 @@ html:has(.pd[open]){overflow:hidden}
   .pgrid[data-f=tools] .pc.w{grid-column:1/-1}
   .pgrid[data-f=places]{grid-auto-flow:row dense}
   .pgrid[data-f=places] .pc.cm-c,.pgrid[data-f=games] .pc.pc{grid-column:span 1}
+  .pgrid[data-f=games] .pc.fish-c{grid-column:1/-1}
 }
 .pc.reveal{transition:opacity .55s var(--ease-out),transform .65s var(--ease-out),box-shadow .35s var(--ease)}
 
@@ -992,7 +993,7 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
         </div>
       </article>
       <article class="pc apt-c reveal" data-p="apartment" data-g="places">
-        <div class="pc-head"><p class="k">Apartment Walkthrough</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Walk through my apartment in 3D, rebuilt from a video tour</button></h3></div>
+        <div class="pc-head"><p class="k">Apartment Walkthrough</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">My apartment, rebuilt in 3D</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
         <div class="vis v-apt" aria-hidden="true"><div class="field"></div>
           <svg class="iso apt" viewBox="0 0 440 256" preserveAspectRatio="xMidYMid meet"></svg>
@@ -1064,8 +1065,8 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           </div>
         </div>
       </article>
-      <article class="pc rp-c reveal" data-p="rally-park" data-g="games">
-        <div class="pc-head"><p class="k">Rally Park</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Arcade baseball with knitted players, from batting practice to nine innings</button></h3></div>
+      <article class="pc w rp-c reveal" data-p="rally-park" data-g="games">
+        <div class="pc-head"><p class="k">Rally Park</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Arcade baseball with knitted players</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
         <div class="vis v-rp" aria-hidden="true"><div class="field"></div>
           <svg class="park" viewBox="0 0 440 250" preserveAspectRatio="xMidYMax meet"></svg>
@@ -1084,8 +1085,8 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           <div class="chip pop" data-alt="Home run">Batter up</div>
         </div>
       </article>
-      <article class="pc op-c reveal" data-p="open-palm" data-g="games">
-        <div class="pc-head"><p class="k">Open Palm</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">A kung fu fight in the browser, where reading your opponent beats mashing</button></h3></div>
+      <article class="pc w op-c reveal" data-p="open-palm" data-g="games">
+        <div class="pc-head"><p class="k">Open Palm</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">A kung fu fight in the browser</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
         <div class="vis v-op" aria-hidden="true"><div class="field"></div>
           <svg class="stage fight" viewBox="0 0 420 240" preserveAspectRatio="xMidYMax meet"><ellipse class="mat" cx="211" cy="212" rx="186" ry="20"/><ellipse class="ring" cx="211" cy="212" rx="120" ry="12"/><g class="gh"><path class="o"/><path class="f"/></g><g class="gh"><path class="o"/><path class="f"/></g><g class="fc"><path class="o rr"/><path class="f rr"/><path class="o"/><path class="f"/><circle class="hd" r="12.5"/><path class="sash"/></g><g class="fj"><path class="o rr"/><path class="f rr"/><path class="o"/><path class="f"/><circle class="hd" r="12.5"/><path class="sash"/></g><g class="hitfx"><g><circle r="20"/><path d="M-13-13l-7-7M13-13l7-7M-15 10l-8 5M15 10l8 5"/></g></g></svg>
