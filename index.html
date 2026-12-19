@@ -552,6 +552,32 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 .live .v-rp .st4.on:not(.pw) kbd{background:#fff;border-color:var(--rule);color:var(--ink-muted)}
 .v-rp .st4.on,.live .v-rp .st4.pw{color:var(--ink-deep)}
 .v-rp .chip{right:4%;bottom:8%}
+.gk-c{--g1:#635bff;--g2:#fe9615;--g3:#ffd7a8}
+.v-gk .trk{left:6%;right:6%;top:4%;padding:11px 12px 10px}
+.v-gk .t{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:500;color:var(--ink-deep);margin-bottom:8px}
+.v-gk .map{display:block;width:100%;height:auto;border-radius:6px;background:#f6f9fc}
+.v-gk .gd{stroke:#e3e9f1;stroke-width:1}
+.v-gk .rd{fill:none;stroke:#d6dcf5;stroke-width:11;stroke-linejoin:round}
+.v-gk .cut{fill:none;stroke-width:2;stroke-dasharray:3 4;stroke-linecap:round}
+.v-gk .cut.ok{stroke:#1fb37a}.v-gk .cut.no{stroke:#b6c2d3}
+.v-gk .lk rect{fill:#b6c2d3}.v-gk .lk path{fill:none;stroke:#b6c2d3;stroke-width:1.6}
+.v-gk .sl{stroke:var(--ink-deep);stroke-width:2.5;stroke-dasharray:3 3}
+.v-gk .kt{stroke:#fff;stroke-width:1.5}
+.v-gk text{font:400 9px var(--mono);fill:#1fb37a}
+.v-gk .gp{right:6%;bottom:6%;width:min(62%,220px);padding:10px 12px 6px}
+.v-gk .gr{display:grid;grid-template-columns:14px 1fr auto;gap:8px;align-items:center;font-size:12px;color:var(--ink-2);padding:5px 0;border-top:1px solid var(--rule)}
+.v-gk .gr em{font:500 11px var(--mono);font-style:normal;color:var(--ink-muted)}
+.v-gk .gr b{font:500 11px var(--mono);color:var(--ink-muted);white-space:nowrap}
+.v-gk .gr.me span{color:var(--accent-strong);font-weight:500}
+.v-gk .gr.out span{text-decoration:line-through;color:var(--ink-muted)}.v-gk .gr.out b{color:#e5484d}
+.v-gk .chip{left:6%;bottom:8%}
+.pd-vis .v-gk .trk{left:20px;right:auto;top:20px;width:min(58%,420px)}.pd-vis .v-gk .gp{right:20px;bottom:20px}.pd-vis .v-gk .chip{left:20px;bottom:20px}
+@media (min-width:701px){.v-gk .chip{display:none}}
+@media (max-width:700px){.v-gk .gp{width:min(64%,210px)}.v-gk .gr:nth-of-type(3){display:none}}
+/* Rally Park, Gauntlet Kart and Open Palm share one row of three on wide screens */
+@media (min-width:1001px){.pgrid .v-rp .sw{display:none}.pgrid .v-rp .rsb{left:6%;top:4%}.pgrid .v-op .cmb{display:none}
+  .pgrid[data-f=games] .pc.rp-c,.pgrid[data-f=games] .pc.gk-c,.pgrid[data-f=games] .pc.op-c{grid-column:span 2}}
+@media (min-width:701px) and (max-width:1000px){.pgrid .pc.op-c,.pgrid[data-f=games] .pc.op-c.op-c{grid-column:1/-1}}
 .pd-vis .v-rp .sw{display:none}.pd-vis .v-rp .park{left:auto;right:0;width:66%}.pd-vis .v-rp .rsb{left:20px;top:20px;width:226px}.pd-vis .v-rp .chip{right:20px;bottom:20px}
 @media (min-width:701px){.v-rp .park{left:-2%;width:104%;height:96%}.v-rp .rsb{left:5%;top:4%;width:212px;padding:12px 14px 10px}.v-rp .rtr{padding:5px 0}.v-rp .sw{right:5%;top:auto;bottom:7%;width:214px;padding:12px 14px 6px}.v-rp .sw .st4:nth-of-type(n+5){display:none}.v-rp .chip{display:none}}
 @media (max-width:700px){.v-rp .park{left:-4%;width:108%;height:78%}.v-rp .sw,.v-rp .chip{display:none}.v-rp .rsb{left:4%;top:4%;width:176px;padding:10px 12px 8px}.v-rp .rtr{font-size:11px;padding:5px 0}.v-rp .rt{font-size:12px;margin-bottom:5px}}
@@ -853,7 +879,7 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
 <section class="work" id="work">
   <div class="guides" aria-hidden="true"><div class="wrap"><span></span><span></span><span></span><span></span></div></div>
   <div class="wrap" style="position:relative">
-    <div class="sec-head reveal"><h2>Selected work. <span>A live product, a train map, a football game, a kung fu fighting game, an evolving fish tank, a planet to throw asteroids at, two 3D models, a design tool, and three planning tools I built on my own time.</span></h2></div>
+    <div class="sec-head reveal"><h2>Selected work. <span>A live product, a train map, a football game, a kung fu fighting game, a kart racer, an evolving fish tank, a planet to throw asteroids at, two 3D models, a design tool, and three planning tools I built on my own time.</span></h2></div>
     <div class="filt reveal" role="group" aria-label="Filter projects">
       <button type="button" data-g="" aria-pressed="true">All</button>
       <button type="button" data-g="tools" aria-pressed="false">Products and tools</button>
@@ -1065,7 +1091,7 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           </div>
         </div>
       </article>
-      <article class="pc w rp-c reveal" data-p="rally-park" data-g="games">
+      <article class="pc rp-c reveal" data-p="rally-park" data-g="games">
         <div class="pc-head"><p class="k">Rally Park</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Arcade baseball with knitted players</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
         <div class="vis v-rp" aria-hidden="true"><div class="field"></div>
@@ -1085,7 +1111,32 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           <div class="chip pop" data-alt="Home run">Batter up</div>
         </div>
       </article>
-      <article class="pc w op-c reveal" data-p="open-palm" data-g="games">
+      <article class="pc gk-c reveal" data-p="gauntlet-kart" data-g="games">
+        <div class="pc-head"><p class="k">Gauntlet Kart GP</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Kart racing where last place goes home</button></h3></div>
+        <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
+        <div class="vis v-gk" aria-hidden="true"><div class="field"></div>
+          <div class="fl trk"><div class="t"><span>Coral Cove</span><span class="mono">lap 2 of 3</span></div>
+            <svg class="map" viewBox="0 0 300 150"><path class="gd" d="M0 30H300M0 60H300M0 90H300M0 120H300M50 0V150M100 0V150M150 0V150M200 0V150M250 0V150"/>
+              <path class="rd" d="M44 116C18 112 16 62 46 50C76 38 96 70 130 54C164 38 176 22 212 24C254 26 286 54 272 92C260 124 222 120 192 112C162 104 138 128 100 124C76 122 64 118 44 116Z"/>
+              <path class="cut ok" d="M46 50C74 74 82 98 100 124"/><path class="cut no" d="M212 24C226 52 244 66 272 92"/>
+              <g class="lk" transform="translate(240 56)"><rect x="-5" y="-2" width="10" height="8" rx="1.5"/><path d="M-3-2v-2a3 3 0 0 1 6 0v2"/></g>
+              <path class="sl" d="M150 38v13"/>
+              <circle class="kt" r="4.5" fill="#e5484d"><animateMotion dur="8s" repeatCount="indefinite" begin="-1.1s" path="M44 116C18 112 16 62 46 50C76 38 96 70 130 54C164 38 176 22 212 24C254 26 286 54 272 92C260 124 222 120 192 112C162 104 138 128 100 124C76 122 64 118 44 116Z"/></circle>
+              <circle class="kt" r="4.5" fill="#f0b429"><animateMotion dur="8s" repeatCount="indefinite" begin="-1.7s" path="M44 116C18 112 16 62 46 50C76 38 96 70 130 54C164 38 176 22 212 24C254 26 286 54 272 92C260 124 222 120 192 112C162 104 138 128 100 124C76 122 64 118 44 116Z"/></circle>
+              <circle class="kt" r="4.5" fill="#1fb3a5"><animateMotion dur="8s" repeatCount="indefinite" begin="-4.2s" path="M44 116C18 112 16 62 46 50C76 38 96 70 130 54C164 38 176 22 212 24C254 26 286 54 272 92C260 124 222 120 192 112C162 104 138 128 100 124C76 122 64 118 44 116Z"/></circle>
+              <circle class="kt me" r="6" fill="#635bff"><animateMotion dur="8s" repeatCount="indefinite" begin="-2.3s" path="M44 116C18 112 16 62 46 50C76 38 96 70 130 54C164 38 176 22 212 24C254 26 286 54 272 92C260 124 222 120 192 112C162 104 138 128 100 124C76 122 64 118 44 116Z"/></circle>
+              <text x="58" y="96">shortcut</text></svg>
+          </div>
+          <div class="fl gp"><div class="t"><span>Grand Prix</span><span class="mono">race 2 of 4</span></div>
+            <div class="gr"><em>1</em><span>Volt Runner</span><b>3 parts</b></div>
+            <div class="gr me"><em>2</em><span>Vanguard</span><b>1 part</b></div>
+            <div class="gr"><em>6</em><span>Riptide Skiff</span><b>1 part</b></div>
+            <div class="gr out"><em>7</em><span>Ironclad</span><b>out</b></div>
+          </div>
+          <div class="chip pop">Ironclad eliminated</div>
+        </div>
+      </article>
+      <article class="pc op-c reveal" data-p="open-palm" data-g="games">
         <div class="pc-head"><p class="k">Open Palm</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">A kung fu fight in the browser</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
         <div class="vis v-op" aria-hidden="true"><div class="field"></div>
@@ -1249,6 +1300,11 @@ const PROJECTS={
     l:['Five modes: a quick three-inning game, a full nine innings, a home run derby, batting practice, and a game you just watch','Tap to slap the ball or hold and release for power, and swing up to lift it or down to keep it low','Tap for a slow pitch, hold and release on gold for a fastball, or throw a changeup, then steer it in flight','Jump, sprint and dive in the field, and throw to any base by pointing at it, with relays and pickoffs','Steal, take one base at a time or retreat, and send a single runner'],
     cta:[['Play Rally Park','/rally-park/']],
     f:[['Built with','three.js, in a single HTML file'],['Controls','Keyboard and mouse, or an on-screen stick and buttons on a phone'],['Modes','Quick Game, Full Game, Home Run Derby, Batting Practice and Watch Game']]},
+  'gauntlet-kart':{k:'Browser game',t:'Gauntlet Kart GP',
+    p:"A kart racer in the browser. The Grand Prix is four races with eight karts, and whoever finishes last in each race is knocked out, so the field goes from eight down to five. Between races you pick parts in the pit stop, and some of them open shortcuts the other karts can't take.",
+    l:['Drift to charge a mini-turbo through three levels, and time the countdown for a rocket start','Two item slots and 15 items, including a blue shell that goes after the leader','Eight karts that each do one thing well and one thing badly','24 parts that bolt onto the kart where you can see them','Four courses with 15 shortcuts between them, each one locked until you have the right part','A single race mode, and a mode where you just watch the AI race'],
+    cta:[['Play Gauntlet Kart GP','/gauntlet-kart/']],
+    f:[['Built with','three.js, in a single HTML file'],['Controls','Keyboard, a gamepad, or on-screen buttons on a phone'],['Modes','Grand Prix, Single Race and Spectate']]},
   'open-palm':{k:'Browser game',t:'Open Palm',
     p:"A one-on-one kung fu fighting game in the browser. You fight a single opponent in a lantern-lit dojo. Blocking wears down your structure, a well-timed tap of block parries, and breaking the other fighter's structure opens a takedown. In Exhibition mode two AI fighters go all out against each other at up to one and a half times speed.",
     l:['A combo tree where pausing between strikes branches into different moves, with named combos for landing a full sequence','Parries and perfect dodges, plus ducks and hops that only beat one attack height','A focus meter that pays for an unblockable strike','An opponent that notices mashing and starts parrying it','Exhibition mode, with a directed camera that cuts between angles','Mannequin fighters animated from about 140 poses written in code, with sound that is also made in code'],
