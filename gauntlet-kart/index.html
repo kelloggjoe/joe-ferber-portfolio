@@ -56,6 +56,8 @@ canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 .layer.on .hit { pointer-events: auto; }
 .plate { background: var(--cream); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); }
 .key { display: inline-grid; place-items: center; min-width: 32px; height: 28px; padding: 0 8px; background: var(--cream); border: 2px solid var(--ink); border-radius: 8px; box-shadow: 0 3px 0 var(--ink); font-weight: 700; font-size: var(--fs-s); color: var(--ink); vertical-align: middle; }
+@keyframes popx { from { transform: translateX(-50%) scale(0.6); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
+@keyframes popr { from { transform: rotate(-3deg) scale(0.6); opacity: 0; } to { transform: rotate(-3deg); opacity: 1; } }
 @keyframes popc { from { transform: translate(-50%, -50%) scale(0.8); opacity: 0; } to { transform: translate(-50%, -50%) scale(1.6); opacity: 1; } }
 @keyframes popin { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes bob { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-6px); } }
@@ -222,6 +224,19 @@ canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 .touchon .mm { top: calc(var(--sy) + 144px); bottom: auto; transform: scale(0.7); transform-origin: top right; }
 .touchon .feed { top: calc(var(--sy) + 200px); }
 
+/* pre-race flyover */
+.intro > :not(.fly) { visibility: hidden; }
+.fly.fade { position: absolute; inset: 0; background: var(--ink); opacity: 0; pointer-events: none; }
+.flyname { position: absolute; left: var(--sx); top: var(--sy); font-size: var(--fs-l); transform: rotate(-3deg); transform-origin: left top; opacity: 0; }
+.flyname.on { opacity: 1; animation: popr 280ms var(--pop) backwards; }
+.flycap { position: absolute; left: 50%; bottom: calc(var(--sy) + 48px); transform: translateX(-50%); display: flex; gap: 12px; align-items: center; padding: 8px 24px 8px 12px; opacity: 0; }
+.flycap.on { opacity: 1; animation: popx 240ms var(--pop) backwards; }
+.flycap canvas { display: block; }
+.flycap .ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: var(--ink); }
+.flycap .w { font-size: var(--fs-m); line-height: 1; }
+.flycap .w.ok { color: var(--sem-green); } .flycap .w.no { color: var(--sem-red); } .flycap .w.warn { color: var(--ink); background: var(--sun); padding: 4px 8px; border-radius: 8px; }
+.fly.prompts { display: flex !important; }
+
 /* ---------- narrow screens: same 4-step scale, one notch down ---------- */
 @media (max-width: 720px) {
   :root { --fs-xl: 80px; --fs-l: 32px; --fs-m: 20px; --fs-s: 16px; }
@@ -236,6 +251,7 @@ canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
   .banner { top: calc(var(--sy) + 104px); }
   .hint { bottom: calc(var(--sy) + 232px); }
   .meter { bottom: calc(var(--sy) + 120px); }
+  .flycap { bottom: calc(var(--sy) + 88px); }
   .tile { height: 64px; }
   .tiles.trk { grid-template-columns: repeat(2, 140px); }
   .res, .pit { width: calc(100vw - 2 * var(--sx)); }
@@ -249,7 +265,7 @@ canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
   .prompts { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .shake, .coins.flash, .flashhit, .pl.bump, .ring.roll, .btn.focus::before, .banner .b.show, .count.show, .row, .feed .f { animation: none !important; }
+  .shake, .coins.flash, .flashhit, .pl.bump, .ring.roll, .btn.focus::before, .banner .b.show, .count.show, .row, .feed .f, .flyname.on, .flycap.on { animation: none !important; }
   .btn, .tile, .offer { transition: none; }
 }
 </style>
@@ -3072,6 +3088,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   }
   function boomOpen(g) {
     const acc = k => C.hasAccessTags(k.id === playerId ? playerTags : k.stats.tags, g.br) || k.starT > 0 || k.bulletT > 0, d2 = k => (k.x - g.x) ** 2 + (k.z - g.z) ** 2, pk = playerKart();
+    if (fly && pk) return acc(pk);
     if (pk && d2(pk) < 70 * 70) return acc(pk) && d2(pk) < 45 * 45; // near you, the boom only ever tells the truth about you
     for (const k of race.karts) if (acc(k) && d2(k) < 26 * 26) return true;
     return false;
@@ -3108,7 +3125,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   // ---------- race binding ----------
   let race = null, playerId = -1;
   function bindRace(r, pid) {
-    race = r; playerId = pid;
+    race = r; playerId = pid; fly = null;
     buildWorld(r.trackIndex);
     for (const k of r.karts) addKartView(k);
     for (const b of r.boxes) { const m = KM.buildItemMesh(b.dbl ? 'DOUBLE_ITEM_BOX' : 'ITEM_BOX'); m.position.set(b.x, b.y, b.z); dyn.add(m); boxViews.push({ b, m }); }
@@ -3284,6 +3301,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   function wrapA(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
 
   function updateCamera(alpha, dt, view) {
+    if (fly) { flyCam(dt); return; }
     const v = kartViews.get(view && view.follow != null ? view.follow : playerId) || kartViews.values().next().value; if (!v) return;
     const k = v.k, m = v.m, h = m.rotation.y - k.spinVis;
     const fx = Math.sin(h), fz = Math.cos(h);
@@ -3309,6 +3327,56 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     camera.lookAt(cam.look);
     const rollT = (k.drift === 2 ? -k.driftDir * 0.05 : 0); cam.roll += (rollT - cam.roll) * Math.min(1, dt * 4); camera.rotateZ(cam.roll);
     sun.position.set(m.position.x + 60, m.position.y + 120, m.position.z + 40); sun.target.position.copy(m.position);
+    if (sky) sky.position.copy(camera.position);
+  }
+
+  // ---------- pre-race flyover: a tour of the lap that stops on every shortcut barrier ----------
+  let fly = null, flyMark = null;
+  const easeIO = x => x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
+  const STATE_COL = { ok: 0x35b54a, hit: 0x35b54a, warn: 0xffc61a, no: 0xe8322b };
+  function startFlyover() {
+    if (!race) return;
+    const m = race.T.main, L = m.length, wr = x => ((x % L) + L) % L, V3 = (P, up) => new T.Vector3(P.x, P.y + up, P.z);
+    const mp = (s, d, up) => V3(m.posAt(wr(s), d), up);
+    const shots = [{ kind: 'open', dur: 2.6, A: mp(-70, 26, 34), B: mp(-8, 16, 14), LA: mp(0, 0, 3), LB: mp(40, 0, 2) }];
+    const tall = camera.aspect < 1, brs = race.T.branches.slice().sort((a, b) => a.entryS - b.entryS);
+    for (const b of brs) {
+      const G = b.spline.posAt(b.gateSb, 0), side = Math.sign(m.project(G.x, G.z, b.entryS, 40).d) || 1;
+      const back = tall ? 14 : 0; shots.push({ kind: 'gate', br: b, dur: 2.0, G: V3(G, 0), A: mp(b.entryS - 26 - back, -side * 4, 10 + back * 0.4), B: mp(b.entryS + 1 - back, -side * 1.5, 5.5 + back * 0.3), LA: V3(G, 4.5), LB: V3(G, 4.5) });
+    }
+    const k = race.karts.find(q => q.id === playerId) || race.karts[0], fx = Math.sin(k.h), fz = Math.cos(k.h), K = new T.Vector3(k.x, k.y, k.z);
+    shots.push({ kind: 'close', dur: 1.9, A: K.clone().add(new T.Vector3(-fx * 14, 26, -fz * 14)), B: K.clone().add(new T.Vector3(-fx * 7.6, 3.1, -fz * 7.6)), LA: K.clone().add(new T.Vector3(fx * 10, 1, fz * 10)), LB: K.clone().add(new T.Vector3(fx * 6, 1.3, fz * 6)) });
+    if (!flyMark) { flyMark = new T.Group(); const mat = new T.MeshLambertMaterial({ color: 0xe8322b, emissive: 0x2a0a08 }); const cone = new T.Mesh(new T.ConeGeometry(1.7, 3.4, 4), mat); cone.rotation.x = Math.PI; flyMark.add(cone); const ring = new T.Mesh(new T.TorusGeometry(1.7, 0.28, 6, 4), new T.MeshLambertMaterial({ color: 0x23173d })); ring.rotation.x = Math.PI / 2; ring.position.y = 1.7; flyMark.add(ring); flyMark.userData.mat = mat; }
+    dyn.add(flyMark); flyMark.visible = false;
+    fly = { shots, i: 0, t: 0, still: matchMedia('(prefers-reduced-motion: reduce)').matches };
+  }
+  function endFly() {
+    if (!fly) return; const last = fly.shots[fly.shots.length - 1]; cam.pos.copy(last.B); cam.look.copy(last.LB); cam.fov = 62;
+    for (const gv of gateViews) if (gv.kind === 'gate') gv.m.scale.setScalar(1);
+    if (flyMark) flyMark.visible = false; fly = null;
+  }
+  function skipFlyover() { endFly(); }
+  function flyInfo() {
+    if (!fly) return null; const sh = fly.shots[fly.i];
+    return { i: fly.i, n: fly.shots.length, t: fly.t, dur: sh.dur, kind: sh.kind, br: sh.br || null, state: sh.br ? passState(sh.br) : null, name: race.T.name };
+  }
+  function flyCam(dt) {
+    fly.t += dt; let sh = fly.shots[fly.i];
+    if (fly.t > sh.dur) { fly.t = 0; fly.i++; for (const gv of gateViews) if (gv.kind === 'gate') gv.m.scale.setScalar(1); if (fly.i >= fly.shots.length) { endFly(); return finishCam(); } sh = fly.shots[fly.i]; }
+    const u = fly.still ? 0.6 : easeIO(Math.min(1, fly.t / sh.dur));
+    cam.pos.lerpVectors(sh.A, sh.B, u); cam.look.lerpVectors(sh.LA, sh.LB, u);
+    camera.fov = cam.fov = camera.aspect < 1 ? 68 : 56; camera.updateProjectionMatrix();
+    const now = performance.now() / 1000;
+    if (sh.kind === 'gate') {
+      const st = passState(sh.br); flyMark.visible = true; flyMark.userData.mat.color.setHex(STATE_COL[st]);
+      flyMark.position.set(sh.G.x, sh.G.y + 12.8 + Math.sin(now * 5) * 0.6, sh.G.z); flyMark.rotation.y = now * 1.5;
+      const gw = gateViews.find(q => q.kind === 'gate' && q.g.br === sh.br); if (gw) gw.m.scale.setScalar(1 + 0.05 * Math.max(0, Math.sin(now * 9)));
+    } else flyMark.visible = false;
+    finishCam();
+  }
+  function finishCam() {
+    camera.position.copy(cam.pos); camera.lookAt(cam.look); cam.roll = 0;
+    sun.position.set(cam.look.x + 60, cam.look.y + 120, cam.look.z + 40); sun.target.position.copy(cam.look);
     if (sky) sky.position.copy(camera.position);
   }
 
@@ -3369,7 +3437,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   function endShowroom() { show = null; }
 
   function render() { if (renderer) renderer.render(scene, camera); }
-  root.Renderer3D = { init, resize, bindRace, snapshot, update, render, onEvent, setPlayerTags, showroom, showroomSelect, showroomRefresh, updateShowroom, endShowroom, setRear: v => cam.rear = v, camState: cam };
+  root.Renderer3D = { init, resize, bindRace, snapshot, update, render, onEvent, setPlayerTags, showroom, showroomSelect, showroomRefresh, updateShowroom, endShowroom, startFlyover, skipFlyover, flyInfo, setRear: v => cam.rear = v, camState: cam };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
@@ -3590,7 +3658,35 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     document.activeElement && document.activeElement.blur && document.activeElement.blur();
     buildHud(); showLayer('hud');
     if (A && settings.sound) A.init();
+    startIntro();
+  }
+  // ---------- pre-race flyover (the countdown waits for it) ----------
+  function startIntro() {
+    R.startFlyover(); G.screen = 'intro';
+    const L = layers.hud; L.classList.add('intro'); if (layers.touch) layers.touch.style.visibility = 'hidden';
+    const fade = h('div', 'fly fade'), name = h('div', 'fly flyname disp stk', ''), cap = h('div', 'fly flycap plate'), sk = h('div', 'fly prompts', `<span><span class="key">${G.touch ? 'Tap' : 'Enter'}</span>Skip</span>`);
+    [fade, name, cap, sk].forEach(e => L.appendChild(e)); H.fly = { fade, name, cap, sk, last: -1 };
+  }
+  function endIntro() {
+    if (G.screen !== 'intro') return;
+    R.skipFlyover(); G.screen = 'race'; G.acc = 0;
+    const L = layers.hud; L.classList.remove('intro'); L.querySelectorAll('.fly').forEach(e => e.remove()); if (layers.touch) layers.touch.style.visibility = '';
+    if (H) H.fly = null;
+    if (G.touch && (!layers.touch || !layers.touch.children.length)) buildTouch();
+    const pk = G.race && G.race.karts.find(k => k.id === G.player);
     if (pk && !G.hintsDone.rocket) hint('rocket', `Hold ${kk('W', 'GAS')} just after 2 to rocket`, 4000);
+  }
+  const FLY_WORD = { ok: ['OPEN', 'ok'], hit: ['BREAK IT', 'ok'], no: ['LOCKED', 'no'], warn: ['GUARDED', 'warn'] };
+  function updateIntro() {
+    const fi = R.flyInfo(); if (!fi) return endIntro();
+    const F = H.fly, edge = Math.min(fi.t, fi.dur - fi.t);
+    F.fade.style.opacity = fi.i === 0 && fi.t < 0.3 ? 1 - fi.t / 0.3 : edge < 0.12 && fi.i < fi.n - 1 ? 1 - edge / 0.12 : 0;
+    if (fi.i !== F.last) {
+      F.last = fi.i;
+      F.name.textContent = fi.kind === 'open' ? fi.name : ''; F.name.classList.toggle('on', fi.kind === 'open');
+      F.cap.innerHTML = ''; F.cap.classList.toggle('on', fi.kind === 'gate');
+      if (fi.kind === 'gate') { const [w, c] = FLY_WORD[fi.state]; const ic = h('span', 'ic'); ic.appendChild(iconCanvas(fi.br.icon, 32)); F.cap.appendChild(ic); F.cap.appendChild(h('span', 'w disp ' + c, w)); F.cap.dataset.st = fi.state; }
+    } else if (fi.kind === 'gate' && F.cap.dataset.st !== fi.state) F.last = -1;
   }
 
   // ---------- HUD ----------
@@ -3650,7 +3746,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       const g = e.g; g.setTransform(H.dpr, 0, 0, H.dpr, 0, 0); g.clearRect(0, 0, 44, 44); g.save(); g.translate(6, 6); g.globalAlpha = cd > 0 ? 0.35 : 1; paint(g, w, 32); g.restore();
       if (cd > 0) { g.fillStyle = 'rgba(35,23,61,0.55)'; g.beginPath(); g.moveTo(22, 22); g.arc(22, 22, 21, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (cd / max)); g.closePath(); g.fill(); }
     }
-    if (k.items[0] && !G.hintsDone.item) hint('item', `${kk('E', 'ITEM')} use, hold to trail`, 5000);
     // place medal + lap
     if (k.place !== H.lastPlace) { H.pos.textContent = k.place; H.ord.textContent = ORD(k.place).replace(/\d+/, '').toLowerCase(); const pl = H.pl; pl.className = 'pl disp stk num' + (k.place <= 3 ? ' p' + k.place : k.place === r.karts.length ? ' last' : ''); if (H.lastPlace) { void pl.offsetWidth; pl.classList.add('bump'); } H.lastPlace = k.place; }
     H.lap.textContent = Math.max(1, Math.min(r.laps, k.lapMax)) + '/' + r.laps;
@@ -3800,6 +3895,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     if (A && settings.sound) A.init();
     const first = !keys[e.code]; keys[e.code] = 1; if (!first) return;
     if (e.code === 'KeyM') { settings.sound = !settings.sound; store.set('sound', settings.sound); A && A.setMuted(!settings.sound); }
+    if (G.screen === 'intro') { if (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape') endIntro(); return; }
     if (G.screen === 'race') {
       if ((e.code === 'Tab' || e.code === 'Escape') && !G.drawer) { if (G.spectate && !G.paused && e.code === 'Escape') { goTitle(); return; } pause(!G.paused); return; }
       if (e.code === 'KeyT') { drawer(); return; }
@@ -3824,6 +3920,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   canvas.addEventListener('mousedown', e => { if (e.button === 0) mouse.l = 1; if (e.button === 2) mouse.r = 1; });
   window.addEventListener('mouseup', e => { if (e.button === 0) mouse.l = 0; if (e.button === 2) mouse.r = 0; });
   app.addEventListener('contextmenu', e => e.preventDefault());
+  app.addEventListener('pointerdown', () => { if (G.screen === 'intro') endIntro(); });
   window.addEventListener('touchstart', () => { if (!G.touch) { G.touch = true; if (G.screen === 'race') buildTouch(); if (menu) setMenu(menu.items, menu.back, menu.i, menu.cols); } }, { passive: true });
   let padPrev = {};
   function readPad() {
@@ -3862,6 +3959,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       updateHud(dt);
       if (r.done && !G.finishedAt) G.finishedAt = now;
       if (G.finishedAt && now - G.finishedAt > 1200) { G.finishedAt = null; showResults(); }
+    } else if (G.screen === 'intro' && G.race) {
+      if (pad && (pad.a || pad.start) && !G.padSkipHeld) endIntro(); G.padSkipHeld = pad && (pad.a || pad.start);
+      R.update(0, dt, { follow: G.player }); if (G.screen === 'intro') updateIntro();
     } else if (G.screen === 'results' && G.race) {
       R.update(1, dt, { follow: G.player != null ? G.player : G.race.order[0], orbit: 11 });
     } else if (G.screen === 'race' && G.paused) { /* frozen */ }
