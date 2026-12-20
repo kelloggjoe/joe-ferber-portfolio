@@ -129,7 +129,7 @@ canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 .trait .t { font-weight: 800; }
 .trait .d { color: var(--ink2); margin-top: 4px; }
 .tiles { position: absolute; left: 50%; bottom: calc(56px + 24px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; grid-template-columns: repeat(8, 84px); gap: 12px; padding: 12px; border-radius: 34px; background: rgba(255, 255, 255, 0.55); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), 0 8px 24px rgba(20, 60, 90, 0.12); }
-.tiles.trk { grid-template-columns: repeat(4, 136px); }
+.tiles.trk { grid-template-columns: repeat(5, 136px); }
 .tile { position: relative; height: 84px; background: var(--panel); border: 2px solid var(--rim); border-radius: 22px; box-shadow: var(--sh); cursor: pointer; transition: transform 180ms var(--pop), box-shadow 160ms linear, border-color 160ms linear; display: grid; place-items: center; overflow: hidden; }
 .tiles.trk .tile { height: 100px; }
 .tile canvas { display: block; }
@@ -313,6 +313,9 @@ canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
   .btn { min-width: 150px; padding: 10px 22px; }
   .kinfo { left: var(--sx); right: var(--sx); width: auto; top: calc(54px + 14px); padding: 10px 14px; }
   .kinfo .trait { display: none; }
+  .kinfo .cuts.col { flex-direction: row; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 4px; font-size: 12px; }
+  .kinfo .cuts.col canvas { width: 22px !important; height: 22px !important; }
+  .tiles.trk .tile canvas { width: 100% !important; height: auto !important; }
   .stats { grid-template-columns: 36px 1fr 36px 1fr; gap: 6px 8px; }
   .bar { height: 10px; gap: 2px; }
   .nameplate { bottom: calc(50px + 196px + env(safe-area-inset-bottom)); }
@@ -321,7 +324,7 @@ canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
   .nameplate.trk { bottom: calc(50px + 210px + env(safe-area-inset-bottom)); }
   .tiles { grid-template-columns: repeat(4, 64px); gap: 8px; padding: 10px; border-radius: 26px; bottom: calc(50px + 18px + env(safe-area-inset-bottom)); }
   .tile { height: 64px; border-radius: 18px; }
-  .tiles.trk { grid-template-columns: repeat(2, 140px); }
+  .tiles.trk { grid-template-columns: repeat(3, 108px); }
   .tiles.trk .tile { height: 72px; }
   .banner { top: calc(var(--sy) + 104px); }
   .hint { bottom: calc(var(--sy) + 232px); }
@@ -397,7 +400,7 @@ const TUNING = {
 
 const EVENTS = ['RACE_COUNTDOWN', 'ROCKET_START', 'SPINOUT_START', 'DRIFT_TIER_UP', 'MINI_TURBO_RELEASE', 'TRICK_BOOST',
   'SLIPSTREAM_BOOST', 'COIN_PICKUP', 'ITEM_ROLL', 'ITEM_USE', 'ITEM_HIT', 'ITEM_BLOCK', 'SHORTCUT_ENTER', 'SHORTCUT_DENIED',
-  'ENEMY_HIT', 'ENEMY_DESTROYED', 'WEAPON_FIRE', 'LAP_COMPLETE', 'RACE_FINISH', 'KART_ELIMINATED', 'UPGRADE_EQUIPPED', 'GP_CHAMPION'];
+  'ENEMY_HIT', 'ENEMY_DESTROYED', 'WEAPON_FIRE', 'LAP_COMPLETE', 'RACE_FINISH', 'KART_ELIMINATED', 'UPGRADE_EQUIPPED', 'GP_CHAMPION', 'LEVER_PULL', 'LOCK_PHASE'];
 class GameBus {
   constructor() { this.h = {}; this.counts = {}; EVENTS.forEach(e => this.counts[e] = 0); }
   on(n, f) { (this.h[n] = this.h[n] || []).push(f); return () => { this.h[n] = this.h[n].filter(x => x !== f); }; }
@@ -410,6 +413,7 @@ const SURF = {
   GRAVEL: { spd: 0.58, grip: 0.70, off: 1 }, GRASS: { spd: 0.62, grip: 0.75, off: 1 }, ASH: { spd: 0.6, grip: 0.72, off: 1 },
   SHALLOW_WATER: { spd: 0.62, grip: 0.75, water: 1 }, OIL_SLICK: { spd: 0.85, grip: 0.25, oil: 1 },
   LAVA_CHANNEL: { spd: 0.5, grip: 0.5, deadly: 1 }, ELECTRIFIED_PIT: { spd: 0.5, grip: 0.5, deadly: 1 },
+  COBBLE: { spd: 0.7, grip: 0.8, off: 1 },
   VOID: { spd: 1, grip: 1, void: 1 },
 };
 
@@ -661,10 +665,11 @@ function buildTrack(def) {
   const main = relaxSpline(new Spline(cp, true), 22);
   const cpS = i => { const c = main.a.cp, tgt = ((8 * i - 3.5) + cp.length) % cp.length; let best = 0, bd = 1e9; for (let j = 0; j < main.n; j++) { const dd = Math.abs(c[j] - tgt); if (dd < bd) { bd = dd; best = j; } } return best * main.ds; };
   const T = { id: def.id, name: def.name, short: def.short, palette: def.palette, theme: def.theme, laps: 3, intel: def.intel, hazards: def.hazards,
-    main, branches: [], itemRows: [], coinLines: [], pads: [], ramps: [], enemies: [], oil: [], anchors: [], labels: {}, sh: TUNING.shoulder };
+    main, branches: [], locks: [], levers: [], itemRows: [], coinLines: [], pads: [], ramps: [], enemies: [], oil: [], anchors: [], labels: {}, sh: TUNING.shoulder };
   pts.forEach((p, i) => { if (p[3].label) T.labels[p[3].label] = cpS(i); });
-  for (const lb of lobes) {
-    const B = lb.L.branch, sA = cpS(lb.iA), sB = cpS(lb.iB);
+  let grp = 0;
+  for (const lb0 of lobes) { grp++; for (const B of [lb0.L.branch].concat(lb0.L.also || [])) { const lb = lb0;
+    const sA = cpS(lb.iA), sB = cpS(lb.iB);
     const pa = main.sample(sA), pb = main.sample(sB);
     const bp = [];
     const nb = Math.max(3, Math.round(Math.hypot(pb.x - pa.x, pb.z - pa.z) / 25));
@@ -696,11 +701,13 @@ function buildTrack(def) {
     const arc = ((sB - sA) % main.length + main.length) % main.length;
     const br = Object.assign({ gap: null }, B, {
       idx: T.branches.length, spl: T.branches.length + 1, spline: sp, entryS: sA, exitS: sB, sb0, sb1, len: sb1 - sb0,
-      gateSb, exitGateSb, arc, scale: arc / (sb1 - sb0), saved: B.saved,
+      gateSb, exitGateSb, arc, scale: arc / (sb1 - sb0), saved: B.saved, group: grp, requiredTags: B.requiredTags || [],
     });
     if (B.gap) br.gap = { a: sb0 + (sb1 - sb0) * B.gap[0], b: sb0 + (sb1 - sb0) * B.gap[1], kind: B.gapKind || 'void' };
+    if (B.deck) br.deck = { a: sb0 + (sb1 - sb0) * B.deck[0], b: sb0 + (sb1 - sb0) * B.deck[1] };
     T.branches.push(br);
-  }
+  } }
+  for (const b of T.branches) b.sibs = T.branches.filter(o => o !== b && o.group === b.group);
   T.byId = {}; T.branches.forEach(b => T.byId[b.id] = b);
   // helpers for setup
   const H = {
@@ -714,7 +721,10 @@ function buildTrack(def) {
     ramp: (spl, s, vy, w) => T.ramps.push({ spl, s, vy: vy || 8, w: w || 2.5 }),
     oil: (s, d, r) => T.oil.push({ spl: 0, s, d, r: r || 3 }),
     anchor: (spl, s) => T.anchors.push({ spl, s }),
+    before: (id, m) => { const b = T.byId[id]; return ((b.entryS - m) % main.length + main.length) % main.length; },
+    lever: (s, d, lock) => T.levers.push({ s, d, lock }),
   };
+  T.levers = []; T.locks = (def.locks || []).map(l => Object.assign({}, l));
   def.setup(T, H);
   return T;
 }
@@ -836,6 +846,51 @@ const TRACK_DEFS = [
       H.coins(0, 25, 4, 6); H.coins(0, H.lobeS('chasm', 0.5), 0, 6); H.coins(0, H.lobeS('micro', 0.5), 0, 5);
       H.pad(0, H.lobeS('mechs', 0.5), 0);
     } },
+  // Bellwater Locks: nothing here is gated by parts. The town runs on the belltower's clock: every bascule
+  // bridge cycles DOWN -> RISING -> UP -> LOWERING, and the lock tunnel under it opens as the bridge lifts.
+  // Exactly one fast way through is open at a time; a rising leaf throws you over the gap; pull a lever to ring
+  // the bell early (for you, or in a rival's face). The other cuts are skill and greed: a rooftop leap that only
+  // a flat-out kart clears, a bell hall with swinging weights, and a narrow market alley full of boxes.
+  { id: 'bell', name: 'BELLWATER LOCKS', short: 'BELLWATER', theme: 'canal', hw: 8, surf: 'STONE', sh: 'COBBLE',
+    palette: { sky: 0x6f7fc4, fog: 0xc9a6b8, ground: 0x8a7766, road: 0x76706c, line: 0xf4e7c9, accent: 0x2f6f8f, water: 0x1f5f73, cliff: 0x9a5a44 },
+    intel: 'The town runs on the bell. Bridges lift on a clock, levers ring it early, and only one fast way is open at a time.', hazards: ['Bascule Bridges', 'Bell Weights', 'Lever Plates'],
+    locks: [
+      { id: 'harbour', top: 'bascule', low: 'locktun', dur: [6.5, 2.2, 6, 2] },
+      { id: 'sluice', low: 'sluice', dur: [5, 1.5, 6.5, 1.5] },
+      { id: 'twin', top: 'twin', dur: [7, 2.2, 5.5, 2] },
+    ],
+    path: [
+      [0, -112, 0, { label: 'start' }], [45, -112, 0],
+      { lobe: { to: [150, -112, 0], depth: 74, bulb: 0.25, n: 9, attrs: { surf: 'STONE', label: 'quay' },
+        branch: { id: 'bascule', name: 'Harbour Bascule', gateType: 'TIMED', surf: 'WOOD_BOARDWALK', hw: 7, icon: 'BRIDGE', saved: 4.5, deck: [0.42, 0.58], noArch: true },
+        also: [{ id: 'locktun', name: 'Lock Tunnel', gateType: 'TIMED', surf: 'STONE', hw: 6, icon: 'LOCK', saved: 3.2, wall: 'tunnel', bow: 36, lift: -1.5, noArch: true }] } },
+      [185, -92, 0], [202, -55, 0],
+      { lobe: { to: [202, 58, 0], depth: 86, bulb: 0.3, n: 9, attrs: { surf: 'STONE' },
+        branch: { id: 'roof', name: 'Rooftop Leap', gateType: 'LEAP', surf: 'WOOD_BOARDWALK', hw: 6.5, icon: 'WING', saved: 4.2, lift: 7, gap: [0.43, 0.555], gapKind: 'void', noArch: true },
+        also: [{ id: 'sluice', name: 'Sluice Run', gateType: 'TIMED', surf: 'STONE', hw: 6.5, icon: 'WAVE', saved: 3.0, bow: 44, noArch: true }] } },
+      [200, 86, 1], [176, 116, 3], [118, 122, 4],
+      { lobe: { to: [12, 122, 4], depth: 62, bulb: 0.22, attrs: { surf: 'STONE', label: 'canal' },
+        branch: { id: 'hall', name: 'Bell Hall', gateType: 'BELL', surf: 'STONE', hw: 7.5, icon: 'BELL', saved: 3.4, wall: 'tunnel', noArch: true } } },
+      [-42, 118, 3], [-102, 112, 2], [-152, 92, 1], [-184, 52, 0],
+      { lobe: { to: [-184, -50, 0], depth: 80, bulb: 0.3, n: 9, attrs: { surf: 'STONE', label: 'market' },
+        branch: { id: 'twin', name: 'Twin-Leaf Bridge', gateType: 'TIMED', surf: 'WOOD_BOARDWALK', hw: 7, icon: 'BRIDGE', saved: 4.0, deck: [0.42, 0.58], noArch: true },
+        also: [{ id: 'alley', name: 'Market Alley', gateType: 'ALLEY', surf: 'STONE', hw: 4.4, icon: 'COIN', saved: 1.6, bow: 40, wall: 'tunnel', noArch: true }] } },
+      [-180, -90, 0], [-142, -112, 0], [-72, -112, 0],
+    ],
+    setup(T, H) {
+      H.lever(H.before('bascule', 55), 5.5, 'harbour'); H.lever(H.before('roof', 45), -5.5, 'sluice'); H.lever(H.before('twin', 50), 5.5, 'twin');
+      // the lock tunnel and sluice run carry the current: pads all the way down
+      for (const f of [0.3, 0.5, 0.7]) H.pad(H.spl('locktun'), H.brS('locktun', f), 0);
+      for (const f of [0.3, 0.55, 0.8]) H.pad(H.spl('sluice'), H.brS('sluice', f), 0);
+      H.ramp(H.spl('roof'), H.brS('roof', 0.425), 9, 2.6);
+      H.enemy('PENDULUM', H.spl('hall'), H.brS('hall', 0.38), 0, { amp: 6, phase: 0 });
+      H.enemy('PENDULUM', H.spl('hall'), H.brS('hall', 0.66), 0, { amp: 6, phase: 1.5 });
+      H.items(H.brS('alley', 0.35), 1, true, H.spl('alley')); H.items(H.brS('alley', 0.65), 1, true, H.spl('alley'));
+      H.coins(H.spl('alley'), H.brS('alley', 0.15), 0, 5, 4); H.coins(H.spl('alley'), H.brS('alley', 0.78), 0, 4, 4);
+      H.items(70, 4); H.items(H.lobeS('bascule', 0.5), 4); H.items(H.lobeS('roof', 0.5), 4); H.items(H.lobeS('hall', 0.5), 4); H.items(H.lobeS('twin', 0.3), 4);
+      H.coins(0, 25, 3, 6); H.coins(0, H.lobeS('bascule', 0.3), -3, 5); H.coins(0, H.lobeS('hall', 0.6), 0, 6); H.coins(H.spl('roof'), H.brS('roof', 0.2), 0, 5, 4);
+      H.pad(0, H.lobeS('roof', 0.75), 0); H.pad(0, H.L - 50, 0);
+    } },
 ];
 let _tracks = null;
 function getTracks() { if (!_tracks) _tracks = TRACK_DEFS.map(buildTrack); return _tracks; }
@@ -843,7 +898,8 @@ function getTracks() { if (!_tracks) _tracks = TRACK_DEFS.map(buildTrack); retur
 // ===== Race simulation =====
 const ENEMY_STATS = {
   CRAB: { hp: 2, armor: 2, r: 1.7 }, CLAM: { hp: 1, armor: 1, r: 1.3 }, TURRET: { hp: 2, armor: 2, r: 1.3 }, ROLLER: { hp: 1, armor: 1, r: 1.1 },
-  BRUTE: { hp: 4, armor: 3, r: 2.1 }, GEYSER: { hp: 1e9, armor: 9, r: 2.3 }, MECH: { hp: 3, armor: 2, r: 1.9 },
+  BRUTE: { hp: 4, armor: 3, r: 2.1 }, GEYSER: { hp: 1e9, armor: 9, r: 2.3, fixed: 1 }, MECH: { hp: 3, armor: 2, r: 1.9 },
+  PENDULUM: { hp: 1e9, armor: 9, r: 1.9, fixed: 1 },
 };
 const WEAPONS = { PEA: { cd: 2.2 }, ROOF_AUTOCANNON: { cd: 1.8 }, PLASMA_MORTAR: { cd: 4.5 }, MINE_LAYER: { cd: 8 }, EMP_SHIELD: { cd: 10 } };
 const OFF_BYPASS = { mush: 1, star: 1, bullet: 1, nitro: 1 };
@@ -885,6 +941,11 @@ function createRace(opts) {
     // SURFACE and CHASM shortcuts get a boom gate that only lifts for karts with the right part
     race.gates.push({ br: b, type: (b.gateType === 'SURFACE' || b.gateType === 'CHASM' || b.gateType === 'LAVA') ? 'BOOM' : b.gateType, x: p.x, y: p.y, z: p.z, h: Math.atan2(p.tx, p.tz), hp, maxHp: hp, up: true, offT: 0 });
   }
+  // belltower locks: phase 0 DOWN, 1 RISING, 2 UP, 3 LOWERING; every course seed starts them somewhere different
+  race.locks = T.locks.map(l => { const tot = l.dur.reduce((a, b) => a + b, 0); let t = race.rng() * tot, ph = 0; while (t >= l.dur[ph]) { t -= l.dur[ph]; ph = (ph + 1) % 4; } return Object.assign({}, l, { ph, t, cd: 0, pulls: 0 }); });
+  race.levers = T.levers.map(v => { const p = T.main.posAt(v.s, v.d); return Object.assign({}, v, { x: p.x, y: p.y, z: p.z, flip: 0 }); });
+  for (const b of T.branches) if (b.gateType === 'TIMED') { const p = b.spline.posAt(b.gateSb, 0); race.gates.push({ br: b, type: 'TIMED', lock: race.locks.find(l => l.top === b.id || l.low === b.id), role: race.locks.find(l => l.top === b.id) ? 'top' : 'low', x: p.x, y: p.y, z: p.z, h: Math.atan2(p.tx, p.tz), hp: 0, maxHp: 0, up: true, offT: 0 }); }
+  for (const g of race.gates) if (g.type === 'TIMED') g.up = !lockOpen(g.lock, g.role, 0);
   T.itemRows.forEach(r => { const sp = splOf(race, r.spl), hw = sp.sample(r.s).hw * 0.7; for (let i = 0; i < r.n; i++) { const d = r.n === 1 ? 0 : lerp(-hw, hw, i / (r.n - 1)); const p = sp.posAt(r.s, d); race.boxes.push({ spl: r.spl, s: r.s, d, x: p.x, y: p.y, z: p.z, dbl: r.dbl, t: 0 }); } });
   T.coinLines.forEach(c => { const sp = splOf(race, c.spl); for (let i = 0; i < c.n; i++) { const s = c.s + i * c.gap, p = sp.posAt(s, c.d); race.coins.push({ x: p.x, y: p.y + 0.8, z: p.z, t: 0, track: true, id: race.nid++ }); } });
   T.enemies.forEach(e => { const st = ENEMY_STATS[e.type]; race.enemies.push(Object.assign({ id: race.nid++, hp: st.hp, maxHp: st.hp, armor: st.armor, r: st.r, dead: false, t: 0, d0: e.d, x: 0, y: 0, z: 0, h: 0, cd: 1 + (e.phase || 0), beam: 0, tele: 0 }, e)); });
@@ -892,6 +953,31 @@ function createRace(opts) {
   race.bus.emit('RACE_COUNTDOWN', { n: 3 });
   return race;
 }
+
+// ---- belltower locks ----
+// top (bridge deck) is drivable while DOWN and throws you while RISING; low (lock tunnel / sluice) is open from RISING to LOWERING
+function lockOpen(l, role, ahead) {
+  let ph = l.ph, t = l.t + (ahead || 0);
+  while (t >= l.dur[ph]) { t -= l.dur[ph]; ph = (ph + 1) % 4; }
+  return role === 'top' ? ph <= 1 : ph >= 1;
+}
+function lockPhaseIn(l, ahead) { let ph = l.ph, t = l.t + (ahead || 0); while (t >= l.dur[ph]) { t -= l.dur[ph]; ph = (ph + 1) % 4; } return { ph, t }; }
+function pullLever(race, v, k) {
+  const l = race.locks.find(q => q.id === v.lock); if (!l || l.cd > 0 || l.ph === 1 || l.ph === 3) return false;
+  l.ph = l.ph === 0 ? 1 : 3; l.t = 0; l.cd = 6; l.pulls++; v.flip = 1;
+  race.bus.emit('LEVER_PULL', { k: k.id, lock: l.id, x: v.x, z: v.z }); race.bus.emit('LOCK_PHASE', { lock: l.id, ph: l.ph, x: v.x, z: v.z });
+  return true;
+}
+function stepLocks(race) {
+  const dt = FIXED_DT;
+  for (const l of race.locks) {
+    l.t += dt; if (l.cd > 0) l.cd -= dt;
+    if (l.t >= l.dur[l.ph]) { l.t -= l.dur[l.ph]; l.ph = (l.ph + 1) % 4; const b = race.T.byId[l.top || l.low], p = b.spline.posAt(b.gateSb, 0); race.bus.emit('LOCK_PHASE', { lock: l.id, ph: l.ph, x: p.x, z: p.z }); }
+  }
+  for (const g of race.gates) if (g.type === 'TIMED') g.up = !lockOpen(g.lock, g.role, 0);
+  for (const v of race.levers) if (v.flip > 0) v.flip = Math.max(0, v.flip - dt * 0.35);
+}
+function deckDown(race, br) { const l = race.locks && race.locks.find(q => q.top === br.id); return !l || l.ph === 0; }
 
 function placeEnemy(race, e) { const sp = splOf(race, e.spl), p = sp.posAt(e.s, e.d); e.x = p.x; e.y = p.y; e.z = p.z; e.h = Math.atan2(-p.tx, -p.tz); }
 
@@ -946,6 +1032,7 @@ function gatePass(race, k, br) {
   switch (g.type) {
     case 'NARROW': return fx.tags.has('NARROW');
     case 'TIGHT': return true; // everyone fits; wide karts scrape
+    case 'TIMED': return lockOpen(g.lock, g.role, 0) || k.bulletT > 0;
     case 'BOOM': return hasAccessTags(fx.tags, br) || k.starT > 0 || k.bulletT > 0;
     case 'BARRICADE':
       if (!g.up) return true;
@@ -968,6 +1055,7 @@ function surfaceAt(race, k, P, br) {
   let name = Math.abs(k.d) <= P.hw ? P.surf : (P.sh || 'GRASS');
   if (br && name === 'LAVA_CHANNEL' && k.s < br.gateSb + 1) name = 'STONE'; // lava starts behind the boom
   if (br && br.gap && k.s >= br.gap.a && k.s <= br.gap.b) name = br.gap.kind === 'void' ? 'VOID' : 'ELECTRIFIED_PIT';
+  if (br && br.deck && k.s >= br.deck.a && k.s <= br.deck.b && !deckDown(race, br)) name = 'VOID';
   if (k.spl === 0) for (const o of race.T.oil) { const dd = wrapDelta(k.s - o.s, race.T.main.length); if (Math.abs(dd) < o.r * 1.6 && Math.abs(k.d - o.d) < o.r) { name = 'OIL_SLICK'; break; } }
   return name;
 }
@@ -1095,6 +1183,15 @@ function stepKart(race, k, inp) {
   const px = k.x, pz = k.z;
   k.x += k.vx * dt; k.z += k.vz * dt;
 
+  // a rising bascule leaf is a ramp: carry speed and it throws you clean over the opening
+  if (br && br.deck && !k.air && k.s >= br.deck.a - 1.5 && k.s < br.deck.b - 3 && k.speed > 4) {
+    const l = race.locks.find(q => q.top === br.id);
+    if (l && l.ph === 1) {
+      const rem = br.deck.b + 3 - k.s, v = Math.max(k.speed, 6);
+      k.vy = clamp(TUNING.gravity * (rem / v) * 0.5 * 1.12, 6, 15); k.air = true; k.hopping = false; k.fromRamp = true; k.rampT = TUNING.trickWindow; k.trick = false;
+      if (k.drift) { k.drift = 0; k.mt = 0; k.tier = 0; }
+    }
+  }
   // vertical
   if (k.air) {
     let g = k.hopping ? 52.5 : TUNING.gravity;
@@ -1146,20 +1243,28 @@ function stepKart(race, k, inp) {
   if (k.spl === 0) {
     k.dist += wrapDelta(k.s - oldS, L);
     { const can = Math.round((k.dist - k.s) / L) * L + k.s; k.dist += clamp(can - k.dist, -0.04, 0.04); }
+    let pick = null, pbp = null;
     for (const b of T.branches) {
       const ds = wrapDelta(k.s - b.entryS, L); if (ds < -4 || ds > 50) continue;
       const bp = b.spline.project(k.x, k.z, b.sb0 + Math.max(0, ds), 30);
-      if (bp.s > b.sb0 + 3 && Math.abs(bp.d) < Math.abs(k.d) && Math.abs(k.d) > P2.hw * 0.5 && Math.abs(bp.d) < b.hw) {
+      if (bp.s > b.sb0 + 3 && Math.abs(bp.d) < Math.abs(k.d) && Math.abs(k.d) > P2.hw * 0.5 && Math.abs(bp.d) < b.hw && (!pick || (k.ai && k.ai.state.planId === b.id) || (!(k.ai && k.ai.state.planId === pick.id) && Math.abs(bp.d) < Math.abs(pbp.d)))) { pick = b; pbp = bp; }
+    }
+    if (pick) { const b = pick, bp = pbp, ds = wrapDelta(k.s - b.entryS, L);
         {
           k.brEntryDist = k.dist - ds; k.spl = b.spl; k.s = bp.s; k.d = bp.d; k.dist = k.brEntryDist + (bp.s - b.sb0) * b.scale;
           race.stats.branchEnter[b.id] = (race.stats.branchEnter[b.id] || 0) + 1; k.stat.branches[b.id] = (k.stat.branches[b.id] || 0) + 1;
           race.bus.emit('SHORTCUT_ENTER', { k: k.id, branch: b.id, name: b.name });
-          break;
         }
-      }
     }
+    // lever plates sit on the main road, off the racing line
+    for (const v of race.levers) if (!k.air && Math.abs(wrapDelta(k.s - v.s, L)) < 2.2 && Math.abs(k.d - v.d) < 2.4) pullLever(race, v, k);
   } else {
-    const b = br;
+    let b = br;
+    // sibling routes share a mouth: until the first gate, slide onto whichever centre line you are nearer
+    if (b.sibs.length && k.s < b.gateSb + 2) for (const o of b.sibs) {
+      const op = o.spline.project(k.x, k.z, o.sb0 + (k.s - b.sb0), 20), mine = k.ai && k.ai.state.planId === o.id;
+      if (op.s > o.sb0 + 1 && op.s < o.gateSb + 2 && (Math.abs(op.d) + 0.5 < Math.abs(k.d) || mine) && Math.abs(op.d) < o.hw) { k.spl = o.spl; k.s = op.s; k.d = op.d; b = o; break; }
+    }
     // a locked gate is a solid barrier exactly where it is drawn (front face at gateSb)
     const gs = b.gateSb - 1.5;
     if (k.s > gs && k.s < b.gateSb + 3 && gateFor(race, b) && !gatePass(race, k, b)) {
@@ -1313,7 +1418,7 @@ function explode(race, x, y, z, r, owner, heavy, dmg) {
   for (const g of race.gates) if (Math.hypot(g.x - x, g.z - z) < r + 3) damageGate(race, g, dmg, heavy, owner);
 }
 function damageEnemy(race, e, dmg, owner, heavy) {
-  if (e.dead || e.type === 'GEYSER') return;
+  if (e.dead || ENEMY_STATS[e.type].fixed) return;
   if (e.armor >= 3 && !heavy) dmg *= 0.5;
   e.hp -= dmg; race.stats.enemyHits++; e.flash = 0.15;
   race.bus.emit('ENEMY_HIT', { e: e.id, k: owner, type: e.type });
@@ -1335,7 +1440,7 @@ function fireWeapons(race, k) {
       // aim: land on the nearest enemy/gate in a forward cone (else ~40 m ahead)
       let tx = k.x + fx * 40, tz = k.z + fz * 40, best = 60;
       const consider = (x, z) => { const dx = x - k.x, dz = z - k.z, dd = Math.hypot(dx, dz); if (dd > 6 && dd < best && (dx * fx + dz * fz) / dd > 0.85) { best = dd; tx = x; tz = z; } };
-      for (const en of race.enemies) if (!en.dead && en.type !== 'GEYSER') consider(en.x, en.z);
+      for (const en of race.enemies) if (!en.dead && !ENEMY_STATS[en.type].fixed) consider(en.x, en.z);
       for (const g of race.gates) if (g.up && g.maxHp > 0) consider(g.x, g.z);
       const ft = 2 * 9 / TUNING.gravity, lead = k.speed * 0.0;
       spawnEnt(race, { type: 'MORTAR_SHELL', owner: k.id, x: k.x, y: k.y + 1.5, z: k.z, vx: (tx - k.x) / ft + lead, vz: (tz - k.z) / ft, vy: 9, ttl: 4 }); k.cds[w] = 4.5; }
@@ -1462,6 +1567,7 @@ function stepEnemies(race) {
       e.tele = e.cd < 0.8 ? 1 : 0;
       if (e.cd <= 0) { e.cd = 2.6; if (tgt) { const l = Math.hypot(tgt.x - e.x, tgt.z - e.z) || 1; spawnEnt(race, { type: 'PLASMA', owner: -1, x: e.x, y: e.y + 1.6, z: e.z, vx: (tgt.x - e.x) / l * 26, vz: (tgt.z - e.z) / l * 26, ttl: 3 }); } }
     }
+    if (e.type === 'PENDULUM') { e.d = e.d0 + Math.sin((race.t + (e.phase || 0)) * 1.9) * e.amp; placeEnemy(race, e); }
     if (e.type === 'GEYSER') { const c = (e.t + (e.phase || 0)) % 4; e.tele = c > 2.2 && c <= 3.4 ? 1 : 0; e.erupt = c > 3.4 ? 1 : 0; }
     if (e.type === 'MECH') { const c = (e.t + e.id) % 3.5; e.beam = c > 2.5 ? 1 : 0; }
     // contacts
@@ -1475,6 +1581,7 @@ function stepEnemies(race) {
         if (e.erupt && !k.air) { k.vy = 11; k.air = true; k.fromRamp = true; k.rampT = TUNING.trickWindow * 2; if (!k.stats.tags.has('GLIDE')) hitKart(race, k, 'weak', null); else { k.trick = true; } }
         continue;
       }
+      if (e.type === 'PENDULUM') { if (isInvuln(k)) continue; const nx = (k.x - e.x) / (dd || 1), nz = (k.z - e.z) / (dd || 1); k.vx += nx * 14; k.vz += nz * 14; hitKart(race, k, 'heavy', null); continue; }
       const smash = k.starT > 0 || k.bulletT > 0 || (k.stats.tags.has('SMASH') && k.speed >= 0.7 * k.stats.top && (e.armor <= 2 || k.boosts.length > 0));
       if (smash) { damageEnemy(race, e, 99, k.id, true); continue; }
       // push back
@@ -1568,6 +1675,7 @@ function step(race, playerInput) {
   }
   stepInteractions(race);
   stepEnemies(race);
+  stepLocks(race);
   stepEnts(race);
   updatePlaces(race);
   const left = race.karts.filter(k => !k.finished);
@@ -1587,12 +1695,25 @@ function routeFit(st, b) {
     case 'BARRICADE': return t.has('SMASH') || wt >= 8 ? { ok: true, word: 'SMASH' } : t.has('WEAPON_HEAVY') || t.has('WEAPON_LIGHT') ? { ok: true, word: 'SHOOT IT' } : { ok: false, word: 'NEED BOOST' };
     case 'TIGHT': return t.has('NARROW') || w < 0.95 ? { ok: true, word: 'FAST' } : w <= 1 ? { ok: true, word: 'TIGHT' } : { ok: false, word: 'TOO WIDE' };
     case 'GAP': return t.has('GLIDE') || t.has('HIGH_JUMP') ? { ok: true, word: 'FLY' } : { ok: false, word: 'NEED BOOST' };
+    case 'TIMED': return { ok: true, word: 'ON THE BELL' };
+    case 'LEAP': return t.has('GLIDE') || t.has('HIGH_JUMP') ? { ok: true, word: 'FLY' } : { ok: true, word: 'FLAT OUT' };
+    case 'BELL': return { ok: true, word: 'TIME IT' };
+    case 'ALLEY': return { ok: true, word: 'LOOT' };
   }
   return null;
 }
+// seconds until this kart reaches a branch's gate line
+function etaTo(race, k, b) { const L = race.T.main.length, ds = wrapDelta(b.entryS - k.s, L) + (b.gateSb - b.sb0); return Math.max(0, ds) / Math.max(10, k.speed); }
 function aiWantsBranch(race, k, b) {
   const st = k.stats, g = gateFor(race, b);
   if (k.bulletT > 0) return false;
+  if (b.gateType === 'TIMED') { const eta = etaTo(race, k, b); return lockOpen(g.lock, g.role, eta) && lockOpen(g.lock, g.role, eta + 0.45); }
+  if (b.gateType === 'LEAP') { const shroom = k.items[0] && /MUSHROOM|STAR/.test(k.items[0].type), alt = b.sibs.find(o => o.gateType === 'TIMED'), ag = alt && gateFor(race, alt);
+    const ck = 'coin:' + b.id + ':' + k.lapMax; if (k.ai.state[ck] == null) k.ai.state[ck] = race.rng() < 0.45;
+    if (ag && lockOpen(ag.lock, ag.role, etaTo(race, k, alt)) && k.ai.state[ck]) return false; // the sluice is running: take the sure thing
+    return st.tags.has('GLIDE') || st.tags.has('HIGH_JUMP') || shroom || k.boosts.length > 0 || k.speed > 0.86 * st.top; }
+  if (b.gateType === 'BELL') return k.ai.skill > 0.93 || k.starT > 1;
+  if (b.gateType === 'ALLEY') return !k.items[0] || k.place > 4;
   const fit = routeFit(st, b);
   if (fit) {
     const boosting = k.boosts.length > 0 || k.starT > 0, shroom = k.items[0] && /MUSHROOM|STAR/.test(k.items[0].type);
@@ -1631,24 +1752,46 @@ function aiInput(race, k) {
     for (const b of T.branches) {
       const ds = wrapDelta(b.entryS - k.s, L); if (ds < -45 || ds > 140) continue;
       const key = b.id + ':' + k.lapMax;
-      if (S[key] == null || (ds > 30 && rng() < 0.02)) S[key] = aiWantsBranch(race, k, b) && rng() < 0.6 + 0.4 * A.skill;
-      if (S[key]) { plan = b; planDs = ds; }
+      const live = b.gateType === 'TIMED' || b.gateType === 'LEAP';
+      if (S[key] == null || (ds > 30 && rng() < 0.02) || (live && ds > 6)) S[key] = aiWantsBranch(race, k, b) && (live ? A.skill > 0.9 || rng() < 0.97 : rng() < 0.6 + 0.4 * A.skill);
+      if (S[key] && !(plan && plan.group === b.group)) { plan = b; planDs = ds; }
       else if (ds < 60 && ds > -30) { plan = plan || null; S.avoid = { b, ds }; }
     }
   }
+  // levers: ring the bell early when it makes your own route open on arrival
+  if (k.spl === 0 && !S.pull) for (const v of race.levers) {
+    const dl = wrapDelta(v.s - k.s, L); if (dl < 12 || dl > 45) continue;
+    const l = race.locks.find(q => q.id === v.lock), key = 'lv:' + v.lock + ':' + k.lapMax; if (S[key] != null) continue;
+    const b = T.byId[l.top || l.low], eta = etaTo(race, k, b), lvT = dl / Math.max(10, k.speed);
+    let go = false;
+    if (l.cd <= 0 && (l.ph === 0 || l.ph === 2)) {
+      const after = Object.assign({}, l, { ph: l.ph === 0 ? 1 : 3, t: -lvT }), role = l.top ? 'top' : 'low';
+      const now = lockOpen(l, role, eta), then = lockOpen(after, role, eta) && lockOpen(after, role, eta + 0.45);
+      go = then && !now && rng() < 0.45 + 0.5 * A.skill;
+    }
+    S[key] = go; if (go) S.pull = v;
+  }
+  if (k.spl === 0) S.planId = plan ? plan.id : null;
+  if (S.pull) { const dl = wrapDelta(S.pull.s - k.s, L); if (dl < -3 || k.spl !== 0) S.pull = null; }
   // target point
   let tx, tz, off = 0;
+  const onB = k.spl !== 0 && brOf(race, k.spl), sibWant = onB && onB.sibs.length && k.s < onB.gateSb + 2 && S.planId !== onB.id && onB.sibs.find(o => o.id === S.planId && S[o.id + ':' + k.lapMax]);
   if (k.spl === 0 && plan && planDs < look && planDs > -40) {
     const p = plan.spline.posAt(plan.sb0 + Math.max(0, look - planDs), 0); tx = p.x; tz = p.z;
+  } else if (sibWant) { // drifted onto the neighbouring mouth: keep heading for the route you chose
+    const p = sibWant.spline.posAt(sibWant.sb0 + (k.s - onB.sb0) + look, 0); tx = p.x; tz = p.z;
   } else if (k.spl !== 0 && (() => { const b = brOf(race, k.spl); return b.gateSb != null && k.s < b.gateSb + 1 && (k.deniedT > 0 || S[b.id + ':' + k.lapMax] === false) && gateFor(race, b) && gateFor(race, b).up; })()) {
     const b = brOf(race, k.spl), P0 = b.spline.posAt(k.s, 0), mp = T.main.project(P0.x, P0.z, b.entryS, 60), p = T.main.posAt(mp.s + look, 0); tx = p.x; tz = p.z;
   } else {
     const ts = k.s + look, P = sp.sample(ts);
     if (k.spl === 0) { const c = futureTurn(sp, ts - 8, 24); off = -Math.sign(c) * Math.min(P.hw * 0.55, Math.abs(c) * P.hw * 0.9); }
+    if (k.spl === 0 && plan && planDs < 90) { const gp2 = plan.spline.sample(Math.min(plan.sb1, plan.sb0 + 25)), mp = T.main.project(gp2.x, gp2.z, plan.entryS + 20, 40); off = Math.sign(mp.d) * P.hw * 0.6; } // line up on the side the route leaves from
     if (S.avoid && k.spl === 0 && !plan) { const b = S.avoid.b, gp2 = b.spline.sample(b.gateSb), mp = T.main.project(gp2.x, gp2.z, b.entryS + 15, 40); if (Math.abs(wrapDelta(ts - b.entryS, L)) < 40) off = -Math.sign(mp.d) * P.hw * 0.35; }
     // hazard avoidance
     for (const e of race.ents) if (e.type === 'BANANA' || e.type === 'PEARL' || e.type === 'MINE') { const dx = e.x - k.x, dz = e.z - k.z; if (dx * dx + dz * dz < 900) { const pr = sp.project(e.x, e.z, k.s + 10, 30), rel = pr.s - k.s; if (rel > 0 && rel < 30 && Math.abs(pr.d - off) < 2.6) off = pr.d + (pr.d > 0 ? -3.2 : 3.2); } }
-    for (const e of race.enemies) if (!e.dead && e.spl === k.spl && e.type !== 'GEYSER') { const rel = e.s - k.s; if (rel > 0 && rel < 35) { const canSmash = k.starT > 0 || (st.tags.has('SMASH') && e.armor <= 2); if (!canSmash && Math.abs(e.d - off) < e.r + 2.2) off = e.d + (e.d > 0 ? -(e.r + 2.8) : (e.r + 2.8)); } }
+    if (S.pull && k.spl === 0) { const dl = wrapDelta(S.pull.s - ts, L); if (dl > -look && dl < 6) off = S.pull.d; }
+    for (const e of race.enemies) if (!e.dead && e.type === 'PENDULUM' && e.spl === k.spl) { const rel = e.s - k.s, ta = rel / Math.max(8, k.speed), fd = e.d0 + Math.sin((race.t + ta + (e.phase || 0)) * 1.9) * e.amp; if (rel > 0 && rel < 30 && Math.abs(fd - off) < 3.6) { off = fd > 0 ? fd - 4.6 : fd + 4.6; if (Math.abs(fd) < 2 && rel < 14) inp.accel = rng() < 0.5; } }
+    for (const e of race.enemies) if (!e.dead && e.spl === k.spl && !ENEMY_STATS[e.type].fixed) { const rel = e.s - k.s; if (rel > 0 && rel < 35) { const canSmash = k.starT > 0 || (st.tags.has('SMASH') && e.armor <= 2); if (!canSmash && Math.abs(e.d - off) < e.r + 2.2) off = e.d + (e.d > 0 ? -(e.r + 2.8) : (e.r + 2.8)); } }
     for (const e of race.enemies) if (!e.dead && e.type === 'GEYSER' && (e.tele || e.erupt) && !st.tags.has('GLIDE') && e.spl === k.spl) { const rel = e.s - k.s; if (rel > 0 && rel < 30 && Math.abs(e.d - off) < 3.5) off = e.d > 0 ? e.d - 4.5 : e.d + 4.5; }
     off = clamp(off, -P.hw + 1.2, P.hw - 1.2); S.dOff = off;
     const p = sp.posAt(ts, off); tx = p.x; tz = p.z;
@@ -1669,8 +1812,10 @@ function aiInput(race, k) {
   if (S.dCD > 0) S.dCD -= FIXED_DT;
   if (k.drift === 0 && S.wasDrift) { S.wasDrift = false; S.dCD = 0.7; }
   if (k.drift === 2 && !S.wasDrift) { S.wasDrift = true; S.dStart = race.t; }
-  if (k.drift === 0 && !(S.dCD > 0) && !k.air && !narrow && k.speed > 0.62 * st.top && Math.abs(turn) > 0.3 && Math.abs(futureTurn(sp, k.s + 3, 18) / 18) * k.speed > 0.11 * st.turn && da * Math.sign(turn) > 0.02 && !S.dHeld && k.spinT <= 0 && rng() < 0.25 + 0.7 * A.skill) { inp.drift = true; inp.steer = turn > 0 ? -1 : 1; }
+  const planNear = k.spl === 0 && plan && planDs < look + 12 && planDs > -35; // lining up a cut: drift lines follow the main road, so hold off
+  if (k.drift === 0 && !(S.dCD > 0) && !k.air && !narrow && !planNear && k.speed > 0.62 * st.top && Math.abs(turn) > 0.3 && Math.abs(futureTurn(sp, k.s + 3, 18) / 18) * k.speed > 0.11 * st.turn && da * Math.sign(turn) > 0.02 && !S.dHeld && k.spinT <= 0 && rng() < 0.25 + 0.7 * A.skill) { inp.drift = true; inp.steer = turn > 0 ? -1 : 1; }
   else if (k.drift === 1) { inp.drift = true; inp.steer = turn > 0 ? -1 : 1; }
+  else if (k.drift === 2 && planNear) { inp.drift = false; }
   else if (k.drift === 2) {
     inp.drift = true;
     const P6 = sp.sample(k.s + 7), headErr = wrapAng(Math.atan2(P6.tx, P6.tz) - k.h);
@@ -1731,7 +1876,7 @@ function aiInput(race, k) {
   if (wkeys.length) {
     const fx = Math.sin(k.h), fz = Math.cos(k.h);
     const inFront = (x, z, r) => { const dx = x - k.x, dz = z - k.z, d2 = Math.hypot(dx, dz); return d2 < r && d2 > 2 && (dx * fx + dz * fz) / d2 > 0.93; };
-    let tgt = race.enemies.some(e => !e.dead && e.type !== 'GEYSER' && inFront(e.x, e.z, 48));
+    let tgt = race.enemies.some(e => !e.dead && !ENEMY_STATS[e.type].fixed && inFront(e.x, e.z, 48));
     tgt = tgt || race.gates.some(g => g.up && (g.type === 'BARRICADE' || g.type === 'BLAST_DOOR') && inFront(g.x, g.z, 50));
     tgt = tgt || race.karts.some(o => o !== k && inFront(o.x, o.z, 28));
     if (k.cds.MINE_LAYER != null && race.karts.some(o => o.place === k.place + 1 && k.dist - o.dist < 20)) tgt = true;
@@ -1765,7 +1910,7 @@ function finishRace(gp, order) {
   gp.bus.emit('KART_ELIMINATED', { k: eliminated, race: gp.raceIdx });
   gp.history.push({ race: gp.raceIdx, order: order.slice(), eliminated, picks });
   if (gp.roster[eliminated].isPlayer) gp.over = true;
-  if (gp.raceIdx === 3) { gp.champion = order[0]; gp.over = true; gp.bus.emit('GP_CHAMPION', { k: order[0] }); }
+  if (gp.raceIdx === getTracks().length - 1) { gp.champion = order[0]; gp.over = true; gp.bus.emit('GP_CHAMPION', { k: order[0] }); }
   gp.raceIdx++;
   return { eliminated, picks };
 }
@@ -1797,7 +1942,7 @@ function equip(gp, entry, id) {
   return r;
 }
 function aiDraftPick(gp, entry, offers) {
-  const tracks = getTracks(), next = tracks[Math.min(gp.raceIdx, 3)], def = KART_BY_ID[entry.defId];
+  const tracks = getTracks(), next = tracks[Math.min(gp.raceIdx, tracks.length - 1)], def = KART_BY_ID[entry.defId];
   const tags = computeStats(entry.defId, entry.upgrades).tags;
   let best = offers[0], bs = -1e9;
   for (const u of offers) {
@@ -1820,7 +1965,7 @@ function aiDraft(gp, entry, count) {
 function trackIntel(i) { const t = getTracks()[i]; return { name: t.name, intel: t.intel, hazards: t.hazards, cuts: t.branches.map(b => ({ name: b.name, icon: b.icon, tags: b.requiredTags, gate: b.gateType })) }; }
 
 const CoreSim = { FIXED_DT, TUNING, EVENTS, GameBus, Spline, SURF, KARTS, KART_BY_ID, UPGRADES, UPG_BY_ID, SLOTS, ITEMS, ITEM_TABLES, TRAILABLE,
-  computeStats, getTracks, createRace, step, splOf, brOf, rollItem, gatePass, aiInput, hasAccessTags, routeFit, createGP, gpSetups, finishRace, makeOffers, equip, slotFor, aiDraft, aiDraftPick, trackIntel, mulberry32, wrapDelta };
+  computeStats, getTracks, createRace, step, splOf, brOf, rollItem, gatePass, aiInput, hasAccessTags, routeFit, lockOpen, createGP, gpSetups, finishRace, makeOffers, equip, slotFor, aiDraft, aiDraftPick, trackIntel, mulberry32, wrapDelta };
 if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; else root.CoreSim = CoreSim;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -2905,6 +3050,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       tone({ type: 'sawtooth', f: 140, a: 0.006, hold: 0.22, d: 0.08, v: 0.12, ft: 'bandpass', fc: 600, q: 1.4 });
       tone({ type: 'sawtooth', f: 147, a: 0.006, hold: 0.22, d: 0.08, v: 0.12, ft: 'bandpass', fc: 700, q: 1.4 });
     },
+    bell: function (o) { var v = (o && o.v) || 0.14; [392, 587.3, 784].forEach(function (f, i) { tone({ type: 'triangle', f: f, f1: f * 0.997, a: 0.003, d: 1.6 - i * 0.35, v: v / (1 + i * 0.7), fc: 2400, sw: 1 }); }); tone({ type: 'sine', f: 196, a: 0.004, d: 1.2, v: v * 0.6, fc: 900 }); },
+    lever: function () { noise({ a: 0.001, d: 0.12, v: 0.12, ft: 'bandpass', fc: 500, q: 1.2 }); tone({ type: 'square', f: 90, f1: 60, a: 0.002, d: 0.12, v: 0.08, fc: 700 }); chime(1046, 0.06, 0.12, 0.5); },
     shortcut: function () { tone({ type: 'triangle', f: 660, f1: 990, a: 0.003, d: 0.09, v: 0.13, fc: 3200 }); chime(1320, 0.08, 0.1, 0.2); },
     enemydown: function () {
       tone({ type: 'sawtooth', f: 420, f1: 70, a: 0.004, d: 0.4, v: 0.12, fc: 1200, fc1: 300 });
@@ -3042,7 +3189,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   const tmpV = new T.Vector3(), tmpV2 = new T.Vector3(), tmpQ = new T.Quaternion();
   const SURF_COL = {
     ASPHALT: null, STONE: null, WOOD_BOARDWALK: 0xa8784a, WET_SAND: 0xc9a865, DEEP_SAND: 0xe3c27c, MUD: 0x6b4a2b, GRAVEL: 0x8a7f72,
-    GRASS: 0x6c9a4f, ASH: 0x4a4246, SHALLOW_WATER: 0x2fc3cf, OIL_SLICK: 0x1d1d22, LAVA_CHANNEL: 0xff6a12, ELECTRIFIED_PIT: 0x7fd0ff,
+    GRASS: 0x6c9a4f, ASH: 0x4a4246, SHALLOW_WATER: 0x2fc3cf, OIL_SLICK: 0x1d1d22, LAVA_CHANNEL: 0xff6a12, ELECTRIFIED_PIT: 0x7fd0ff, COBBLE: 0x6e655c,
   };
   const ICON_COL = { ok: 0x3fae5a, no: 0xe0412b };
 
@@ -3174,35 +3321,35 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     kartViews.clear(); entViews.clear(); enemyViews.clear(); coinPool.length = 0; boxViews.length = 0; gateViews.length = 0;
     const Tk = trackT = C.getTracks()[trackIndex], pal = Tk.palette, theme = Tk.theme;
     scene.background = colOf(pal.sky); scene.fog = new T.Fog(pal.fog, 260, 2000); // long fog: the far world fades into the horizon instead of ending
-    hemi.color.set(theme === 'volcano' ? 0xffc9a0 : 0xffffff); hemi.groundColor.set(pal.ground); hemi.intensity = theme === 'volcano' ? 0.6 : 0.78;
-    sun.color.set(theme === 'scrap' ? 0xffd2a0 : theme === 'volcano' ? 0xff9a6a : theme === 'stadium' ? 0xffe2b8 : 0xfff6e0);
-    sun.intensity = theme === 'volcano' ? 0.8 : 1.05;
+    hemi.color.set(theme === 'volcano' ? 0xffc9a0 : 0xffffff); hemi.groundColor.set(pal.ground); hemi.intensity = theme === 'volcano' ? 0.6 : theme === 'canal' ? 0.7 : 0.78;
+    sun.color.set(theme === 'canal' ? 0xffc48a : theme === 'scrap' ? 0xffd2a0 : theme === 'volcano' ? 0xff9a6a : theme === 'stadium' ? 0xffe2b8 : 0xfff6e0);
+    sun.intensity = theme === 'volcano' ? 0.8 : theme === 'canal' ? 0.92 : 1.05;
     // sky dome
     const skyG = new T.SphereGeometry(1500, 24, 12), sc = [], top = colOf(pal.sky), hor = colOf(pal.fog);
-    if (theme === 'volcano') top.set(0x3b2f58); if (theme === 'stadium') top.set(0x6d86b8); if (theme === 'scrap') top.set(0xc8784a);
+    if (theme === 'volcano') top.set(0x3b2f58); if (theme === 'stadium') top.set(0x6d86b8); if (theme === 'scrap') top.set(0xc8784a); if (theme === 'canal') top.set(0x2f3a78);
     for (let i = 0; i < skyG.attributes.position.count; i++) { const y = skyG.attributes.position.getY(i) / 1500, t = Math.pow(Math.max(0, y), 0.55); const c = hor.clone().lerp(top, t); sc.push(c.r, c.g, c.b); }
     skyG.setAttribute('color', new T.Float32BufferAttribute(sc, 3));
     sky = new T.Mesh(skyG, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -10; world.add(sky);
-    if (theme === 'volcano') { const n = 700, sp = new Float32Array(n * 3), r = C.mulberry32(99); for (let i = 0; i < n; i++) { const a = r() * 6.283, y = 0.12 + r() * 0.88, q = Math.sqrt(1 - y * y); sp.set([Math.cos(a) * q * 1350, y * 1350, Math.sin(a) * q * 1350], i * 3); }
+    if (theme === 'volcano' || theme === 'canal') { const n = theme === 'canal' ? 260 : 700, sp = new Float32Array(n * 3), r = C.mulberry32(99); for (let i = 0; i < n; i++) { const a = r() * 6.283, y = 0.12 + r() * 0.88, q = Math.sqrt(1 - y * y); sp.set([Math.cos(a) * q * 1350, y * 1350, Math.sin(a) * q * 1350], i * 3); }
       const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3)); const st = new T.Points(sg, new T.PointsMaterial({ color: new T.Color(2.2, 2.1, 2.4), size: 2.2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85, depthWrite: false, map: softDot() })); st.renderOrder = -9; sky.add(st); }
-    { const SUN = { beach: [0xfffbe8, 0xfff1c4, 0.32, 70], scrap: [0xfff0d0, 0xffb070, 0.12, 110], volcano: [0xffd0b0, 0xff6a3a, 0.22, 60], stadium: [0xfff4dc, 0xffa860, 0.08, 120] }[theme] || [0xffffff, 0xffeecc, 0.3, 70];
+    { const SUN = { beach: [0xfffbe8, 0xfff1c4, 0.32, 70], scrap: [0xfff0d0, 0xffb070, 0.12, 110], volcano: [0xffd0b0, 0xff6a3a, 0.22, 60], stadium: [0xfff4dc, 0xffa860, 0.08, 120], canal: [0xffe2c4, 0xff8a5a, 0.07, 100] }[theme] || [0xffffff, 0xffeecc, 0.3, 70];
       const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.22, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
       const el = SUN[2], az = 2.3, dir = new T.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
       for (const [sz, col, op, hd] of [[SUN[3] * 5, SUN[1], 0.55, 1.2], [SUN[3] * 1.6, SUN[0], 1, 4]]) { const sm2 = new T.MeshBasicMaterial({ map: glowTex, color: col, transparent: true, opacity: op, fog: false, depthWrite: false, blending: T.AdditiveBlending }); sm2.color.multiplyScalar(hd); const m = new T.Mesh(new T.PlaneGeometry(sz, sz), sm2); m.position.copy(dir).multiplyScalar(1300); m.lookAt(0, 0, 0); m.renderOrder = -9; sky.add(m); } } // drawn first so the far world always sits in front of it
     makeSkids(); uSky.value.set(pal.fog);
     // per-course colour grade
-    Object.assign(grade, { beach: { tint: [1.0, 1.0, 0.99], sat: 1.1, con: 1.04, bloom: 0.7, vig: 0.24 }, scrap: { tint: [1.04, 0.99, 0.93], sat: 1.06, con: 1.08, bloom: 0.75, vig: 0.32 }, volcano: { tint: [1.03, 0.97, 1.02], sat: 1.1, con: 1.1, bloom: 1.0, vig: 0.38 }, stadium: { tint: [1.02, 1.0, 0.97], sat: 1.08, con: 1.06, bloom: 0.8, vig: 0.28 } }[theme] || {});
+    Object.assign(grade, { beach: { tint: [1.0, 1.0, 0.99], sat: 1.1, con: 1.04, bloom: 0.7, vig: 0.24 }, scrap: { tint: [1.04, 0.99, 0.93], sat: 1.06, con: 1.08, bloom: 0.75, vig: 0.32 }, volcano: { tint: [1.03, 0.97, 1.02], sat: 1.1, con: 1.1, bloom: 1.0, vig: 0.38 }, stadium: { tint: [1.02, 1.0, 0.97], sat: 1.08, con: 1.06, bloom: 0.8, vig: 0.28 }, canal: { tint: [1.03, 0.98, 1.02], sat: 1.1, con: 1.06, bloom: 1.05, vig: 0.32 } }[theme] || {});
     // image-based light: the kart paint picks up this course's sky
     try { const es = new T.Scene(), eg = skyG.clone(); es.add(new T.Mesh(eg, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
       const gd = new T.Mesh(new T.CircleGeometry(1400, 24), new T.MeshBasicMaterial({ color: pal.ground })); gd.rotation.x = -Math.PI / 2; gd.position.y = -40; es.add(gd);
       const pm = new T.PMREMGenerator(renderer); if (scene.environment) scene.environment.dispose(); scene.environment = pm.fromScene(es, 0.04).texture; pm.dispose(); eg.dispose(); } catch (e) { scene.environment = null; }
     // ground
-    uCS.value = theme === 'volcano' ? 0.05 : theme === 'stadium' ? 0.15 : 0.13;
+    uCS.value = theme === 'volcano' ? 0.05 : theme === 'canal' ? 0.06 : theme === 'stadium' ? 0.15 : 0.13;
     const ground = new T.Mesh(new T.PlaneGeometry(7000, 7000), shadeGround(new T.MeshLambertMaterial({ color: pal.ground }), theme === 'stadium' ? 'stadium' : theme === 'scrap' ? 'scrap' : 'plain')); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.35; ground.receiveShadow = true; world.add(ground);
-    if (theme === 'beach') { const sea = new T.Mesh(new T.PlaneGeometry(7000, 7000), shadeSurface(new T.MeshLambertMaterial({ color: pal.water, transparent: true, opacity: 0.92 }), 'sea')); sea.rotation.x = -Math.PI / 2; sea.position.y = -0.6; world.add(sea); ground.position.y = -1.2; addBeachLand(Tk); }
+    if (theme === 'beach' || theme === 'canal') { const sea = new T.Mesh(new T.PlaneGeometry(7000, 7000), shadeSurface(new T.MeshLambertMaterial({ color: pal.water, transparent: true, opacity: 0.92 }), 'sea')); sea.rotation.x = -Math.PI / 2; sea.position.y = -0.6; world.add(sea); ground.position.y = -1.2; if (theme === 'canal') addQuay(Tk); else addBeachLand(Tk); }
     if (theme === 'volcano') { const lava = new T.Mesh(new T.PlaneGeometry(7000, 7000), shadeSurface(new T.MeshBasicMaterial({ color: 0xd9480f }), 'lava')); lava.rotation.x = -Math.PI / 2; lava.position.y = -1.6; world.add(lava); ground.position.y = -2.4; addRockLand(Tk); }
     const roadC = colOf(pal.road), lineC = colOf(pal.line);
-    const surfC = (name, alt) => { const h = SURF_COL[name]; const c = h == null ? roadC.clone() : colOf(h); if (alt) c.multiplyScalar(0.92); return c; };
+    const surfC = (name, alt) => { const h = theme === 'canal' && name === 'WOOD_BOARDWALK' ? 0x6b5546 : SURF_COL[name]; const c = h == null ? roadC.clone() : colOf(h); if (alt) c.multiplyScalar(0.92); return c; };
     // ---- mouth clipping: no wall may cross a shortcut entrance or exit, and branch geometry
     // stops where it overlaps the main road
     const M = Tk.main, ML = M.length;
@@ -3221,8 +3368,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     const wrapA2 = d => { d = ((d % ML) + ML) % ML; return d > ML / 2 ? d - ML : d; };
     const splines = [{ sp: Tk.main, main: true, br: null }].concat(Tk.branches.map(b => ({ sp: b.spline, main: false, br: b })));
     for (const { sp, main, br } of splines) {
-      const gap = br && br.gap;
-      const inGap = s => gap && s > gap.a && s < gap.b;
+      const gap = br && br.gap, deck = br && br.deck;
+      const inGap = s => (gap && s > gap.a && s < gap.b) || (deck && s > deck.a && s < deck.b);
       const from = br ? br.sb0 - 2 : 0, to = br ? br.sb1 + 2 : sp.length;
       // road
       world.add(ribbon(sp, { from, to, step: 2, inner: P => -P.hw, outer: P => P.hw, yOff: br ? 0.035 : 0.02, skip: s => inGap(s) || (br && onMain(br, s, -sp.sample(s).hw, -0.3) && onMain(br, s, sp.sample(s).hw, -0.3)),
@@ -3247,8 +3394,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       if (br) {
         // tunnel roof beams
         for (let s = br.sb0 + 18; s < br.sb1 - 10; s += 9) { const P = sp.sample(s); if (P.wall !== 'tunnel') continue; const beam = new T.Mesh(new T.BoxGeometry(P.hw * 2 + 1.5, 0.8, 1.4), lam(pal.cliff)); beam.position.set(P.x, P.y + 4.4, P.z); beam.rotation.y = Math.atan2(P.tx, P.tz); world.add(beam); }
-        if (gap) addChasm(br, pal, theme);
-        addSignArch(br);
+        if (gap) { if (theme === 'canal') addLedges(br, gap); else addChasm(br, pal, theme); }
+        if (deck) addLedges(br, deck);
+        if (!br.noArch) addSignArch(br);
       }
     }
     // start/finish gantry + checker
@@ -3270,7 +3418,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     for (const o of Tk.oil) { const P = Tk.main.posAt(o.s, o.d); const m = new T.Mesh(new T.CircleGeometry(o.r * 1.2, 14), new T.MeshBasicMaterial({ color: 0x1a1a20, transparent: true, opacity: 0.85 })); m.rotation.x = -Math.PI / 2; m.scale.set(1.5, 1, 1); m.rotation.z = Math.atan2(P.tx, P.tz); m.position.set(P.x, P.y + 0.06, P.z); world.add(m); }
     for (const a of Tk.anchors) { const sp = C.splOf({ T: Tk }, a.spl), P = sp.sample(a.s); const g = new T.Group(); const mast = new T.Mesh(new T.BoxGeometry(1, 22, 1), lam(theme === 'scrap' ? 0xf2c200 : 0x6b7280)); mast.position.set(P.hw + 6, 11, 0); g.add(mast); const arm = new T.Mesh(new T.BoxGeometry(P.hw + 7, 0.8, 0.8), lam(0x3a3f47)); arm.position.set((P.hw + 6) / 2, 21.6, 0); g.add(arm); const hook = new T.Mesh(new T.TorusGeometry(1.1, 0.3, 6, 10), lam(0xd9631e)); hook.position.set(0, 16, 0); g.add(hook); const rope = new T.Mesh(new T.BoxGeometry(0.15, 5.6, 0.15), lam(0x2a2a2e)); rope.position.set(0, 18.8, 0); g.add(rope); g.position.set(P.x, P.y, P.z); g.rotation.y = Math.atan2(P.tx, P.tz) + Math.PI / 2; world.add(g); }
     addProps(Tk);
-    if (theme === 'beach') addCoast(Tk); else if (theme === 'scrap') addScrap(Tk); else if (theme === 'volcano') addCinder(Tk); else addArena(Tk);
+    if (theme === 'canal') addCanal(Tk); else if (theme === 'beach') addCoast(Tk); else if (theme === 'scrap') addScrap(Tk); else if (theme === 'volcano') addCinder(Tk); else addArena(Tk);
     addWorld(Tk);
     // dynamic: boxes, coins, gates, enemies
     const raceStub = { T: Tk };
@@ -3281,6 +3429,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     const m = Tk.main;
     world.add(ribbon(m, { from: 0, to: m.length, step: 4, inner: P => -(P.hw + Tk.sh), outer: P => -(P.hw + Tk.sh + 26), yOff: -0.05, yB: () => -1.3, colorFn: (P, s, i) => colOf(i ? 0xd8b56a : 0xe8c97a) }));
     world.add(ribbon(m, { from: 0, to: m.length, step: 4, inner: P => (P.hw + Tk.sh), outer: P => (P.hw + Tk.sh + 26), yOff: -0.05, yB: () => -1.3, colorFn: (P, s, i) => colOf(i ? 0xd8b56a : 0xe8c97a) }));
+  }
+  function addQuay(Tk) {
+    // stone quays under the road; past them the canal water shows through
+    const m = Tk.main;
+    for (const sd of [-1, 1]) world.add(ribbon(m, { from: 0, to: m.length, step: 4, inner: P => sd * (P.hw + Tk.sh), outer: P => sd * (P.hw + Tk.sh + 15), yOff: -0.05, yB: () => -1.3, colorFn: (P, s, i) => colOf(i ? 0x8f7f6e : 0xa8977f) }));
+  }
+  function addLedges(br, g) {
+    for (const s of [g.a, g.b]) { const Q = br.spline.sample(s); const lip = new T.Mesh(new T.BoxGeometry(Q.hw * 2 + 3, 3.4, 1.4), lam(0xa8977f)); lip.position.set(Q.x, Q.y - 1.72, Q.z); lip.rotation.y = Math.atan2(Q.tx, Q.tz); world.add(lip);
+      const cap = new T.Mesh(new T.BoxGeometry(Q.hw * 2 + 3.2, 0.3, 1.6), lam(0xf4e7c9)); cap.position.set(Q.x, Q.y - 0.1, Q.z); cap.rotation.y = lip.rotation.y; world.add(cap); }
   }
   function addRockLand(Tk) {
     const m = Tk.main;
@@ -3382,6 +3539,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     } else if (theme === 'volcano') {
       place(r => mesh(new T.ConeGeometry(2 + r() * 4, 10 + r() * 22, 5), r() < 0.5 ? 0x24211f : 0x302a2a, 0, 6, 0), 110, 4, 70);
       place(r => { const o = new T.Mesh(new T.BoxGeometry(0.6, 0.15, 6 + r() * 10), new T.MeshBasicMaterial({ color: 0xff8a1f })); o.position.y = 0.1; return o; }, 40, 3, 30);
+    } else if (theme === 'canal') {
+      place(r => grp(mesh(new T.CylinderGeometry(0.35, 0.45, 1.4, 8), 0x2a2a30, 0, 0.7, 0), mesh(new T.CylinderGeometry(0.5, 0.5, 0.25, 8), 0x2a2a30, 0, 1.45, 0)), 30, 1, 4);
+      place(r => { const g = grp(); for (let i = 0; i < 2 + Math.floor(r() * 3); i++) g.add(mesh(new T.BoxGeometry(1.3, 1.3, 1.3), [0x8a5a33, 0x6b4426, 0x9a8a78][i % 3], (r() - 0.5) * 2.4, 0.65 + (i > 2 ? 1.3 : 0), (r() - 0.5) * 2.4, 0, r(), 0)); return g; }, 26, 1, 5);
     } else {
       place(r => { const g = grp(mesh(new T.BoxGeometry(1.2, 30, 1.2), 0x6b7280, 0, 15, 0)); const head = mesh(new T.BoxGeometry(5, 2.4, 1.4), 0x2d3340, 0, 30.5, 0); g.add(head); const lamp = new T.Mesh(new T.BoxGeometry(4.4, 1.8, 0.2), new T.MeshBasicMaterial({ color: new T.Color(0xfff1c8).multiplyScalar(3.6) })); lamp.position.set(0, 30.5, 0.8); g.add(lamp); return g; }, 16, 10, 30);
       const bb = canvasTex(256, 128, (g, w, h) => { for (let x = 0; x < 16; x++) for (let y = 0; y < 8; y++) { g.fillStyle = (x + y) % 2 ? '#1d1d22' : '#f4f1ea'; g.fillRect(x * 16, y * 16, 16, 16); } g.fillStyle = '#d4a017'; g.fillRect(0, 52, w, 24); });
@@ -3392,12 +3552,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
 
   // ---------- the wider world: every course sits in one shared region ----------
   // A rough map of the region, so each course can see the others' landmarks on its horizon.
-  const REGION = { beach: [0, -1], scrap: [1, 0.25], volcano: [-1, 0.55], stadium: [0.55, 1] };
+  const REGION = { beach: [0, -1], scrap: [1, 0.25], volcano: [-1, 0.55], stadium: [0.55, 1], canal: [-0.75, -0.55] };
   const WORLD_LOOK = {
     beach:   { ridge: [0x3e8f5a, 0x5fae74, 0x8cc9a0], sand: 0xe8c97a, cloud: [0xffffff, 0xdceaf4], n: 34 },
     scrap:   { ridge: [0x7a4a2e, 0x9a6a46, 0xc1906a], sand: 0x8a7458, cloud: [0xfbe3cc, 0xd9b49a], n: 22 },
     volcano: { ridge: [0x2a2328, 0x3d3238, 0x5b4a58], sand: 0x3a3032, cloud: [0x9b8d99, 0x6f6270], n: 18 },
     stadium: { ridge: [0x4f7a46, 0x6f9a5c, 0x9cbf86], sand: 0x5c8a4a, cloud: [0xfff1e0, 0xf2cfae], n: 26 },
+    canal:   { ridge: [0x3a4466, 0x55608a, 0x7f86ad], sand: 0x8a7766, cloud: [0xf6c9c4, 0xc7a4c4], n: 24 },
   };
   function noise1(x, seed) { let v = 0, a = 1, f = 1, tot = 0; for (let o = 0; o < 4; o++) { v += a * Math.sin(x * f + seed * (o + 1) * 1.7 + Math.sin(x * f * 0.37 + seed) * 2); tot += a; a *= 0.5; f *= 2.1; } return v / tot; }
   function addWorld(Tk) {
@@ -3448,6 +3609,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
         for (let k = 0; k < 14; k++) { const h = 60 + ((k * 37) % 9) * 22, b = new T.Mesh(new T.BoxGeometry(34, h, 34), new T.MeshLambertMaterial({ color: k % 3 ? 0x7d8aa6 : 0x95a1ba, flatShading: true })); b.position.set(-260 + k * 40, h / 2, (k % 2) * 30); g.add(b); }
         const sp = new T.Mesh(new T.ConeGeometry(16, 360, 6), lam(0xc9d3e6)); sp.position.set(0, 180, -10); g.add(sp);
         const lamp = new T.Mesh(new T.SphereGeometry(8, 8, 6), new T.MeshBasicMaterial({ color: 0xff5a7a })); lamp.position.set(0, 362, -10); g.add(lamp); amb.push(t => { lamp.visible = Math.floor(t * 1.5) % 2 === 0; });
+      } else if (th === 'canal') { // Bellwater: a town of roofs under one tall belltower
+        for (let k = 0; k < 16; k++) { const h = 24 + ((k * 29) % 7) * 6, b = new T.Mesh(new T.BoxGeometry(22, h, 22), new T.MeshLambertMaterial({ color: [0xc98a6a, 0xd9b38a, 0x8fa7c4, 0xb87070][k % 4], flatShading: true })); b.position.set(-200 + k * 26, h / 2, (k % 3) * 18); g.add(b); }
+        const tw = new T.Mesh(new T.BoxGeometry(30, 210, 30), lam(0x9a5a44)); tw.position.set(0, 105, -20); g.add(tw); const rf = new T.Mesh(new T.ConeGeometry(26, 60, 4), lam(0x3c4a6a)); rf.position.set(0, 240, -20); rf.rotation.y = Math.PI / 4; g.add(rf);
+        const face = new T.Mesh(new T.CircleGeometry(11, 16), new T.MeshBasicMaterial({ color: new T.Color(0xffe2a8).multiplyScalar(2.6) })); face.position.set(0, 180, -4.8); face.rotation.y = Math.PI; g.add(face);
       } else if (th === 'beach') { // Coral Cove: a bright bay with a lighthouse
         const bay = new T.Mesh(new T.CylinderGeometry(300, 320, 2, 20), new T.MeshLambertMaterial({ color: 0x2fb7c9 })); bay.position.y = -0.5; bay.scale.z = 0.5; g.add(bay);
         const rim = new T.Mesh(new T.CylinderGeometry(340, 360, 1.5, 20), new T.MeshLambertMaterial({ color: 0xe8c97a })); rim.position.y = -1; rim.scale.z = 0.55; g.add(rim);
@@ -3571,6 +3736,141 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   }
 
   // ---------- Neon-Spire Gauntlet: race day at the stadium ----------
+  // ---------- Bellwater: a canal town at dusk ----------
+  function addCanal(Tk) {
+    const K = dressKit(Tk, 4411), { rng, m, flat, glow } = K;
+    let cx = 0, cz = 0, n = 0; for (let s = 0; s < m.length; s += 10) { const P = m.sample(s); cx += P.x; cz += P.z; n++; } cx /= n; cz /= n;
+    const sps = [Tk.main].concat(Tk.branches.map(b => b.spline));
+    const clearOf = (x, z, r) => { for (const sp of sps) { const pr = sp.project(x, z, -1); if (pr.dist < sp.sample(pr.s).hw + (sp === Tk.main ? Tk.sh : 2.5) + r) return false; } return true; };
+    // terraced townhouses on the quays: instanced walls, roofs and lit windows
+    const houses = [];
+    for (let s = 0; s < m.length; s += 7.5) for (const sd of [-1, 1]) {
+      const P = m.sample(s), w = 6 + rng() * 2.5, off = P.hw + Tk.sh + 3.4 + w * 0.5 + rng() * 1.2, x = P.x + P.rx * sd * off, z = P.z + P.rz * sd * off;
+      if (!clearOf(x, z, w * 0.62)) continue; if (rng() < 0.12) continue;
+      houses.push({ x, z, y: P.y, w, d: 7 + rng() * 3, h: 8 + rng() * 9 + (rng() < 0.15 ? 6 : 0), a: Math.atan2(P.tx, P.tz), sd, c: [0xd98c6a, 0xe8c07a, 0x7fa7c9, 0xc96a6a, 0x9fbf8a, 0xe6d3b8, 0xb98ab0, 0xf0e2c8][Math.floor(rng() * 8)] });
+    }
+    if (houses.length) {
+      const dm = new T.Object3D(), col = new T.Color();
+      const walls = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial({ color: 0xffffff }), houses.length);
+      const roofG = new T.CylinderGeometry(0.5, 0.5, 1, 3, 1); roofG.rotateZ(Math.PI / 2); roofG.rotateX(Math.PI / 6); roofG.scale(1, 0.75, 1.15);
+      const roofs = new T.InstancedMesh(roofG, new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), houses.length);
+      const nWin = houses.length * 6, wins = new T.InstancedMesh(new T.PlaneGeometry(1, 1), glow(0xffc77a, { hdr: 3.2, side: T.DoubleSide }), nWin), wptsArr = []; let wi = 0;
+      houses.forEach((hh, i) => {
+        dm.position.set(hh.x, hh.y + hh.h / 2 - 1.2, hh.z); dm.rotation.set(0, hh.a, 0); dm.scale.set(hh.d, hh.h, hh.w); dm.updateMatrix(); walls.setMatrixAt(i, dm.matrix); walls.setColorAt(i, col.setHex(hh.c));
+        dm.position.set(hh.x, hh.y + hh.h - 1.2 + hh.w * 0.18, hh.z); dm.scale.set(hh.d * 1.06, hh.w * 0.62, hh.w * 1.04); dm.rotation.set(0, hh.a + Math.PI / 2, 0); dm.updateMatrix(); roofs.setMatrixAt(i, dm.matrix); roofs.setColorAt(i, col.setHex([0x3c4a6a, 0x7a3a32, 0x4a3a3a, 0x2f4f5a][i % 4]));
+        // windows on the face toward the road
+        const fx = -Math.cos(hh.a) * hh.sd, fz = Math.sin(hh.a) * hh.sd, rx = Math.sin(hh.a), rz = Math.cos(hh.a);
+        for (let fl = 0; fl < 3 && wi < nWin; fl++) for (const u of [-0.25, 0.25]) { if (fl * 3.4 + 3 > hh.h - 1 || rng() < 0.3) continue; const lx = hh.x + fx * (hh.d / 2 + 0.05) + rx * u * hh.w, lz = hh.z + fz * (hh.d / 2 + 0.05) + rz * u * hh.w;
+          dm.position.set(lx, hh.y + 1.6 + fl * 3.4, lz); dm.rotation.set(0, Math.atan2(fx, fz), 0); dm.scale.set(1.2, 1.7, 1); dm.updateMatrix(); wptsArr.push([lx, lz]); wins.setMatrixAt(wi++, dm.matrix); }
+      });
+      walls.userData.pts = houses.map(hh => [hh.x, hh.z]); roofs.userData.pts = walls.userData.pts; wins.userData.pts = wptsArr.slice(0, wi);
+      wins.count = wi; walls.castShadow = roofs.castShadow = true; walls.receiveShadow = true;
+      [walls, roofs, wins].forEach(o => { o.userData.prop = 1; world.add(o); });
+    }
+    // lanterns on the balustrades, both sides, every 16 m
+    const offBranches = (x, z) => { for (const b of Tk.branches) { const pr = b.spline.project(x, z, -1); if (pr.s > b.sb0 - 2 && pr.s < b.sb1 + 2 && pr.dist < b.spline.sample(pr.s).hw + 3.5) return false; } return true; };
+    { const pts = []; for (let s = 4; s < m.length; s += 16) for (const sd of [-1, 1]) { const P = m.sample(s), o = P.hw + Tk.sh + 0.6, x = P.x + P.rx * sd * o, z = P.z + P.rz * sd * o; if (offBranches(x, z)) pts.push([x, P.y, z]); }
+      const post = new T.InstancedMesh(new T.CylinderGeometry(0.12, 0.16, 3.6, 5), lam(0x2a2a30), pts.length), lamp = new T.InstancedMesh(new T.SphereGeometry(0.42, 8, 6), glow(0xffb85a, { hdr: 4.2 }), pts.length), dm = new T.Object3D();
+      pts.forEach((q, i) => { dm.position.set(q[0], q[1] + 1.8, q[2]); dm.updateMatrix(); post.setMatrixAt(i, dm.matrix); dm.position.y = q[1] + 3.75; dm.updateMatrix(); lamp.setMatrixAt(i, dm.matrix); });
+      post.userData.pts = lamp.userData.pts = pts.map(q => [q[0], q[2]]); world.add(post); world.add(lamp); }
+    // the belltower: centre of town, visible from the whole course
+    { const g = new T.Group(), H = 64; g.position.set(cx, 0, cz);
+      const shaft = new T.Mesh(new T.BoxGeometry(13, H, 13), flat(0x9a5a44)); shaft.position.y = H / 2 - 1; shaft.castShadow = true; g.add(shaft);
+      for (const y of [12, 30, 48]) { const band = new T.Mesh(new T.BoxGeometry(13.8, 1, 13.8), flat(0xe6d3b8)); band.position.y = y; g.add(band); }
+      const belfry = new T.Mesh(new T.BoxGeometry(15, 9, 15), flat(0xe6d3b8)); belfry.position.y = H + 3.5; g.add(belfry);
+      const roof = new T.Mesh(new T.ConeGeometry(12, 22, 4), flat(0x3c4a6a)); roof.position.y = H + 19; roof.rotation.y = Math.PI / 4; g.add(roof);
+      const bell = new T.Mesh(new T.CylinderGeometry(1.6, 3.2, 4, 10, 1, true), lam(0xd4a017, { side: T.DoubleSide })); bell.position.y = H + 3.5; g.add(bell);
+      const faceTex = canvasTex(256, 256, (c, w) => { c.fillStyle = '#f6ecd2'; c.beginPath(); c.arc(128, 128, 124, 0, 7); c.fill(); c.strokeStyle = '#2e2a32'; c.lineWidth = 8; c.stroke(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; c.lineWidth = i % 3 ? 5 : 11; c.beginPath(); c.moveTo(128 + Math.sin(a) * 98, 128 - Math.cos(a) * 98); c.lineTo(128 + Math.sin(a) * 116, 128 - Math.cos(a) * 116); c.stroke(); } });
+      const hands = [];
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, f = new T.Group(); f.rotation.y = a; g.add(f);
+        const face = new T.Mesh(new T.CircleGeometry(4.6, 24), new T.MeshBasicMaterial({ map: faceTex, color: new T.Color(1.7, 1.6, 1.4) })); face.position.set(0, H - 8, 6.6); f.add(face);
+        const hm = new T.Mesh(new T.BoxGeometry(0.4, 3.4, 0.1), lam(0x1d1d22)), mm = new T.Mesh(new T.BoxGeometry(0.3, 4.2, 0.1), lam(0x1d1d22));
+        for (const [hd, L] of [[hm, 3.4], [mm, 4.2]]) { const piv = new T.Group(); piv.position.set(0, H - 8, 6.7); hd.position.y = L / 2 - 0.4; piv.add(hd); f.add(piv); hands.push(piv); } }
+      amb.push(t => { const r = race && race.t > 0 ? race.t : t; for (let i = 0; i < hands.length; i += 2) { hands[i].rotation.z = -r * 0.02; hands[i + 1].rotation.z = -r * 0.24; } bell.rotation.z = Math.sin(t * 2.2) * 0.04; });
+      const stoneBase = new T.Mesh(new T.CylinderGeometry(16, 18, 2.6, 8), flat(0xa8977f)); stoneBase.position.y = -0.4; g.add(stoneBase);
+      world.add(g); }
+    // gondolas and barges moored or drifting in open water
+    for (let i = 0; i < 26; i++) { const q = (() => { for (let t = 0; t < 30; t++) { const a = rng() * 6.283, d = 30 + rng() * 260, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (clearOf(x, z, 8)) return { x, z }; } return null; })(); if (!q) continue;
+      const g = new T.Group(), L = 7 + rng() * 6; const hull = new T.Mesh(new T.BoxGeometry(2.2, 1, L), flat(rng() < 0.5 ? 0x1d1d22 : 0x7a3a32)); hull.position.y = 0; g.add(hull);
+      for (const e of [-1, 1]) { const tip = new T.Mesh(new T.ConeGeometry(1.1, 2.2, 4), flat(0x1d1d22)); tip.rotation.x = e * Math.PI / 2; tip.position.set(0, 0.2, e * (L / 2 + 0.9)); g.add(tip); }
+      if (rng() < 0.6) { const cab = new T.Mesh(new T.BoxGeometry(1.8, 1.2, 2.4), flat([0xe8c07a, 0x7fa7c9, 0xc96a6a][i % 3])); cab.position.y = 1.1; g.add(cab); const ln = new T.Mesh(new T.SphereGeometry(0.3, 6, 4), glow(0xffb85a)); ln.position.set(0, 2.1, L / 2 - 0.6); g.add(ln); }
+      g.position.set(q.x, -0.55, q.z); g.rotation.y = rng() * 6.283; world.add(g); const ph = rng() * 6, dr = (rng() - 0.5) * 0.04, a0 = g.rotation.y;
+      amb.push(t => { g.position.y = -0.55 + Math.sin(t * 1.3 + ph) * 0.12; g.rotation.z = Math.sin(t * 0.9 + ph) * 0.04; g.rotation.y = a0 + Math.sin(t * dr + ph) * 0.3; }); }
+    // string lights across the road
+    if (K.bunting) K.bunting([m.length * 0.06, m.length * 0.33, m.length * 0.55, m.length * 0.8], [0xffc77a, 0xff8a6a, 0x9fd6ff, 0xffe9a8], 0x2a2a30);
+    if (K.birds) K.birds(10, 0x2a2a30, 30);
+  }
+  // per-race views for the bell clock: bridge leaves, lock doors, sluice boards, signal lamps, levers, bell weights
+  const canalViews = [];
+  function addCanalViews(r) {
+    canalViews.length = 0; if (!r.locks || !r.locks.length) return;
+    const glowM = (c, k) => { const mt = new T.MeshBasicMaterial({ color: c }); mt.color.multiplyScalar(k || 4); return mt; };
+    const plank = canvasTex(64, 256, (c, w, h) => { c.fillStyle = '#5e4a3c'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) { c.fillStyle = (y / 16) % 2 ? '#6e5848' : '#584436'; c.fillRect(0, y, w, 14); } c.fillStyle = '#f4e7c9'; c.fillRect(0, 0, 4, h); c.fillRect(w - 4, 0, 4, h); });
+    for (const b of r.T.branches) {
+      if (b.deck) { // two bascule leaves, hinged at the ends of the opening
+        const sp = b.spline, A = sp.sample(b.deck.a), B = sp.sample(b.deck.b), len = Math.hypot(B.x - A.x, B.z - A.z) / 2 + 0.25, hw = A.hw + 0.8, leaves = [];
+        for (const [P, Q] of [[A, B], [B, A]]) {
+          const piv = new T.Group(); piv.position.set(P.x, P.y, P.z); piv.rotation.order = 'YXZ'; piv.rotation.y = Math.atan2(Q.x - P.x, Q.z - P.z);
+          const lf = new T.Mesh(new T.BoxGeometry(hw * 2, 0.7, len), [lam(0x5a3a22), lam(0x5a3a22), new T.MeshLambertMaterial({ map: plank }), lam(0x5a3a22), lam(0x5a3a22), lam(0x5a3a22)]); lf.position.set(0, -0.32, len / 2); lf.castShadow = lf.receiveShadow = true; piv.add(lf);
+          for (const sd of [-1, 1]) { const rail = new T.Mesh(new T.BoxGeometry(0.3, 1.1, len), lam(0x2a2a30)); rail.position.set(sd * (hw - 0.15), 0.55, len / 2); piv.add(rail); }
+          const stripe = new T.Mesh(new T.BoxGeometry(hw * 2, 0.06, 0.6), lam(0xf2c200)); stripe.position.set(0, 0.05, len - 0.4); piv.add(stripe);
+          for (const sd of [-1, 1]) { const pier = new T.Mesh(new T.BoxGeometry(2.2, 9, 2.2), lam(0x9a5a44)); pier.position.set(P.x + P.rx * sd * (hw + 1.4), P.y + 1.5, P.z + P.rz * sd * (hw + 1.4)); pier.castShadow = true; world.add(pier); const capm = new T.Mesh(new T.ConeGeometry(1.8, 2.4, 4), lam(0x3c4a6a)); capm.position.set(pier.position.x, P.y + 7.2, pier.position.z); capm.rotation.y = Math.PI / 4; world.add(capm); }
+          dyn.add(piv); leaves.push(piv);
+        }
+        canalViews.push({ kind: 'deck', b, lock: r.locks.find(l => l.top === b.id), leaves, ang: 0 });
+      }
+      if (b.gateType === 'TIMED') {
+        const g = r.gates.find(q => q.br === b), sp = b.spline, P = sp.sample(b.gateSb), hw = P.hw, ang = Math.atan2(P.tx, P.tz);
+        // signal lamp at the mouth: green open, amber about to change, red shut
+        const Q = sp.sample(Math.max(b.sb0 + 2, b.gateSb - 7)), lp = new T.Group(); lp.position.set(Q.x, Q.y, Q.z); lp.rotation.y = Math.atan2(Q.tx, Q.tz);
+        for (const sd of [-1, 1]) { const post = new T.Mesh(new T.BoxGeometry(0.5, 6.4, 0.5), lam(0x2a2a30)); post.position.set(sd * (Q.hw + 1.3), 3.2, 0); lp.add(post); }
+        const bar = new T.Mesh(new T.BoxGeometry(Q.hw * 2 + 3.1, 0.5, 0.5), lam(0x2a2a30)); bar.position.y = 6.4; lp.add(bar);
+        const lampM = glowM(0x3fd16a), lamps = [];
+        for (const x of [-Q.hw * 0.5, 0, Q.hw * 0.5]) { const l = new T.Mesh(new T.SphereGeometry(0.8, 12, 8), lampM); l.position.set(x, 5.5, 0); lp.add(l); lamps.push(l); }
+        const ring = new T.Mesh(new T.TorusGeometry(1.0, 0.12, 6, 20, Math.PI * 2), lam(0xf4e7c9)); ring.position.set(0, 5.5, 0); lp.add(ring);
+        const tick = new T.Mesh(new T.RingGeometry(1.15, 1.45, 24, 1, 0, Math.PI * 2), new T.MeshBasicMaterial({ color: new T.Color(0xf4e7c9).multiplyScalar(2), side: T.DoubleSide })); tick.position.set(0, 5.5, -0.3); lp.add(tick);
+        dyn.add(lp);
+        const v = { kind: 'lamp', b, g, lock: g.lock, role: g.role, lampM, tick, state: null };
+        if (g.role === 'low') { // lock doors in a tunnel, a sluice board in the open
+          const gr = new T.Group(); gr.position.set(P.x, P.y, P.z); gr.rotation.y = ang; dyn.add(gr);
+          if (P.wall === 'tunnel') { v.doors = []; for (const sd of [-1, 1]) { const piv = new T.Group(); piv.position.set(sd * (hw + 0.2), 0, 0); const d = new T.Mesh(new T.BoxGeometry(hw + 0.2, 4.4, 0.5), lam(0x5a3a22)); d.position.set(-sd * (hw + 0.2) / 2, 2.2, 0); d.castShadow = true; piv.add(d); const st = new T.Mesh(new T.BoxGeometry(hw + 0.2, 0.3, 0.56), lam(0x2a2a30)); st.position.set(-sd * (hw + 0.2) / 2, 3.4, 0); piv.add(st); gr.add(piv); v.doors.push({ piv, sd }); } }
+          else { const fr = new T.Mesh(new T.BoxGeometry(hw * 2 + 2, 0.8, 0.8), lam(0x9a5a44)); fr.position.y = 7.2; gr.add(fr); for (const sd of [-1, 1]) { const pst = new T.Mesh(new T.BoxGeometry(0.9, 7.6, 0.9), lam(0x9a5a44)); pst.position.set(sd * (hw + 0.5), 3.8, 0); gr.add(pst); }
+            const bd = new T.Mesh(new T.BoxGeometry(hw * 2, 3.6, 0.5), lam(0x5a3a22)); bd.position.y = 1.8; bd.castShadow = true; gr.add(bd); v.board = bd; }
+          v.open = g.up ? 0 : 1;
+        }
+        canalViews.push(v);
+      }
+    }
+    for (const lv of r.levers) { // a pressure plate on the road and a big lever beside it
+      const P = r.T.main.sample(lv.s), g = new T.Group(); g.position.set(lv.x, P.y, lv.z); g.rotation.y = Math.atan2(P.tx, P.tz);
+      const plate = new T.Mesh(new T.CylinderGeometry(2.1, 2.3, 0.18, 20), lam(0xd4a017)); plate.position.y = 0.06; g.add(plate);
+      const ring = new T.Mesh(new T.RingGeometry(1.2, 1.6, 20), new T.MeshBasicMaterial({ color: new T.Color(0xffe2a8).multiplyScalar(2.6), side: T.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.17; g.add(ring);
+      const sd = Math.sign(lv.d) || 1, base = new T.Mesh(new T.BoxGeometry(1.4, 1.2, 1.4), lam(0x2a2a30)); base.position.set(sd * 3.4, 0.6, 0); g.add(base);
+      const arm = new T.Group(); arm.position.set(sd * 3.4, 1.2, 0); g.add(arm); const rod = new T.Mesh(new T.CylinderGeometry(0.14, 0.14, 3.4, 6), lam(0x1d1d22)); rod.position.y = 1.7; arm.add(rod); const knob = new T.Mesh(new T.SphereGeometry(0.42, 8, 6), lam(0xc8322a)); knob.position.y = 3.4; arm.add(knob);
+      const bell = new T.Mesh(new T.CylinderGeometry(0.5, 0.9, 1.1, 10, 1, true), lam(0xd4a017, { side: T.DoubleSide })); bell.position.set(sd * 3.4, 4.6, 0); g.add(bell);
+      const hang = new T.Mesh(new T.BoxGeometry(0.15, 3.6, 0.15), lam(0x2a2a30)); hang.position.set(sd * 3.4, 2.9, -0.5); g.add(hang);
+      dyn.add(g); canalViews.push({ kind: 'lever', lv, lock: r.locks.find(l => l.id === lv.lock), arm, ring, bell, swing: 0 });
+    }
+  }
+  function updateCanal(dt, t) {
+    for (const v of canalViews) {
+      const l = v.lock;
+      if (v.kind === 'deck') { const A = 1.18, f = l.ph === 0 ? 0 : l.ph === 1 ? l.t / l.dur[1] : l.ph === 2 ? 1 : 1 - l.t / l.dur[3], want = A * (1 - Math.cos(Math.PI * Math.min(1, f))) / 2; v.ang = want; v.leaves[0].rotation.x = -want; v.leaves[1].rotation.x = -want; }
+      else if (v.kind === 'lamp') {
+        const open = C.lockOpen(l, v.role, 0), soon = open !== C.lockOpen(l, v.role, 1.6), st = open ? (soon ? 'amber' : 'green') : (soon ? 'amberR' : 'red');
+        const blink = st === 'amber' && Math.floor(t * 6) % 2;
+        const hex = st === 'green' ? 0x3fd16a : st === 'red' ? 0xe0412b : 0xf2a71a;
+        if (v.state !== st + blink) { v.state = st + blink; v.lampM.color.setHex(blink ? 0x3a2a10 : hex).multiplyScalar(blink ? 1 : 2.5); }
+        // the ring drains toward the next change
+        const left = l.dur[l.ph] - l.t, frac = Math.max(0.02, Math.min(1, left / l.dur[l.ph])); v.tick.geometry.dispose(); v.tick.geometry = new T.RingGeometry(1.15, 1.45, 24, 1, Math.PI / 2, Math.PI * 2 * frac);
+        if (v.doors || v.board) { v.open += ((open ? 1 : 0) - v.open) * Math.min(1, dt * 3.2); if (v.doors) for (const d of v.doors) d.piv.rotation.y = d.sd * v.open * 1.45; if (v.board) v.board.position.y = 1.8 + v.open * 4.6; }
+      } else if (v.kind === 'lever') {
+        const want = (l.pulls % 2 ? 0.65 : -0.65); v.arm.rotation.x += (want - v.arm.rotation.x) * Math.min(1, dt * 9);
+        v.swing = v.lv.flip > 0 ? v.lv.flip : 0; v.bell.rotation.z = Math.sin(t * 18) * 0.4 * v.swing;
+        v.ring.material.color.setHex(l.cd > 0 ? 0x5a5048 : 0xffe2a8).multiplyScalar(l.cd > 0 ? 1 : 2.6);
+      }
+    }
+  }
   function addArena(Tk) {
     const K = dressKit(Tk, 7373), { rng, m, flat, glow } = K;
     // grandstands along the start straight with a crowd that does the wave
@@ -3672,9 +3972,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     buildWorld(r.trackIndex);
     for (const k of r.karts) addKartView(k);
     for (const b of r.boxes) { const m = KM.buildItemMesh(b.dbl ? 'DOUBLE_ITEM_BOX' : 'ITEM_BOX'); m.position.set(b.x, b.y, b.z); dyn.add(m); boxViews.push({ b, m }); }
-    for (const g of r.gates) { addGateView(g); if (g.type === 'TIGHT') addGateView(g, g.br.exitGateSb); }
-    for (const e of r.enemies) { const m = KM.buildEnemy(e.type); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); dyn.add(m); enemyViews.set(e.id, { e, m, flashMats: null }); }
+    for (const g of r.gates) { if (g.type === 'TIMED') continue; addGateView(g); if (g.type === 'TIGHT') addGateView(g, g.br.exitGateSb); }
+    addCanalViews(r);
+    for (const e of r.enemies) { if (e.type === 'PENDULUM') { enemyViews.set(e.id, { e, m: pendulumView(e), flashMats: null }); continue; } const m = KM.buildEnemy(e.type); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); dyn.add(m); enemyViews.set(e.id, { e, m, flashMats: null }); }
     if (r.karts[0]) { const k = r.karts.find(q => q.id === pid) || r.karts[0]; cam.pos.set(k.x - Math.sin(k.h) * 9, k.y + 4, k.z - Math.cos(k.h) * 9); }
+  }
+  function pendulumView(e) {
+    const sp = C.splOf(race, e.spl), P = sp.sample(e.s), H = 9.5, g = new T.Group(); g.position.set(P.x, P.y + H, P.z); dyn.add(g);
+    const beam = new T.Mesh(new T.BoxGeometry(P.hw * 2 + 3, 1.2, 1.6), lam(0x5a3a22)); beam.rotation.y = Math.atan2(P.tx, P.tz); beam.position.y = 0.6; g.add(beam);
+    const arm = new T.Group(); g.add(arm);
+    const rod = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, H - 1.4, 6), lam(0x2a2a30)); rod.position.y = -(H - 1.4) / 2; arm.add(rod);
+    const bob = new T.Mesh(new T.CylinderGeometry(0.9, 2.1, 2.6, 14, 1, false), new T.MeshStandardMaterial({ color: 0xd4a017, metalness: 0.85, roughness: 0.3 })); bob.position.y = -(H - 0.6); bob.castShadow = true; arm.add(bob);
+    const lip = new T.Mesh(new T.TorusGeometry(2.1, 0.22, 6, 18), lam(0x8a6a12)); lip.rotation.x = Math.PI / 2; lip.position.y = -(H + 0.7); arm.add(lip);
+    g.userData.pend = { arm, H, P }; return g;
   }
   function addKartView(k) {
     const m = KM.buildKart({ id: k.defId, colors: k.def.colors, shape: k.def.shape });
@@ -3759,6 +4069,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     stepAmbient();
     if (!race) return;
     const t = race.t;
+    updateCanal(dt, t);
     // gate signs
     for (const gv of gateViews) {
       if (gv.kind === 'sign') { const st = passState(gv.br); if (st !== gv.state) { gv.state = st; const good = st === 'ok' || st === 'hit'; gv.icon.material.map = good ? gv.tex.ok : st === 'warn' ? gv.tex.warn : gv.tex.no; gv.icon.material.needsUpdate = true; gv.postM.color.setHex(good ? 0x2f9e4f : st === 'warn' ? 0xe8801e : 0xc8322a); gv.arrows.visible = st === 'ok'; for (const gw of gateViews) if (gw.kind === 'gate' && gw.g.br === gv.br) { if (gw.tint) gw.tint.color.setHex(good ? 0x35b54a : st === 'warn' ? 0xe8801e : 0xe8322b); if (gw.plate) { gw.plate.material.map = good ? gv.tex.ok : st === 'warn' ? gv.tex.warn : gv.tex.no; gw.plate.material.needsUpdate = true; } if (gw.target) gw.target.visible = st === 'hit'; } } }
@@ -3834,6 +4145,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     for (const v of enemyViews.values()) {
       const e = v.e, m = v.m, ud = m.userData; m.visible = !e.dead;
       if (e.dead) continue;
+      if (ud.pend) { const pv = ud.pend, dx = e.x - m.position.x, dz = e.z - m.position.z, dy = (e.y + 1.2) - m.position.y, L0 = Math.hypot(dx, dy, dz) || 1; pv.arm.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), new T.Vector3(dx / L0, dy / L0, dz / L0)); continue; }
       m.position.set(e.x, e.y, e.z); m.rotation.y = e.h;
       const ph = e.t * 4;
       if (e.type === 'CRAB') { if (ud.clawL) ud.clawL.rotation.z = Math.sin(ph) * 0.3; if (ud.clawR) ud.clawR.rotation.z = -Math.sin(ph) * 0.3; m.rotation.y = e.h + Math.PI / 2; }
@@ -3952,6 +4264,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     show = { base, pod, ks, sel: 0, spin: 0, ang, carousel: entries.length > 1 };
     // keep scenery out of the showroom camera's orbit
     for (const o of world.children) if (o.userData.prop && (o.position.x - base.position.x) ** 2 + (o.position.z - base.position.z) ** 2 < 30 * 30) o.visible = false;
+    for (const o of world.children) if (o.isInstancedMesh && o.userData.pts) { const z0 = new T.Matrix4().makeScale(0, 0, 0); o.userData.pts.forEach((q, i) => { if (i < o.count && (q[0] - base.position.x) ** 2 + (q[1] - base.position.z) ** 2 < 34 * 34) o.setMatrixAt(i, z0); }); o.instanceMatrix.needsUpdate = true; }
     camera.fov = 50; camera.updateProjectionMatrix();
     return show;
   }
@@ -4062,6 +4375,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       case 'WAVE': g.strokeStyle = cream; g.lineWidth = 5; for (const yy of [26, 42]) { g.beginPath(); for (let i = 0; i <= 20; i++) { const x = 8 + i * 2.4, y = yy + Math.sin(i / 20 * Math.PI * 3) * 6; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } break;
       case 'RAM': g.strokeStyle = cream; g.lineWidth = 5; g.beginPath(); g.moveTo(8, 18); g.lineTo(34, 18); g.lineTo(56, 32); g.lineTo(34, 46); g.lineTo(8, 46); g.closePath(); g.stroke(); break;
       case 'NARROW': g.fillStyle = cream; g.fillRect(6, 10, 14, 44); g.fillRect(44, 10, 14, 44); g.strokeStyle = cream; g.lineWidth = 4; g.beginPath(); g.moveTo(26, 32); g.lineTo(38, 32); g.stroke(); break;
+      case 'BRIDGE': g.fillStyle = cream; g.fillRect(6, 40, 20, 6); g.fillRect(38, 40, 20, 6); g.save(); g.translate(26, 40); g.rotate(-0.7); g.fillRect(0, 0, 18, 5); g.restore(); g.save(); g.translate(38, 40); g.rotate(0.7 + Math.PI); g.fillRect(0, -5, 18, 5); g.restore(); g.fillRect(6, 46, 4, 10); g.fillRect(54, 46, 4, 10); break;
+      case 'LOCK': g.fillStyle = cream; g.fillRect(8, 18, 6, 34); g.fillRect(50, 18, 6, 34); g.save(); g.translate(14, 20); g.rotate(0.5); g.fillRect(0, 0, 16, 30); g.restore(); g.save(); g.translate(50, 20); g.rotate(-0.5); g.fillRect(-16, 0, 16, 30); g.restore(); break;
+      case 'BELL': g.fillStyle = cream; g.beginPath(); g.moveTo(18, 44); g.quadraticCurveTo(20, 14, 32, 14); g.quadraticCurveTo(44, 14, 46, 44); g.lineTo(52, 48); g.lineTo(12, 48); g.closePath(); g.fill(); g.beginPath(); g.arc(32, 52, 5, 0, 7); g.fill(); break;
+      case 'COIN': g.strokeStyle = cream; g.lineWidth = 5; g.beginPath(); g.arc(32, 32, 18, 0, 7); g.stroke(); g.fillStyle = cream; g.fillRect(29, 22, 6, 20); break;
       case 'WING': g.fillStyle = cream; g.beginPath(); g.moveTo(32, 30); g.lineTo(4, 20); g.lineTo(14, 40); g.closePath(); g.moveTo(32, 30); g.lineTo(60, 20); g.lineTo(50, 40); g.closePath(); g.fill(); g.fillRect(28, 28, 8, 20); break;
       case 'GUN': g.strokeStyle = cream; g.lineWidth = 5; g.beginPath(); g.arc(32, 32, 16, 0, 7); g.stroke(); g.beginPath(); g.moveTo(32, 6); g.lineTo(32, 58); g.moveTo(6, 32); g.lineTo(58, 32); g.stroke(); break;
       case 'EMP': g.fillStyle = cream; g.beginPath(); g.moveTo(36, 6); g.lineTo(18, 36); g.lineTo(30, 36); g.lineTo(24, 58); g.lineTo(46, 26); g.lineTo(34, 26); g.closePath(); g.fill(); break;
@@ -4202,10 +4519,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       P.innerHTML = `<div class="lbl">Routes</div><div class="cuts col"></div>`;
       const cuts = $('.cuts', P); t.cuts.forEach(c => { const d = h('div', 'cut'); d.appendChild(iconCanvas(c.icon, 32)); d.appendChild(h('span', '', c.name)); cuts.appendChild(d); }); };
     const grid = h('div', 'tiles trk'); L.appendChild(grid);
-    const items = [0, 1, 2, 3].map(i => { const t = h('div', 'tile'); t.appendChild(trackThumb(i, 128, 96)); grid.appendChild(t); return tileItem(t, () => startSingle(), () => draw(i)); });
+    const items = C.getTracks().map((_, i) => { const t = h('div', 'tile'); t.appendChild(trackThumb(i, 128, 96)); grid.appendChild(t); return tileItem(t, () => startSingle(), () => draw(i)); });
     const bk = () => { goTitle(); goSelect('single'); };
     botbar(L, 'Race', 'Back', bk);
-    setMenu(items, bk, G.tSel, phone() ? 2 : 4);
+    setMenu(items, bk, Math.min(G.tSel, items.length - 1), phone() ? 3 : 5);
     showLayer('track');
   }
   // ---------- OPTIONS ----------
@@ -4238,7 +4555,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       if (n === 'WEAPON_FIRE' && mine) sfx(p.w === 'PLASMA_MORTAR' ? 'mortar' : p.w === 'HORN' ? 'horn' : 'cannon');
       if (n === 'SPINOUT_START' && mine) { sfx(p.kind === 'burnout' ? 'burnout' : 'hit'); hudHit(); }
       if (n === 'SHORTCUT_ENTER' && mine) hintDone('cut');
-      if (n === 'SHORTCUT_DENIED' && mine) { banner(p.gate === 'NARROW' ? 'TOO WIDE' : 'LOCKED', true, 900); }
+      if (n === 'SHORTCUT_DENIED' && mine && p.gate !== 'TIMED') { banner(p.gate === 'NARROW' ? 'TOO WIDE' : 'LOCKED', true, 900); }
+      if (n === 'LOCK_PHASE' && G.race) { const me = G.race.karts.find(q => q.id === G.player), d = me ? Math.hypot(me.x - p.x, me.z - p.z) : 999; if (d < 160) sfx('bell', { v: 0.16 * (1 - d / 180) }); }
+      if (n === 'LEVER_PULL' && G.race) { const me = G.race.karts.find(q => q.id === G.player); if (me && Math.hypot(me.x - p.x, me.z - p.z) < 60) sfx('lever'); }
       if (n === 'LAP_COMPLETE' && mine) { banner(p.final ? 'Final Lap' : 'LAP ' + p.lap, p.final ? true : false, 1400);
         const lt = G.race.t - (G.lapT0 || 0); G.lapT0 = G.race.t; const best = G.bestLap == null || lt < G.bestLap; if (best) G.bestLap = lt;
         feed(`Lap <span class="num">${fmt(lt)}</span>${best && p.lap > 2 ? ' <span class="p">Best</span>' : ''}`); }
@@ -4403,7 +4722,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     const f = H.mmCache.f; g.lineJoin = g.lineCap = 'round';
     const line = (sp, a, b, col, w, dash) => { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); for (let s = a; s <= b; s += 6) { const p = sp.sample(Math.min(s, b)); const [x, y] = f(p.x, p.z); s === a ? g.moveTo(x, y) : g.lineTo(x, y); } if (sp.closed) g.closePath(); g.stroke(); g.setLineDash([]); };
     line(r.T.main, 0, r.T.main.length, '#2e4257', 11); line(r.T.main, 0, r.T.main.length, '#ffffff', 6);
-    for (const b of r.T.branches) { const fit = C.routeFit(me.stats, b), ok = fit ? fit.ok : C.hasAccessTags(me.stats.tags, b); line(b.spline, b.sb0, b.sb1, '#2e4257', 7); line(b.spline, b.sb0, b.sb1, ok ? '#3cae4a' : fit ? '#f08a24' : '#e5483b', 3, ok ? null : [3, 5]); }
+    for (const b of r.T.branches) { const fit = C.routeFit(me.stats, b), gt = b.gateType === 'TIMED' && r.gates.find(q => q.br === b), ok = gt ? C.lockOpen(gt.lock, gt.role, 0) : fit ? fit.ok : C.hasAccessTags(me.stats.tags, b); line(b.spline, b.sb0, b.sb1, '#2e4257', 7); line(b.spline, b.sb0, b.sb1, ok ? '#3cae4a' : fit ? '#f08a24' : '#e5483b', 3, ok ? null : [3, 5]); }
     const p0 = r.T.main.sample(0), [sx, sy] = f(p0.x, p0.z); g.fillStyle = '#2e4257'; g.fillRect(sx - 7, sy - 3, 14, 6);
     for (const k of r.karts.slice().sort((a, b) => (a.id === me.id) - (b.id === me.id))) { const [x, y] = f(k.x, k.z); g.strokeStyle = '#2e4257'; g.lineWidth = 3; if (k.id === me.id) { g.save(); g.translate(x, y); g.rotate(-k.h + Math.PI); g.beginPath(); g.moveTo(0, -10); g.lineTo(8, 7); g.lineTo(-8, 7); g.closePath(); g.fillStyle = '#1aa7e6'; g.fill(); g.stroke(); g.restore(); } else { g.fillStyle = hex(k.def.colors[0]); g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill(); g.stroke(); } }
   }
@@ -4480,7 +4799,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     box.appendChild(h('h1', 'disp' + (survived && !won && champ ? '' : survived ? '' : ' danger'), won ? 'You win<br>the Cup!' : survived ? (champ ? champ.name.split(' ')[0] + '<br>wins' : 'Cup over') : 'Knocked<br>out'));
     const kv = h('div', 'kv');
     const stat = (v, l) => kv.appendChild(h('div', 'plate', `<div class="v num">${v}</div><div class="l">${l}</div>`));
-    stat((gp.raceIdx) + '/4', 'RACES'); stat(ORD(me.results[me.results.length - 1]), 'Last finish'); stat(me.drafted, 'PARTS');
+    stat((gp.raceIdx) + '/' + C.getTracks().length, 'RACES'); stat(ORD(me.results[me.results.length - 1]), 'Last finish'); stat(me.drafted, 'PARTS');
     box.appendChild(kv);
     const m = h('div', 'menu hrow'); const items = [btn('Retry', 'primary', () => startGP()), btn('Title', '', goTitle)]; items.forEach(i => m.appendChild(i.el)); box.appendChild(m);
     L.appendChild(box); botbar(L, 'OK', 'Title', goTitle); setMenu(items, goTitle, 0, 2); showLayer('over');
