@@ -3017,7 +3017,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
         float n = sin(p.x * 3.1 + sin(p.y * 2.3 + uT * 0.35) * 2.0) * sin(p.y * 2.7 + sin(p.x * 1.9 - uT * 0.3) * 2.0);
         float veins = smoothstep(0.08, 0.0, abs(n)) + smoothstep(0.75, 1.0, n) * 0.6;
         float pulse = 0.85 + 0.15 * sin(uT * 2.0 + p.x * 4.0 + p.y * 3.0);
-        diffuseColor.rgb = mix(vec3(0.24, 0.08, 0.05), vec3(1.0, 0.55, 0.12) * pulse, clamp(veins, 0.0, 1.0)) + vec3(0.25, 0.04, 0.0) * smoothstep(-0.2, 0.6, n);`;
+        diffuseColor.rgb = mix(vec3(0.24, 0.08, 0.05), vec3(1.0, 0.55, 0.12) * pulse * (1.0 + 4.0 * smoothstep(0.55, 1.0, veins)), clamp(veins, 0.0, 1.0)) + vec3(0.25, 0.04, 0.0) * smoothstep(-0.2, 0.6, n);`;
       sh.fragmentShader = head + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + body);
     };
     mat.customProgramCacheKey = () => 'surf-' + kind;
@@ -3048,15 +3048,56 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     partsGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(partsMax * 3), 3));
     partsGeo.setAttribute('color', new T.BufferAttribute(new Float32Array(partsMax * 3), 3));
     partsGeo.userData = { vel: new Float32Array(partsMax * 3), life: new Float32Array(partsMax), max: new Float32Array(partsMax), grav: new Float32Array(partsMax), base: new Float32Array(partsMax * 3) };
-    parts = new T.Points(partsGeo, new T.PointsMaterial({ size: 0.55, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, sizeAttenuation: true }));
+    parts = new T.Points(partsGeo, new T.PointsMaterial({ size: 0.8, map: softDot(), color: new T.Color(1.25, 1.25, 1.25), vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, sizeAttenuation: true }));
     parts.frustumCulled = false; scene.add(parts);
     resize();
   }
+  let dotTex = null; // round, soft-edged particle sprite
+  function softDot() { if (dotTex) return dotTex; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return (dotTex = new T.CanvasTexture(c)); }
   function resize() {
     if (!renderer) return;
     W = root.innerWidth; H = root.innerHeight;
     renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
+    if (post) post.size();
   }
+
+  // ---------- post: HDR scene -> bloom -> grade -> screen ----------
+  // Glowing things (lamps, lava veins, flames, fireworks, the sun) are drawn brighter than white into a
+  // half-float target; only that overflow blooms, so bright sand and sky keep their colour.
+  let post = null, postOn = true; const grade = { tint: [1, 1, 1], sat: 1.08, con: 1.05, bloom: 0.75, vig: 0.28, ca: 0 };
+  function makePost() {
+    const gl2 = renderer.capabilities.isWebGL2, ht = T.HalfFloatType;
+    const RT = (w, h, ms) => { const o = { type: ht, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: !!ms }; if (ms && gl2 && T.WebGLMultisampleRenderTarget) { const r = new T.WebGLMultisampleRenderTarget(w, h, o); r.samples = 4; return r; } return new T.WebGLRenderTarget(w, h, o); };
+    const quadCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), quadScene = new T.Scene(), quad = new T.Mesh(new T.PlaneGeometry(2, 2)); quad.frustumCulled = false; quadScene.add(quad);
+    const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+    const sm = (fs, u) => new T.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
+    const bright = sm(`uniform sampler2D tSrc; varying vec2 vUv; void main(){ vec3 c = texture2D(tSrc, vUv).rgb; float l = max(c.r, max(c.g, c.b)); float k = smoothstep(2.1, 3.2, l); gl_FragColor = vec4(c * k * 0.35, 1.0); }`, { tSrc: { value: null } });
+    const blur = sm(`uniform sampler2D tSrc; uniform vec2 uDir; varying vec2 vUv; void main(){ vec3 s = texture2D(tSrc, vUv).rgb * 0.227; s += (texture2D(tSrc, vUv + uDir * 1.385).rgb + texture2D(tSrc, vUv - uDir * 1.385).rgb) * 0.316; s += (texture2D(tSrc, vUv + uDir * 3.231).rgb + texture2D(tSrc, vUv - uDir * 3.231).rgb) * 0.070; gl_FragColor = vec4(s, 1.0); }`, { tSrc: { value: null }, uDir: { value: new T.Vector2() } });
+    const comp = sm(`uniform sampler2D tSrc; uniform sampler2D tB1; uniform sampler2D tB2; uniform vec3 uTint; uniform float uSat, uCon, uBloom, uVig, uCA, uAsp; varying vec2 vUv;
+      vec3 shoulder(vec3 c) { vec3 k = vec3(0.82); vec3 o = k + (1.0 - k) * (1.0 - exp(-(c - k) / (1.0 - k))); return mix(c, o, step(k, c)); }
+      void main(){ vec2 d = vUv - 0.5; float r2 = dot(d * vec2(uAsp, 1.0), d * vec2(uAsp, 1.0));
+        vec3 c; if (uCA > 0.001) { vec2 off = d * uCA * r2; c = vec3(texture2D(tSrc, vUv + off).r, texture2D(tSrc, vUv).g, texture2D(tSrc, vUv - off).b); } else c = texture2D(tSrc, vUv).rgb;
+        c += (texture2D(tB1, vUv).rgb + texture2D(tB2, vUv).rgb * 1.3) * uBloom;
+        c = shoulder(c) * uTint;
+        float l = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(l), c, uSat); c = (c - 0.5) * uCon + 0.5;
+        c *= 1.0 - uVig * smoothstep(0.18, 0.75, r2);
+        gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`,
+      { tSrc: { value: null }, tB1: { value: null }, tB2: { value: null }, uTint: { value: new T.Vector3(1, 1, 1) }, uSat: { value: 1 }, uCon: { value: 1 }, uBloom: { value: 0.7 }, uVig: { value: 0.25 }, uCA: { value: 0 }, uAsp: { value: 1 } });
+    const P = { main: null, a1: null, b1: null, a2: null, b2: null };
+    const size = () => { const pr = renderer.getPixelRatio(), w = Math.max(2, Math.round(W * pr)), h = Math.max(2, Math.round(H * pr)); for (const k in P) if (P[k]) P[k].dispose();
+      P.main = RT(w, h, true); P.a1 = RT(w >> 2, h >> 2); P.b1 = RT(w >> 2, h >> 2); P.a2 = RT(w >> 4, h >> 4); P.b2 = RT(w >> 4, h >> 4); };
+    const pass = (mat, target) => { quad.material = mat; renderer.setRenderTarget(target); renderer.render(quadScene, quadCam); };
+    const blurInto = (src, tmp, dst) => { const w = src.width, h = src.height; blur.uniforms.tSrc.value = src.texture; blur.uniforms.uDir.value.set(1 / w, 0); pass(blur, tmp); blur.uniforms.tSrc.value = tmp.texture; blur.uniforms.uDir.value.set(0, 1 / h); pass(blur, dst); };
+    size();
+    return { size, draw() {
+      renderer.setRenderTarget(P.main); renderer.render(scene, camera);
+      bright.uniforms.tSrc.value = P.main.texture; pass(bright, P.a1);
+      blurInto(P.a1, P.b1, P.a1); blurInto(P.a1, P.b1, P.a1);
+      bright.uniforms.tSrc.value = P.a1.texture; blur.uniforms.tSrc.value = P.a1.texture; blur.uniforms.uDir.value.set(1 / P.a2.width, 0); pass(blur, P.b2); blur.uniforms.tSrc.value = P.b2.texture; blur.uniforms.uDir.value.set(0, 1 / P.a2.height); pass(blur, P.a2); blurInto(P.a2, P.b2, P.a2);
+      const u = comp.uniforms; u.tSrc.value = P.main.texture; u.tB1.value = P.a1.texture; u.tB2.value = P.a2.texture; u.uTint.value.set(...grade.tint); u.uSat.value = grade.sat; u.uCon.value = grade.con; u.uBloom.value = grade.bloom; u.uVig.value = grade.vig; u.uCA.value = grade.ca; u.uAsp.value = W / H;
+      pass(comp, null); } };
+  }
+  function setQuality(q) { postOn = q !== 'low'; }
 
   // ---------- materials ----------
   const matCache = {};
@@ -3112,7 +3153,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     { const SUN = { beach: [0xfffbe8, 0xfff1c4, 0.32, 70], scrap: [0xfff0d0, 0xffb070, 0.12, 110], volcano: [0xffd0b0, 0xff6a3a, 0.22, 60], stadium: [0xfff4dc, 0xffa860, 0.08, 120] }[theme] || [0xffffff, 0xffeecc, 0.3, 70];
       const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.22, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
       const el = SUN[2], az = 2.3, dir = new T.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
-      for (const [sz, col, op] of [[SUN[3] * 5, SUN[1], 0.55], [SUN[3] * 1.6, SUN[0], 1]]) { const m = new T.Mesh(new T.PlaneGeometry(sz, sz), new T.MeshBasicMaterial({ map: glowTex, color: col, transparent: true, opacity: op, fog: false, depthWrite: false, blending: T.AdditiveBlending })); m.position.copy(dir).multiplyScalar(1300); m.lookAt(0, 0, 0); m.renderOrder = -9; sky.add(m); } } // drawn first so the far world always sits in front of it
+      for (const [sz, col, op, hd] of [[SUN[3] * 5, SUN[1], 0.55, 1.2], [SUN[3] * 1.6, SUN[0], 1, 4]]) { const sm2 = new T.MeshBasicMaterial({ map: glowTex, color: col, transparent: true, opacity: op, fog: false, depthWrite: false, blending: T.AdditiveBlending }); sm2.color.multiplyScalar(hd); const m = new T.Mesh(new T.PlaneGeometry(sz, sz), sm2); m.position.copy(dir).multiplyScalar(1300); m.lookAt(0, 0, 0); m.renderOrder = -9; sky.add(m); } } // drawn first so the far world always sits in front of it
+    // per-course colour grade
+    Object.assign(grade, { beach: { tint: [1.0, 1.0, 0.99], sat: 1.1, con: 1.04, bloom: 0.7, vig: 0.24 }, scrap: { tint: [1.04, 0.99, 0.93], sat: 1.06, con: 1.08, bloom: 0.75, vig: 0.32 }, volcano: { tint: [1.03, 0.97, 1.02], sat: 1.1, con: 1.1, bloom: 1.0, vig: 0.38 }, stadium: { tint: [1.02, 1.0, 0.97], sat: 1.08, con: 1.06, bloom: 0.8, vig: 0.28 } }[theme] || {});
+    // image-based light: the kart paint picks up this course's sky
+    try { const es = new T.Scene(), eg = skyG.clone(); es.add(new T.Mesh(eg, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
+      const gd = new T.Mesh(new T.CircleGeometry(1400, 24), new T.MeshBasicMaterial({ color: pal.ground })); gd.rotation.x = -Math.PI / 2; gd.position.y = -40; es.add(gd);
+      const pm = new T.PMREMGenerator(renderer); if (scene.environment) scene.environment.dispose(); scene.environment = pm.fromScene(es, 0.04).texture; pm.dispose(); eg.dispose(); } catch (e) { scene.environment = null; }
     // ground
     uCS.value = theme === 'volcano' ? 0.05 : theme === 'stadium' ? 0.15 : 0.13;
     const ground = new T.Mesh(new T.PlaneGeometry(7000, 7000), shadeGround(new T.MeshLambertMaterial({ color: pal.ground }), theme === 'stadium' ? 'stadium' : theme === 'scrap' ? 'scrap' : 'plain')); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.35; ground.receiveShadow = true; world.add(ground);
@@ -3295,12 +3342,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       const cc = [0xa63a26, 0x2f6f8f, 0xc9a43b, 0x4a4f57, 0x5d6b2f];
       place(r => { const g = grp(); const n = 1 + Math.floor(r() * 3); for (let i = 0; i < n; i++) g.add(mesh(new T.BoxGeometry(6, 2.6, 2.6), cc[Math.floor(r() * cc.length)], 0, 1.3 + i * 2.6, 0, 0, (r() - 0.5) * 0.3, 0)); return g; }, 70, 3, 40);
       place(r => { const g = grp(); for (let i = 0; i < 4; i++) g.add(mesh(new T.TorusGeometry(0.8, 0.35, 5, 10), 0x1d1d22, 0, 0.35 + i * 0.6, 0, Math.PI / 2, 0, 0)); return g; }, 50, 2, 10);
-      place(r => { const h = 18 + r() * 14; const g = grp(mesh(new T.CylinderGeometry(2.4, 3.2, h, 8), 0x5a4a40, 0, h / 2, 0)); const top = new T.Mesh(new T.CylinderGeometry(2.5, 2.5, 1, 8), new T.MeshBasicMaterial({ color: 0xff7a1a })); top.position.y = h; g.add(top); return g; }, 10, 30, 80);
+      place(r => { const h = 18 + r() * 14; const g = grp(mesh(new T.CylinderGeometry(2.4, 3.2, h, 8), 0x5a4a40, 0, h / 2, 0)); const top = new T.Mesh(new T.CylinderGeometry(2.5, 2.5, 1, 8), new T.MeshBasicMaterial({ color: new T.Color(0xff7a1a).multiplyScalar(3.4) })); top.position.y = h; g.add(top); return g; }, 10, 30, 80);
     } else if (theme === 'volcano') {
       place(r => mesh(new T.ConeGeometry(2 + r() * 4, 10 + r() * 22, 5), r() < 0.5 ? 0x24211f : 0x302a2a, 0, 6, 0), 110, 4, 70);
       place(r => { const o = new T.Mesh(new T.BoxGeometry(0.6, 0.15, 6 + r() * 10), new T.MeshBasicMaterial({ color: 0xff8a1f })); o.position.y = 0.1; return o; }, 40, 3, 30);
     } else {
-      place(r => { const g = grp(mesh(new T.BoxGeometry(1.2, 30, 1.2), 0x6b7280, 0, 15, 0)); const head = mesh(new T.BoxGeometry(5, 2.4, 1.4), 0x2d3340, 0, 30.5, 0); g.add(head); const lamp = new T.Mesh(new T.BoxGeometry(4.4, 1.8, 0.2), new T.MeshBasicMaterial({ color: 0xfff1c8 })); lamp.position.set(0, 30.5, 0.8); g.add(lamp); return g; }, 16, 10, 30);
+      place(r => { const g = grp(mesh(new T.BoxGeometry(1.2, 30, 1.2), 0x6b7280, 0, 15, 0)); const head = mesh(new T.BoxGeometry(5, 2.4, 1.4), 0x2d3340, 0, 30.5, 0); g.add(head); const lamp = new T.Mesh(new T.BoxGeometry(4.4, 1.8, 0.2), new T.MeshBasicMaterial({ color: new T.Color(0xfff1c8).multiplyScalar(3.6) })); lamp.position.set(0, 30.5, 0.8); g.add(lamp); return g; }, 16, 10, 30);
       const bb = canvasTex(256, 128, (g, w, h) => { for (let x = 0; x < 16; x++) for (let y = 0; y < 8; y++) { g.fillStyle = (x + y) % 2 ? '#1d1d22' : '#f4f1ea'; g.fillRect(x * 16, y * 16, 16, 16); } g.fillStyle = '#d4a017'; g.fillRect(0, 52, w, 24); });
       place(r => { const g = grp(mesh(new T.BoxGeometry(0.6, 8, 0.6), 0x2d3340, -5, 4, 0), mesh(new T.BoxGeometry(0.6, 8, 0.6), 0x2d3340, 5, 4, 0)); const p = new T.Mesh(new T.PlaneGeometry(12, 6), new T.MeshBasicMaterial({ map: bb, side: T.DoubleSide })); p.position.y = 9; g.add(p); return g; }, 14, 6, 24);
     }
@@ -3391,7 +3438,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     const rng = C.mulberry32(seed), m = Tk.main;
     let cx = 0, cz = 0, n = 0; for (let s = 0; s < m.length; s += 10) { const P = m.sample(s); cx += P.x; cz += P.z; n++; } cx /= n; cz /= n;
     const flat = (c, o) => new T.MeshLambertMaterial(Object.assign({ color: c, flatShading: true }, o || {}));
-    const glow = (c, o) => new T.MeshBasicMaterial(Object.assign({ color: c }, o || {}));
+    const glow = (c, o) => { const op = Object.assign({ color: c }, o || {}), k = op.hdr || 4; delete op.hdr; const mt = new T.MeshBasicMaterial(op); mt.color.multiplyScalar(k); return mt; }; // drawn past white: blooms
     const sps = [Tk.main].concat(Tk.branches.map(b => b.spline));
     const clear = (x, z, r) => { for (const sp of sps) { const pr = sp.project(x, z, -1); if (pr.dist < sp.sample(pr.s).hw + Tk.sh + r) return false; } return true; };
     const side = (s, sd, off) => { const P = m.sample(((s % m.length) + m.length) % m.length), o = P.hw + Tk.sh + off; return { P, x: P.x + P.rx * sd * o, z: P.z + P.rz * sd * o }; };
@@ -3412,7 +3459,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       world.add(g); } };
     // rising sparks / embers: one point cloud recycled around the track
     const motes = (nM, col, size, hgt, rise, spread) => { const pos = new Float32Array(nM * 3), base = []; for (let i = 0; i < nM; i++) { const q = side(rng() * m.length, rng() < 0.5 ? -1 : 1, rng() * spread - 4); base.push([q.x, q.P.y - 1, q.z, rng(), 0.6 + rng() * 0.8]); }
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); const pts = new T.Points(g, new T.PointsMaterial({ color: col, size, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending })); pts.frustumCulled = false; world.add(pts);
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); const pts = new T.Points(g, new T.PointsMaterial({ color: new T.Color(col).multiplyScalar(3.6), map: softDot(), size: size * 1.6, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending })); pts.frustumCulled = false; world.add(pts);
       amb.push(t => { for (let i = 0; i < nM; i++) { const b = base[i], u = (t * rise * b[4] / hgt + b[3]) % 1; pos[i * 3] = b[0] + Math.sin(t * 0.8 + i) * 1.5; pos[i * 3 + 1] = b[1] + u * hgt; pos[i * 3 + 2] = b[2] + Math.cos(t * 0.7 + i) * 1.5; } g.attributes.position.needsUpdate = true; }); };
     return { rng, m, cx, cz, flat, glow, clear, side, spot, prop, smoke, birds, bunting, motes };
   }
@@ -3472,7 +3519,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     // glowing crystal clusters
     const crysC = [0xff4fa8, 0xb36bff, 0xff8a3d];
     for (let i = 0; i < 18; i++) { const q = K.spot(5, 40, 3); if (!q) continue; const g = new T.Group(); g.position.set(q.x, q.P.y - 1.6, q.z); const c = crysC[i % 3];
-      for (let j = 0; j < 4 + Math.floor(rng() * 4); j++) { const h = 2 + rng() * 4, cr = new T.Mesh(new T.ConeGeometry(0.5 + rng() * 0.5, h, 5), glow(c, { transparent: true, opacity: 0.88 })); cr.position.set((rng() - 0.5) * 2.4, h / 2, (rng() - 0.5) * 2.4); cr.rotation.set((rng() - 0.5) * 0.7, rng() * 3, (rng() - 0.5) * 0.7); g.add(cr); }
+      for (let j = 0; j < 4 + Math.floor(rng() * 4); j++) { const h = 2 + rng() * 4, cr = new T.Mesh(new T.ConeGeometry(0.5 + rng() * 0.5, h, 5), glow(c, { transparent: true, opacity: 0.88, hdr: 2.6 })); cr.position.set((rng() - 0.5) * 2.4, h / 2, (rng() - 0.5) * 2.4); cr.rotation.set((rng() - 0.5) * 0.7, rng() * 3, (rng() - 0.5) * 0.7); g.add(cr); }
       K.prop(g); const ph = rng() * 6; amb.push(t => { const k = 0.82 + 0.18 * Math.sin(t * 1.7 + ph); g.children.forEach(o => o.material.opacity = 0.75 * k + 0.2); }); }
     // braziers along the road with flickering flames
     for (let s = 25; s < m.length; s += 55) for (const sd of [-1, 1]) { const q = K.side(s + sd * 8, sd, 3); if (!K.clear(q.x, q.z, 1.2)) continue; const g = new T.Group(); g.position.set(q.x, q.P.y, q.z);
@@ -3516,7 +3563,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       K.prop(g); const ph = i * 1.7; amb.push(t => { piv.rotation.set(0.45 + Math.sin(t * 0.4 + ph) * 0.25, 0, Math.sin(t * 0.3 + ph) * 0.5); }); }
     // fireworks over the arena: bursts that bloom and fall
     for (let i = 0; i < 5; i++) { const nP = 70, pos = new Float32Array(nP * 3), dirs = []; for (let j = 0; j < nP; j++) { const a = rng() * 6.28, b = Math.acos(rng() * 2 - 1); dirs.push([Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)]); }
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); const mt = new T.PointsMaterial({ color: [0xff5a7a, 0x5cc8f2, 0xffd35a, 0x8aff7a, 0xffffff][i], size: 2.2, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }); const pts = new T.Points(g, mt); pts.frustumCulled = false; world.add(pts);
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); const mt = new T.PointsMaterial({ color: new T.Color([0xff5a7a, 0x5cc8f2, 0xffd35a, 0x8aff7a, 0xffffff][i]).multiplyScalar(4.5), size: 2.6, map: softDot(), transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }); const pts = new T.Points(g, mt); pts.frustumCulled = false; world.add(pts);
       const per = 5 + i * 0.9; let c = [0, 0, 0], last = -1;
       amb.push(t => { const cyc = Math.floor((t + i * 1.3) / per), u = ((t + i * 1.3) % per) / 2.2; if (cyc !== last) { last = cyc; const a = (cyc * 2.4 + i) % 6.28, d = 120 + (cyc * 37 % 90); c = [K.cx + Math.cos(a) * d, 90 + (cyc * 13 % 40), K.cz + Math.sin(a) * d]; }
         pts.visible = u < 1; if (u >= 1) return; const r = 22 * (1 - Math.pow(1 - u, 3)); for (let j = 0; j < nP; j++) { const d = dirs[j]; pos[j * 3] = c[0] + d[0] * r; pos[j * 3 + 1] = c[1] + d[1] * r - u * u * 14; pos[j * 3 + 2] = c[2] + d[2] * r; } g.attributes.position.needsUpdate = true; mt.opacity = 1 - u * u; }); }
@@ -3541,7 +3588,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       g.add(new T.Mesh(new T.DodecahedronGeometry(14, 0), flat(0x9a4f32))); g.children[0].scale.y = 0.45;
       for (let i = 0; i < 6; i++) { const seg = new T.Mesh(new T.CylinderGeometry(3.6 - i * 0.28, 3.9 - i * 0.28, 4, 10), flat(i % 2 ? 0xf4f1ea : 0xd2302a)); seg.position.y = 6 + i * 4; seg.castShadow = true; g.add(seg); }
       const deck = new T.Mesh(new T.CylinderGeometry(3.4, 3.4, 0.8, 10), flat(0x23173d)); deck.position.y = 30.4; g.add(deck);
-      const lamp = new T.Mesh(new T.CylinderGeometry(1.8, 1.8, 3, 8), new T.MeshBasicMaterial({ color: 0xfff2a8 })); lamp.position.y = 32.5; g.add(lamp);
+      const lamp = new T.Mesh(new T.CylinderGeometry(1.8, 1.8, 3, 8), new T.MeshBasicMaterial({ color: new T.Color(0xfff2a8).multiplyScalar(4) })); lamp.position.y = 32.5; g.add(lamp);
       const cap = new T.Mesh(new T.ConeGeometry(2.6, 2.6, 10), flat(0xd2302a)); cap.position.y = 35.3; g.add(cap);
       const beam = new T.Mesh(new T.ConeGeometry(4, 40, 8, 1, true), new T.MeshBasicMaterial({ color: 0xfff6c8, transparent: true, opacity: 0.22, depthWrite: false, side: T.DoubleSide })); beam.geometry.translate(0, -20, 0); beam.rotation.z = Math.PI / 2; const piv = new T.Group(); piv.position.y = 32.5; piv.add(beam); g.add(piv);
       world.add(g); amb.push(t => { piv.rotation.y = t * 0.9; }); }
@@ -3785,7 +3832,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     }
     const boosting = k.boosts.some(b => b.kind !== 'coin') || k.bulletT > 0 || k.starT > 0;
     const fovT = boosting ? 78 : 62 + Math.min(6, Math.max(0, k.speed - 30) * 0.6);
-    cam.fov += (fovT - cam.fov) * Math.min(1, dt * 5);
+    cam.fov += (fovT - cam.fov) * Math.min(1, dt * 5); grade.ca += ((boosting ? 0.018 : 0) - grade.ca) * Math.min(1, dt * 6);
     camera.fov = cam.fov; camera.updateProjectionMatrix();
     if (cam.ov) { cam.pos.set(cam.ov[0], cam.ov[1], cam.ov[2]); cam.look.set(cam.ov[3], cam.ov[4], cam.ov[5]); cam.fov = cam.ov[6] || 62; camera.fov = cam.fov; camera.updateProjectionMatrix(); }
     camera.position.copy(cam.pos);
@@ -3920,8 +3967,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   }
   function endShowroom() { show = null; }
 
-  function render() { if (renderer) renderer.render(scene, camera); }
-  root.Renderer3D = { init, resize, bindRace, snapshot, update, render, onEvent, setPlayerTags, showroom, showroomSelect, showroomRefresh, showroomPreview, showroomPop, updateShowroom, endShowroom, startFlyover, skipFlyover, flyInfo, setRear: v => cam.rear = v, camState: cam };
+  function render() { if (!renderer) return; if (postOn) { try { if (!post) post = makePost(); post.draw(); return; } catch (e) { console.warn('post off', e); postOn = false; renderer.setRenderTarget(null); } } renderer.render(scene, camera); }
+  root.Renderer3D = { init, resize, bindRace, snapshot, update, render, onEvent, setPlayerTags, showroom, showroomSelect, showroomRefresh, showroomPreview, showroomPop, updateShowroom, endShowroom, startFlyover, skipFlyover, flyInfo, setRear: v => cam.rear = v, camState: cam, setQuality };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
@@ -3935,7 +3982,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   const ORD = n => n + (n % 10 === 1 && n !== 11 ? 'ST' : n % 10 === 2 && n !== 12 ? 'ND' : n % 10 === 3 && n !== 13 ? 'RD' : 'TH');
   const hex = c => '#' + c.toString(16).padStart(6, '0');
   const store = { get(k, d) { try { const v = localStorage.getItem('gkgp_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('gkgp_' + k, JSON.stringify(v)); } catch (e) { } } };
-  const settings = { sound: store.get('sound', true), shake: store.get('shake', true), autogas: store.get('autogas', false), cam: 'chase' };
+  const settings = { sound: store.get('sound', true), shake: store.get('shake', true), autogas: store.get('autogas', false), fx: store.get('fx', 'high'), cam: 'chase' };
 
   // display names in title case (Wii-style sentence/title case, never shouting caps)
   const tc = w => w.split(' ').map(x => x.split('-').map(p => /^[IVX]+$/.test(p) ? p : /\d/.test(p) ? p.toLowerCase() : p.charAt(0) + p.slice(1).toLowerCase()).join('-')).join(' ');
@@ -4122,7 +4169,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     const box = h('div', 'pause'); box.appendChild(h('h1', 'disp stk', 'Options'));
     const opts = h('div', 'opts');
     const mk = (label, key, vals, apply) => { const el = h('div', 'opt plate hit'); const draw = () => { el.innerHTML = `<span>${label}</span><span class="seg">${vals.map(v => `<i class="${settings[key] === v[0] ? 'on' : ''}">${v[1]}</i>`).join('')}</span>`; }; draw(); const it = { el, act: () => { const i = vals.findIndex(v => v[0] === settings[key]); settings[key] = vals[(i + 1) % vals.length][0]; store.set(key, settings[key]); apply && apply(); draw(); } }; el.addEventListener('click', () => { menu.i = menu.items.indexOf(it); activate(); }); el.addEventListener('mouseenter', () => { const j = menu.items.indexOf(it); if (j !== menu.i) { menu.i = j; renderFocus(); } }); opts.appendChild(el); return it; };
-    const items = [mk('Sound', 'sound', [[true, 'ON'], [false, 'OFF']], () => { A && A.setMuted(!settings.sound); }), mk('Shake', 'shake', [[true, 'ON'], [false, 'OFF']]), mk('Auto-Gas', 'autogas', [[false, 'OFF'], [true, 'ON']])];
+    const items = [mk('Sound', 'sound', [[true, 'ON'], [false, 'OFF']], () => { A && A.setMuted(!settings.sound); }), mk('Shake', 'shake', [[true, 'ON'], [false, 'OFF']]), mk('Auto-Gas', 'autogas', [[false, 'OFF'], [true, 'ON']]), mk('Effects', 'fx', [['high', 'HIGH'], ['low', 'LOW']], () => R.setQuality(settings.fx))];
     box.appendChild(opts);
     box.appendChild(h('div', 'keys plate', '<span>Steer</span><span>A D / Arrows</span><span>Gas / Brake</span><span>W S</span><span>Hop / Drift</span><span>Space / Shift</span><span>Item, hold to trail</span><span>E / Right click</span><span>Weapon / Nitro</span><span>F / Left click, C</span><span>Rear view</span><span>V</span><span>Pause / Tuning</span><span>Esc / T</span>'));
     const m = h('div', 'menu'); const bk = btn('Back', 'minor', back); m.appendChild(bk.el); box.appendChild(m);
@@ -4510,7 +4557,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   }
   window.addEventListener('resize', () => R.resize());
   R.init(canvas);
-  canvas.insertAdjacentElement('afterend', h('div', 'vig')); // soft lens vignette over the 3D view
+  R.setQuality && R.setQuality(settings.fx);
   if (A) A.setMuted(!settings.sound);
   goTitle();
   requestAnimationFrame(frame);
