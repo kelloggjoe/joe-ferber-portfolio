@@ -87,6 +87,9 @@ canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 .botbar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(56px + env(safe-area-inset-bottom)); padding: 0 var(--sx) env(safe-area-inset-bottom); display: flex; align-items: center; gap: 18px; background: linear-gradient(rgba(240, 247, 251, 0.86), rgba(255, 255, 255, 0.94)); border-top: 3px solid #fff; box-shadow: 0 -2px 0 var(--rim), 0 -8px 24px rgba(20, 60, 90, 0.1); backdrop-filter: blur(8px); font-weight: 800; }
 .botbar .sp { flex: 1; }
 .botbar .bk, .botbar .ok { display: flex; align-items: center; gap: 10px; }
+.botbar .ok { cursor: pointer; padding: 4px 4px 4px 16px; border-radius: 999px; background: #fff; border: 2px solid var(--rim); }
+.touchui .botbar .ok { background: linear-gradient(#45c0f0, var(--wii)); border-color: var(--wii-d); color: #fff; padding: 8px 26px; font-size: var(--fs-m); }
+.touchui .botbar .bk { padding: 8px 22px; }
 .botbar .bk { cursor: pointer; padding: 4px 16px 4px 4px; border-radius: 999px; background: #fff; border: 2px solid var(--rim); }
 .logo { position: absolute; left: 50%; top: calc(var(--sy) + 8px); transform: translateX(-50%); text-align: center; }
 .logo .l1 { display: block; font-size: var(--fs-m); color: var(--wii-d); letter-spacing: 0.3em; text-transform: uppercase; line-height: 1; text-shadow: 0 2px 0 #fff, 0 3px 8px rgba(20, 60, 90, 0.25); }
@@ -342,6 +345,7 @@ canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
   .tb { width: 72px; height: 72px; }
   .prompts { display: none; }
   .botbar .ok .key, .botbar .bk .key { display: none; }
+  .botbar .ok, .botbar .bk { padding: 6px 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .layer.on .topbar, .layer.on .botbar, .layer.on .tiles, .layer.on .kinfo, .layer.on .intel, .layer.on .res, .layer.on .btn.chan, .layer.on .offer, .layer.on .logo .l2, .nameplate h2, .wrongway.on span, .shake, .coins.flash, .flashhit, .pl.bump, .ring.roll, .banner .b.show, .count.show, .row, .feed .f, .flyname.on, .flycap.on, .btn.focus, .tile.focus, .offer.focus { animation: none !important; }
@@ -1125,7 +1129,13 @@ function stepKart(race, k, inp) {
     const sg = Math.sign(k.d), over = Math.abs(k.d) - wallLim;
     k.x -= P2.rx * sg * over; k.z -= P2.rz * sg * over; k.d = sg * wallLim;
     const vOut = (k.vx * P2.rx + k.vz * P2.rz) * sg;
-    if (vOut > 0) { k.vx -= P2.rx * sg * vOut * 1.3; k.vz -= P2.rz * sg * vOut * 1.3; k.speed = Math.max(0, k.speed - vOut * 0.55); if (vOut > 9 && k.drift === 2) { k.drift = 0; k.mt = 0; k.tier = 0; } k.wallHit = vOut; }
+    if (vOut > 0) {
+      // glancing contact turns the kart along the wall and keeps most of its speed; head-on contact still bounces and bleeds speed
+      const glance = vOut < Math.abs(k.speed) * 0.4;
+      k.vx -= P2.rx * sg * vOut * (glance ? 1.05 : 1.3); k.vz -= P2.rz * sg * vOut * (glance ? 1.05 : 1.3);
+      k.speed = Math.max(0, k.speed - vOut * (glance ? 0.28 : 0.55));
+      if (glance && k.speed > 4) { let at = Math.atan2(P2.tx, P2.tz); if (Math.sin(k.h) * P2.tx + Math.cos(k.h) * P2.tz < 0) at += Math.PI; const err = wrapAng(at - k.h); if (Math.abs(err) < 0.8) k.h = wrapAng(k.h + err * 0.3); }
+      if (vOut > 9 && k.drift === 2) { k.drift = 0; k.mt = 0; k.tier = 0; } k.wallHit = vOut; }
   }
   // deadly / void
   if (!k.air && (surfName === 'LAVA_CHANNEL' || surfName === 'ELECTRIFIED_PIT') && !st.hover && !k.grapple && k.starT <= 0) respawn(race, k, surfName);
@@ -2981,6 +2991,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   let world = null, dyn = null, trackT = null;
   const amb = []; // ambient scenery that moves on its own: clouds, gulls, boats, the lighthouse lamp
   let settingsShake = () => true; // the HUD owns the shake toggle; the shake value itself is zeroed there
+  const uSky = { value: new T.Color(0xbfe6f5) };
   const uT = { value: 0 }; // shared clock for the water and lava shaders
   function stepAmbient() { const t = performance.now() / 1000; uT.value = t % 1000; for (const a of amb) a(t); }
   // animated-surface shaders, grafted onto the stock materials so fog and lighting still apply
@@ -3006,13 +3017,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     mat.onBeforeCompile = sh => {
       sh.uniforms.uT = uT;
       sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      const head = 'uniform float uT; varying vec3 vWp;\n';
+      sh.uniforms.uSky = uSky; const head = 'uniform float uT; uniform vec3 uSky; varying vec3 vWp;\n';
       const body = kind === 'sea' ? `
         vec2 p = vWp.xz;
         float w = sin(p.x * 0.075 + uT * 0.8) + sin(p.y * 0.093 - uT * 0.65) + sin((p.x + p.y) * 0.041 + uT * 0.45);
         float c = sin(p.x * 0.31 + sin(p.y * 0.23 + uT * 1.3) * 1.6 + uT * 0.9) * sin(p.y * 0.27 + sin(p.x * 0.19 - uT) * 1.6);
         float glint = smoothstep(0.55, 0.95, c) * (0.55 + 0.45 * sin(w * 2.0 + uT));
-        diffuseColor.rgb = mix(diffuseColor.rgb * (0.9 + 0.06 * w), vec3(0.85, 0.97, 1.0), glint * 0.42);` : `
+        diffuseColor.rgb = mix(diffuseColor.rgb * (0.9 + 0.06 * w), vec3(0.85, 0.97, 1.0), glint * 0.42);
+        vec3 V = normalize(cameraPosition - vWp); float fr = pow(1.0 - clamp(V.y, 0.0, 1.0), 9.0);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSky, fr * 0.4); // sky reflected at grazing angles` : `
         vec2 p = vWp.xz * 0.06;
         float n = sin(p.x * 3.1 + sin(p.y * 2.3 + uT * 0.35) * 2.0) * sin(p.y * 2.7 + sin(p.x * 1.9 - uT * 0.3) * 2.0);
         float veins = smoothstep(0.08, 0.0, abs(n)) + smoothstep(0.75, 1.0, n) * 0.6;
@@ -3051,6 +3064,26 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     parts = new T.Points(partsGeo, new T.PointsMaterial({ size: 0.8, map: softDot(), color: new T.Color(1.25, 1.25, 1.25), vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, sizeAttenuation: true }));
     parts.frustumCulled = false; scene.add(parts);
     resize();
+  }
+  // ---------- tyre marks: a ring buffer of thin dark quads laid behind drifting or braking karts ----------
+  let skidMesh = null, skidPos = null, skidI = 0; const SKID_N = 1800;
+  function makeSkids() {
+    skidPos = new Float32Array(SKID_N * 4 * 3); const idx = new Uint32Array(SKID_N * 6);
+    for (let i = 0; i < SKID_N; i++) { const b = i * 4; idx.set([b, b + 1, b + 2, b + 2, b + 1, b + 3], i * 6); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(skidPos, 3)); g.setIndex(new T.BufferAttribute(idx, 1));
+    skidMesh = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0x15171a, transparent: true, opacity: 0.34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    skidMesh.frustumCulled = false; skidMesh.renderOrder = 1; skidI = 0; world.add(skidMesh);
+  }
+  function skid(v, k, dt) {
+    if (!skidMesh) return;
+    const on = !k.air && k.respawnT <= 0 && Math.abs(k.speed) > 8 && (k.drift === 2 || (k.wallHit > 4) || (k.prev && k.prev.brake && k.speed > 18)) && k.surf !== 'SHALLOW_WATER' && k.surf !== 'DEEP_SAND';
+    const fx = Math.sin(k.h), fz = Math.cos(k.h), rx = fz, rz = -fx, wd = 0.72 * (k.stats.width || 1);
+    const pts = [-1, 1].map(sd => [k.x - fx * 0.95 + rx * sd * wd, k.y + 0.05, k.z - fz * 0.95 + rz * sd * wd]);
+    if (!on) { v.skL = null; return; }
+    if (v.skL) { const d = Math.hypot(pts[0][0] - v.skL[0][0], pts[0][2] - v.skL[0][2]); if (d < 0.5) return; if (d < 6) for (let w = 0; w < 2; w++) { const a = v.skL[w], b = pts[w], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, nx = -dz / l * 0.17, nz = dx / l * 0.17, o = (skidI % SKID_N) * 12;
+        skidPos.set([a[0] + nx, a[1], a[2] + nz, a[0] - nx, a[1], a[2] - nz, b[0] + nx, b[1], b[2] + nz, b[0] - nx, b[1], b[2] - nz], o); skidI++; }
+      skidMesh.geometry.attributes.position.needsUpdate = true; }
+    v.skL = pts;
   }
   let dotTex = null; // round, soft-edged particle sprite
   function softDot() { if (dotTex) return dotTex; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return (dotTex = new T.CanvasTexture(c)); }
@@ -3150,10 +3183,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     for (let i = 0; i < skyG.attributes.position.count; i++) { const y = skyG.attributes.position.getY(i) / 1500, t = Math.pow(Math.max(0, y), 0.55); const c = hor.clone().lerp(top, t); sc.push(c.r, c.g, c.b); }
     skyG.setAttribute('color', new T.Float32BufferAttribute(sc, 3));
     sky = new T.Mesh(skyG, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -10; world.add(sky);
+    if (theme === 'volcano') { const n = 700, sp = new Float32Array(n * 3), r = C.mulberry32(99); for (let i = 0; i < n; i++) { const a = r() * 6.283, y = 0.12 + r() * 0.88, q = Math.sqrt(1 - y * y); sp.set([Math.cos(a) * q * 1350, y * 1350, Math.sin(a) * q * 1350], i * 3); }
+      const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3)); const st = new T.Points(sg, new T.PointsMaterial({ color: new T.Color(2.2, 2.1, 2.4), size: 2.2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85, depthWrite: false, map: softDot() })); st.renderOrder = -9; sky.add(st); }
     { const SUN = { beach: [0xfffbe8, 0xfff1c4, 0.32, 70], scrap: [0xfff0d0, 0xffb070, 0.12, 110], volcano: [0xffd0b0, 0xff6a3a, 0.22, 60], stadium: [0xfff4dc, 0xffa860, 0.08, 120] }[theme] || [0xffffff, 0xffeecc, 0.3, 70];
       const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.22, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
       const el = SUN[2], az = 2.3, dir = new T.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
       for (const [sz, col, op, hd] of [[SUN[3] * 5, SUN[1], 0.55, 1.2], [SUN[3] * 1.6, SUN[0], 1, 4]]) { const sm2 = new T.MeshBasicMaterial({ map: glowTex, color: col, transparent: true, opacity: op, fog: false, depthWrite: false, blending: T.AdditiveBlending }); sm2.color.multiplyScalar(hd); const m = new T.Mesh(new T.PlaneGeometry(sz, sz), sm2); m.position.copy(dir).multiplyScalar(1300); m.lookAt(0, 0, 0); m.renderOrder = -9; sky.add(m); } } // drawn first so the far world always sits in front of it
+    makeSkids(); uSky.value.set(pal.fog);
     // per-course colour grade
     Object.assign(grade, { beach: { tint: [1.0, 1.0, 0.99], sat: 1.1, con: 1.04, bloom: 0.7, vig: 0.24 }, scrap: { tint: [1.04, 0.99, 0.93], sat: 1.06, con: 1.08, bloom: 0.75, vig: 0.32 }, volcano: { tint: [1.03, 0.97, 1.02], sat: 1.1, con: 1.1, bloom: 1.0, vig: 0.38 }, stadium: { tint: [1.02, 1.0, 0.97], sat: 1.08, con: 1.06, bloom: 0.8, vig: 0.28 } }[theme] || {});
     // image-based light: the kart paint picks up this course's sky
@@ -3743,11 +3779,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       v.yawOff += (tgtYaw - v.yawOff) * Math.min(1, dt * 12);
       const steer = k.prev.steer || 0; v.steer += (steer - v.steer) * Math.min(1, dt * 10);
       v.lean += ((k.drift === 2 ? k.driftDir * 0.12 : steer * 0.06) - v.lean) * Math.min(1, dt * 8);
-      if (ud.body) { ud.body.rotation.y = v.yawOff; ud.body.rotation.z = v.lean + bank * 0.6; ud.body.position.y = k.drift === 1 ? 0.05 : 0; if (k.trick && k.air) ud.body.rotation.x = (t * 14) % (Math.PI * 2); else ud.body.rotation.x = 0; }
+      if (ud.body) { ud.body.rotation.y = v.yawOff; ud.body.rotation.z = v.lean + bank * 0.6; ud.body.position.y = k.drift === 1 ? 0.05 : 0; if (k.trick && k.air) ud.body.rotation.x = (t * 14) % (Math.PI * 2); else ud.body.rotation.x = v.pitch || 0; }
       if (ud.driver) ud.driver.rotation.z = v.lean * 2;
       // suspension: squash on touchdown (harder after longer air time), springing back with a little overshoot
       if (k.air) v.airT += dt; else if (v.wasAir) { v.squash = Math.min(1, 0.35 + v.airT * 1.2); if (k.id === playerId && v.airT > 0.45 && settingsShake()) cam.shake = Math.max(cam.shake, 0.25 + v.airT * 0.3); v.airT = 0; }
       v.wasAir = k.air; v.squash = Math.max(0, v.squash - dt * 4.5);
+      // weight transfer: nose lifts under power, dives under braking and on hits
+      if (dt > 0) { const acc = (k.speed - (v.pspd == null ? k.speed : v.pspd)) / dt; v.pspd = k.speed; v.pitch = (v.pitch || 0) + (Math.max(-0.07, Math.min(0.07, -acc * 0.0032)) - (v.pitch || 0)) * Math.min(1, dt * 7); }
+      skid(v, k, dt);
       if (ud.body) { const q = v.squash, sq = q > 0 ? Math.sin(q * Math.PI * 1.5) * q : 0; ud.body.scale.set((ud.bodySX || 1) * (1 + sq * 0.12), 1 - sq * 0.2, 1 + sq * 0.08); }
       if (ud.wheels) ud.wheels.forEach((w, i) => { if (w.userData.spinner) w.userData.spinner.rotation.x += k.speed * dt / Math.max(0.2, w.userData.radius || 0.35); if (i < 2) w.rotation.y = -v.steer * 0.42; });
       if (ud.spinners) ud.spinners.forEach(s => { const ax = s.userData.spin; s.rotation[ax] += dt * 18; });
@@ -3968,7 +4007,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   function endShowroom() { show = null; }
 
   function render() { if (!renderer) return; if (postOn) { try { if (!post) post = makePost(); post.draw(); return; } catch (e) { console.warn('post off', e); postOn = false; renderer.setRenderTarget(null); } } renderer.render(scene, camera); }
-  root.Renderer3D = { init, resize, bindRace, snapshot, update, render, onEvent, setPlayerTags, showroom, showroomSelect, showroomRefresh, showroomPreview, showroomPop, updateShowroom, endShowroom, startFlyover, skipFlyover, flyInfo, setRear: v => cam.rear = v, camState: cam, setQuality };
+  root.Renderer3D = { init, resize, bindRace, snapshot, update, render, onEvent, setPlayerTags, showroom, showroomSelect, showroomRefresh, showroomPreview, showroomPop, updateShowroom, endShowroom, startFlyover, skipFlyover, flyInfo, setRear: v => cam.rear = v, camState: cam, setQuality, _skids: () => skidI };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
@@ -3982,7 +4021,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   const ORD = n => n + (n % 10 === 1 && n !== 11 ? 'ST' : n % 10 === 2 && n !== 12 ? 'ND' : n % 10 === 3 && n !== 13 ? 'RD' : 'TH');
   const hex = c => '#' + c.toString(16).padStart(6, '0');
   const store = { get(k, d) { try { const v = localStorage.getItem('gkgp_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('gkgp_' + k, JSON.stringify(v)); } catch (e) { } } };
-  const settings = { sound: store.get('sound', true), shake: store.get('shake', true), autogas: store.get('autogas', false), fx: store.get('fx', 'high'), cam: 'chase' };
+  const settings = { sound: store.get('sound', true), shake: store.get('shake', true), autogas: store.get('autogas', false), fx: store.get('fx', 'high'), assist: store.get('assist', null), cam: 'chase' };
 
   // display names in title case (Wii-style sentence/title case, never shouting caps)
   const tc = w => w.split(' ').map(x => x.split('-').map(p => /^[IVX]+$/.test(p) ? p : /\d/.test(p) ? p.toLowerCase() : p.charAt(0) + p.slice(1).toLowerCase()).join('-')).join(' ');
@@ -4059,6 +4098,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   function showLayer(id) { for (const k in layers) layers[k].classList.toggle('on', k === id || (id === 'hud' && k === 'touch' && G.touch)); }
 
   // ---------- focusable menus ----------
+  // a tap on a phone sends a fake hover before its click: only a real mouse may move focus by hovering,
+  // so on touch the first tap previews (kart turns to face you, part shows on the kart) and a second tap, or OK, picks
+  let ptr = 'mouse';
+  window.addEventListener('pointerdown', e => { ptr = e.pointerType || 'mouse'; }, true);
+  window.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') ptr = 'mouse'; }, true);
+  const hoverOK = () => ptr === 'mouse' && !G.touchRecent;
+  window.addEventListener('touchstart', () => { G.touchRecent = true; clearTimeout(G.trT); G.trT = setTimeout(() => G.touchRecent = false, 800); }, { passive: true, capture: true });
   let menu = null; // {items:[{el, act, dis}], i, back}
   function setMenu(items, back, i, cols) { menu = { items, i: i || 0, back, cols: cols || 0 }; while (menu.items[menu.i] && menu.items[menu.i].dis) menu.i++; renderFocus(); }
   function renderFocus() { if (!menu) return; menu.items.forEach((it, j) => it.el.classList.toggle('focus', j === menu.i)); const it = menu.items[menu.i]; if (it && it.onFocus) it.onFocus(); }
@@ -4066,9 +4112,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   // grid menus (kart / track tiles): left/right step 1, up/down step one row
   function moveGrid(dx, dy) { if (!menu) return; if (!menu.cols) { if (dy) moveFocus(dy); return; } const n = menu.items.length, c = menu.cols; let j = menu.i; if (dx) j = (j + dx + n) % n; if (dy) { j += dy * c; if (j < 0 || j >= n) return; } if (j !== menu.i) { menu.i = j; sfx('hover'); renderFocus(); } }
   function activate() { if (!menu) return; const it = menu.items[menu.i]; if (!it) return; if (it.dis) { it.el.classList.remove('shake'); void it.el.offsetWidth; it.el.classList.add('shake'); sfx('invalid'); return; } it.el.classList.add('press'); setTimeout(() => it.el.classList.remove('press'), 90); sfx('confirm'); it.act(); }
-  function tileItem(el, act, onFocus) { const item = { el, act, onFocus }; el.classList.add('hit'); el.addEventListener('mouseenter', () => { if (!menu) return; const j = menu.items.indexOf(item); if (j >= 0 && j !== menu.i) { menu.i = j; renderFocus(); sfx('hover'); } }); el.addEventListener('click', () => { if (!menu) return; const j = menu.items.indexOf(item); if (j < 0) return; if (j !== menu.i) { menu.i = j; renderFocus(); sfx('hover'); } else activate(); }); return item; }
+  function tileItem(el, act, onFocus) { const item = { el, act, onFocus }; el.classList.add('hit'); el.addEventListener('mouseenter', () => { if (!hoverOK()) return; if (!menu) return; const j = menu.items.indexOf(item); if (j >= 0 && j !== menu.i) { menu.i = j; renderFocus(); sfx('hover'); } }); el.addEventListener('click', () => { if (!menu) return; const j = menu.items.indexOf(item); if (j < 0) return; if (j !== menu.i) { menu.i = j; renderFocus(); sfx('hover'); } else activate(); }); return item; }
   const prompts = (ok, back) => `<span><span class="key">${G.touch ? 'Tap' : 'Enter'}</span>${ok}</span>` + (back ? `<span><span class="key">${G.touch ? 'Tap' : 'Esc'}</span>${back}</span>` : '');
-  function btn(label, cls, act, dis) { const b = h('button', 'btn hit ' + (cls || ''), `<span>${label}</span>`); b.tabIndex = -1; if (dis) b.classList.add('dis'); const item = { el: b, act, dis }; b.addEventListener('mouseenter', () => { if (!menu) return; const j = menu.items.indexOf(item); if (j >= 0 && j !== menu.i && !item.dis) { menu.i = j; renderFocus(); sfx('hover'); } }); b.addEventListener('click', () => { if (!menu) return; const j = menu.items.indexOf(item); if (j >= 0) { menu.i = j; activate(); } }); return item; }
+  function btn(label, cls, act, dis) { const b = h('button', 'btn hit ' + (cls || ''), `<span>${label}</span>`); b.tabIndex = -1; if (dis) b.classList.add('dis'); const item = { el: b, act, dis }; b.addEventListener('mouseenter', () => { if (!hoverOK()) return; if (!menu) return; const j = menu.items.indexOf(item); if (j >= 0 && j !== menu.i && !item.dis) { menu.i = j; renderFocus(); sfx('hover'); } }); b.addEventListener('click', () => { if (!menu) return; const j = menu.items.indexOf(item); if (j >= 0) { menu.i = j; activate(); } }); return item; }
 
   // ---------- screen frame: a title strip across the top, a prompt strip across the bottom ----------
   function topbar(L, title, chip) { const b = h('div', 'topbar'); b.appendChild(h('div', 'tt disp', title)); if (chip) b.appendChild(h('div', 'chip disp', chip)); L.appendChild(b); return b; }
@@ -4076,7 +4122,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     const b = h('div', 'botbar');
     if (back) { const bk = h('div', 'bk hit', `<span class="key">${G.touch ? 'Tap' : 'Esc'}</span>${back}`); bk.addEventListener('click', () => backFn && backFn()); b.appendChild(bk); }
     b.appendChild(h('div', 'sp'));
-    if (ok) b.appendChild(h('div', 'ok', `<span class="key">${G.touch ? 'Tap' : 'Enter'}</span>${ok}`));
+    if (ok) { const o = h('div', 'ok hit', `<span class="key">${G.touch ? 'Tap' : 'Enter'}</span>${ok}`); o.addEventListener('click', () => activate()); b.appendChild(o); }
     L.appendChild(b); return b;
   }
   function menuIcon(kind, size) {
@@ -4168,8 +4214,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     const L = layer('options'); L.innerHTML = '';
     const box = h('div', 'pause'); box.appendChild(h('h1', 'disp stk', 'Options'));
     const opts = h('div', 'opts');
-    const mk = (label, key, vals, apply) => { const el = h('div', 'opt plate hit'); const draw = () => { el.innerHTML = `<span>${label}</span><span class="seg">${vals.map(v => `<i class="${settings[key] === v[0] ? 'on' : ''}">${v[1]}</i>`).join('')}</span>`; }; draw(); const it = { el, act: () => { const i = vals.findIndex(v => v[0] === settings[key]); settings[key] = vals[(i + 1) % vals.length][0]; store.set(key, settings[key]); apply && apply(); draw(); } }; el.addEventListener('click', () => { menu.i = menu.items.indexOf(it); activate(); }); el.addEventListener('mouseenter', () => { const j = menu.items.indexOf(it); if (j !== menu.i) { menu.i = j; renderFocus(); } }); opts.appendChild(el); return it; };
-    const items = [mk('Sound', 'sound', [[true, 'ON'], [false, 'OFF']], () => { A && A.setMuted(!settings.sound); }), mk('Shake', 'shake', [[true, 'ON'], [false, 'OFF']]), mk('Auto-Gas', 'autogas', [[false, 'OFF'], [true, 'ON']]), mk('Effects', 'fx', [['high', 'HIGH'], ['low', 'LOW']], () => R.setQuality(settings.fx))];
+    const mk = (label, key, vals, apply) => { const el = h('div', 'opt plate hit'); const draw = () => { el.innerHTML = `<span>${label}</span><span class="seg">${vals.map(v => `<i class="${settings[key] === v[0] ? 'on' : ''}">${v[1]}</i>`).join('')}</span>`; }; draw(); const it = { el, act: () => { const i = vals.findIndex(v => v[0] === settings[key]); settings[key] = vals[(i + 1) % vals.length][0]; store.set(key, settings[key]); apply && apply(); draw(); } }; el.addEventListener('click', () => { menu.i = menu.items.indexOf(it); activate(); }); el.addEventListener('mouseenter', () => { if (!hoverOK()) return; const j = menu.items.indexOf(it); if (j !== menu.i) { menu.i = j; renderFocus(); } }); opts.appendChild(el); return it; };
+    const items = [mk('Sound', 'sound', [[true, 'ON'], [false, 'OFF']], () => { A && A.setMuted(!settings.sound); }), mk('Shake', 'shake', [[true, 'ON'], [false, 'OFF']]), mk('Auto-Gas', 'autogas', [[false, 'OFF'], [true, 'ON']]), mk('Steer Assist', 'assist', [[null, 'AUTO'], [true, 'ON'], [false, 'OFF']]), mk('Effects', 'fx', [['high', 'HIGH'], ['low', 'LOW']], () => R.setQuality(settings.fx))];
     box.appendChild(opts);
     box.appendChild(h('div', 'keys plate', '<span>Steer</span><span>A D / Arrows</span><span>Gas / Brake</span><span>W S</span><span>Hop / Drift</span><span>Space / Shift</span><span>Item, hold to trail</span><span>E / Right click</span><span>Weapon / Nitro</span><span>F / Left click, C</span><span>Rear view</span><span>V</span><span>Pause / Tuning</span><span>Esc / T</span>'));
     const m = h('div', 'menu'); const bk = btn('Back', 'minor', back); m.appendChild(bk.el); box.appendChild(m);
@@ -4417,8 +4463,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
         const em = h('div', 'em'); em.appendChild(emblem(u, 56)); el.appendChild(em);
         el.appendChild(h('div', 'tx', `<div class="nm">${u.name}</div><div class="dl">${deltas}</div>${unlock.length ? `<div class="un">${unlock[0]}</div>` : ''}<div class="ds">${u.desc}</div>${r.replaced ? `<div class="neg">Replaces ${C.UPG_BY_ID[r.replaced].name}</div>` : ''}`));
         const it = { el, onFocus: () => R.showroomPreview(0, me, u.id), act: () => { C.equip(gp, me, u.id); G.pitDone++; R.showroomRefresh(0, me); R.showroomPop(0, u.id); pitDraw(); } };
-        el.addEventListener('mouseenter', () => { const j = menu.items.indexOf(it); if (j !== menu.i) { menu.i = j; renderFocus(); sfx('hover'); } });
-        el.addEventListener('click', () => { menu.i = menu.items.indexOf(it); activate(); });
+        el.addEventListener('mouseenter', () => { if (!hoverOK()) return; const j = menu.items.indexOf(it); if (j !== menu.i) { menu.i = j; renderFocus(); sfx('hover'); } });
+        el.addEventListener('click', () => { const j = menu.items.indexOf(it); if (j !== menu.i) { menu.i = j; renderFocus(); sfx('hover'); if (ptr !== 'mouse') return; } activate(); });
         os.appendChild(el); items.push(it);
       });
       box.appendChild(os);
@@ -4504,7 +4550,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   window.addEventListener('mouseup', e => { if (e.button === 0) mouse.l = 0; if (e.button === 2) mouse.r = 0; });
   app.addEventListener('contextmenu', e => e.preventDefault());
   app.addEventListener('pointerdown', () => { if (G.screen === 'intro') endIntro(); });
-  window.addEventListener('touchstart', () => { if (!G.touch) { G.touch = true; if (G.screen === 'race') buildTouch(); if (menu) setMenu(menu.items, menu.back, menu.i, menu.cols); } }, { passive: true });
+  window.addEventListener('touchstart', () => { if (!G.touch) { G.touch = true; app.classList.add('touchui'); if (G.screen === 'race') buildTouch(); if (menu) setMenu(menu.items, menu.back, menu.i, menu.cols); } }, { passive: true });
   let padPrev = {};
   function readPad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : []; const p = pads && Array.from(pads).find(x => x); if (!p) return null;
@@ -4524,6 +4570,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     const inp = { steer, accel: k('KeyW') || k('ArrowUp') || !!touchKeys.accel, brake: k('KeyS') || k('ArrowDown'), drift: k('Space') || k('ShiftLeft') || k('ShiftRight') || !!touchKeys.drift, item: k('KeyE') || !!mouse.r || !!touchKeys.item, back: k('KeyS') || k('ArrowDown'), fire: k('KeyF') || !!mouse.l || !!touchKeys.fire, nitro: k('KeyC') };
     if (pad) { if (pad.steer) inp.steer = pad.steer; inp.accel = inp.accel || pad.accel; inp.brake = inp.brake || pad.brake; inp.drift = inp.drift || pad.drift; inp.item = inp.item || pad.item; inp.fire = inp.fire || pad.fire; inp.nitro = inp.nitro || pad.nitro; inp.back = inp.back || pad.back; }
     if (settings.autogas && !inp.brake) inp.accel = true;
+    // steer assist: near the edge of the road, nudge the nose back toward the racing line (default on for touch)
+    const assist = settings.assist == null ? !!G.touch : settings.assist, r = G.race;
+    if (assist && r && !G.spectate) { const k0 = r.karts.find(q => q.id === G.player);
+      if (k0 && !k0.air && k0.speed > 8 && k0.drift !== 2) { const sp = C.splOf(r, k0.spl), P = sp.sample(k0.s), edge = Math.abs(k0.d) / Math.max(1, P.hw + (k0.spl === 0 ? r.T.sh : 0.5));
+        if (edge > 0.7) { const tgt = sp.posAt(k0.s + 14, 0); let err = Math.atan2(tgt.x - k0.x, tgt.z - k0.z) - k0.h; err = Math.atan2(Math.sin(err), Math.cos(err));
+          const w = Math.min(1, (edge - 0.7) / 0.3) * 0.7, want = Math.max(-1, Math.min(1, -err * 2.2)); inp.steer = Math.max(-1, Math.min(1, inp.steer + want * w)); } } }
     if (inp.brake && inp.accel) inp.brake = false;
     return inp;
   }
