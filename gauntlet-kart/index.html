@@ -115,7 +115,7 @@ canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 .nameplate { position: absolute; left: 50%; bottom: calc(56px + 150px + env(safe-area-inset-bottom)); transform: translateX(-50%); text-align: center; white-space: nowrap; }
 .nameplate h2 { font-size: var(--fs-l); line-height: 1; color: #fff; text-shadow: var(--ol); }
 .nameplate .role { display: inline-block; margin-top: 8px; padding: 3px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.9); color: var(--ink2); font-weight: 800; }
-.nameplate.trk { bottom: calc(56px + 172px + env(safe-area-inset-bottom)); }
+.nameplate.trk { bottom: calc(56px + 282px + env(safe-area-inset-bottom)); }
 .kinfo { position: absolute; right: var(--sx); top: calc(64px + 28px); width: min(330px, 30vw); padding: 14px 20px; }
 .kinfo .lbl { font-weight: 800; color: var(--ink2); }
 .stats { display: grid; grid-template-columns: 44px 1fr; gap: 8px 12px; align-items: center; font-weight: 800; }
@@ -129,7 +129,12 @@ canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 .trait .t { font-weight: 800; }
 .trait .d { color: var(--ink2); margin-top: 4px; }
 .tiles { position: absolute; left: 50%; bottom: calc(56px + 24px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; grid-template-columns: repeat(10, 80px); gap: 10px; padding: 12px; border-radius: 34px; background: rgba(255, 255, 255, 0.55); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), 0 8px 24px rgba(20, 60, 90, 0.12); }
-.tiles.trk { grid-template-columns: repeat(5, 136px); }
+.tiles.trk { grid-template-columns: repeat(4, 136px); }
+.tiles.trk.cup { grid-template-columns: repeat(2, 236px); }
+.tiles.trk.cup .tile { height: 180px; display: flex; flex-direction: column; gap: 6px; padding: 8px; }
+.tile .quad { display: grid; grid-template-columns: repeat(2, 96px); gap: 4px; }
+.tile .cupname { font-weight: 800; color: var(--ink); letter-spacing: 0.04em; font-size: 15px; }
+.kinfo .cut .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--wii-l); color: var(--ink); font-weight: 800; }
 .tile { position: relative; height: 84px; background: var(--panel); border: 2px solid var(--rim); border-radius: 22px; box-shadow: var(--sh); cursor: pointer; transition: transform 180ms var(--pop), box-shadow 160ms linear, border-color 160ms linear; display: grid; place-items: center; overflow: hidden; }
 .tiles.trk .tile { height: 100px; }
 .tile canvas { display: block; }
@@ -321,11 +326,16 @@ canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
   .nameplate { bottom: calc(50px + 196px + env(safe-area-inset-bottom)); }
   .nameplate { left: var(--sx); right: var(--sx); transform: none; white-space: normal; }
   .nameplate .role { font-size: 13px; padding: 2px 12px; }
-  .nameplate.trk { bottom: calc(50px + 210px + env(safe-area-inset-bottom)); }
+  .nameplate.trk { bottom: calc(50px + 186px + env(safe-area-inset-bottom)); }
   .tiles { grid-template-columns: repeat(5, 58px); gap: 6px; padding: 10px; border-radius: 26px; bottom: calc(50px + 18px + env(safe-area-inset-bottom)); }
   .tile { height: 64px; border-radius: 18px; }
-  .tiles.trk { grid-template-columns: repeat(3, 108px); }
-  .tiles.trk .tile { height: 72px; }
+  .tiles.trk { grid-template-columns: repeat(4, 78px); }
+  .tiles.trk .tile { height: 58px; }
+  .tiles.trk.cup { grid-template-columns: repeat(2, 158px); }
+  .tiles.trk.cup .tile { height: 128px; padding: 6px; gap: 4px; }
+  .tile .quad { grid-template-columns: repeat(2, 66px); gap: 3px; }
+  .tile .quad canvas { width: 66px !important; height: 44px !important; }
+  .tile .cupname { font-size: 12px; }
   .banner { top: calc(var(--sy) + 104px); }
   .hint { bottom: calc(var(--sy) + 232px); }
   .meter { bottom: calc(var(--sy) + 120px); }
@@ -400,7 +410,7 @@ const TUNING = {
 
 const EVENTS = ['RACE_COUNTDOWN', 'ROCKET_START', 'SPINOUT_START', 'DRIFT_TIER_UP', 'MINI_TURBO_RELEASE', 'TRICK_BOOST',
   'SLIPSTREAM_BOOST', 'COIN_PICKUP', 'ITEM_ROLL', 'ITEM_USE', 'ITEM_HIT', 'ITEM_BLOCK', 'SHORTCUT_ENTER', 'SHORTCUT_DENIED',
-  'ENEMY_HIT', 'ENEMY_DESTROYED', 'WEAPON_FIRE', 'LAP_COMPLETE', 'RACE_FINISH', 'KART_ELIMINATED', 'UPGRADE_EQUIPPED', 'GP_CHAMPION', 'LEVER_PULL', 'LOCK_PHASE'];
+  'ENEMY_HIT', 'ENEMY_DESTROYED', 'WEAPON_FIRE', 'LAP_COMPLETE', 'RACE_FINISH', 'KART_ELIMINATED', 'UPGRADE_EQUIPPED', 'GP_CHAMPION', 'LEVER_PULL', 'LOCK_PHASE', 'TOLL_PAID', 'SLIDE', 'LIFT'];
 class GameBus {
   constructor() { this.h = {}; this.counts = {}; EVENTS.forEach(e => this.counts[e] = 0); }
   on(n, f) { (this.h[n] = this.h[n] || []).push(f); return () => { this.h[n] = this.h[n].filter(x => x !== f); }; }
@@ -414,6 +424,8 @@ const SURF = {
   SHALLOW_WATER: { spd: 0.62, grip: 0.75, water: 1 }, OIL_SLICK: { spd: 0.85, grip: 0.25, oil: 1 },
   LAVA_CHANNEL: { spd: 0.5, grip: 0.5, deadly: 1 }, ELECTRIFIED_PIT: { spd: 0.5, grip: 0.5, deadly: 1 },
   COBBLE: { spd: 0.7, grip: 0.8, off: 1 },
+  POWDER: { spd: 0.5, grip: 0.72, snow: 1 }, SNOW: { spd: 0.6, grip: 0.74, off: 1 }, ICE: { spd: 1.02, grip: 0.42, ice: 1 },
+  SNOWBANK: { spd: 0.5, grip: 0.7, bank: 1 }, CURB: { spd: 0.84, grip: 0.92 }, PACKED_SNOW: { spd: 1.0, grip: 0.9 },
   VOID: { spd: 1, grip: 1, void: 1 },
 };
 
@@ -670,21 +682,27 @@ function buildTrack(def) {
   }
   const main = relaxSpline(new Spline(cp, true), 22);
   const cpS = i => { const c = main.a.cp, tgt = ((8 * i - 3.5) + cp.length) % cp.length; let best = 0, bd = 1e9; for (let j = 0; j < main.n; j++) { const dd = Math.abs(c[j] - tgt); if (dd < bd) { bd = dd; best = j; } } return best * main.ds; };
-  const T = { id: def.id, name: def.name, short: def.short, palette: def.palette, theme: def.theme, laps: 3, intel: def.intel, hazards: def.hazards,
-    main, branches: [], locks: [], levers: [], itemRows: [], coinLines: [], pads: [], ramps: [], enemies: [], oil: [], anchors: [], labels: {}, sh: TUNING.shoulder };
+  const T = { id: def.id, name: def.name, short: def.short, palette: def.palette, theme: def.theme, laps: 3, intel: def.intel, hazards: def.hazards, decor: def.decor || {},
+    main, branches: [], locks: [], levers: [], calls: [], slides: [], itemRows: [], coinLines: [], pads: [], ramps: [], enemies: [], oil: [], anchors: [], labels: {}, sh: def.shW || TUNING.shoulder };
   pts.forEach((p, i) => { if (p[3].label) T.labels[p[3].label] = cpS(i); });
   let grp = 0;
-  for (const lb0 of lobes) { grp++; for (const B of [lb0.L.branch].concat(lb0.L.also || [])) { const lb = lb0;
-    const sA = cpS(lb.iA), sB = cpS(lb.iB);
+  // one branch spline from main s=sA to s=sB: either a straight chord (lobes, optional bow) or through explicit via points (cuts)
+  const makeBranch = (B, sA, sB, ox, oz, via) => {
     const pa = main.sample(sA), pb = main.sample(sB);
     const bp = [];
-    const nb = Math.max(3, Math.round(Math.hypot(pb.x - pa.x, pb.z - pa.z) / 25));
     const bAttrs = { hw: B.hw || def.hw, surf: B.surf || def.surf, sh: B.sh || B.surf || def.sh, wall: B.wall };
-    for (let k = 0; k <= nb; k++) {
-      const t = k / nb, bow = Math.sin(Math.PI * t) * (B.bow || 0);
-      const x = lerp(pa.x, pb.x, t) + lb.ox * bow, z = lerp(pa.z, pb.z, t) + lb.oz * bow, y = lerp(pa.y, pb.y, t) + Math.sin(Math.PI * t) * (B.lift || 0);
-      const edge = k === 0 || k === nb;
-      bp.push([x, y, z, Object.assign({}, bAttrs, edge ? { surf: def.surf, hw: def.hw } : {})]);
+    if (via) {
+      bp.push([pa.x, pa.y, pa.z, Object.assign({}, bAttrs, { surf: def.surf, hw: def.hw })]);
+      via.forEach(v => bp.push([v[0] * SC, v[2], v[1] * SC, Object.assign({}, bAttrs, v[3] || {})]));
+      bp.push([pb.x, pb.y, pb.z, Object.assign({}, bAttrs, { surf: def.surf, hw: def.hw })]);
+    } else {
+      const nb = Math.max(3, Math.round(Math.hypot(pb.x - pa.x, pb.z - pa.z) / 25));
+      for (let k = 0; k <= nb; k++) {
+        const t = k / nb, bow = Math.sin(Math.PI * t) * (B.bow || 0);
+        const x = lerp(pa.x, pb.x, t) + ox * bow, z = lerp(pa.z, pb.z, t) + oz * bow, y = lerp(pa.y, pb.y, t) + Math.sin(Math.PI * t) * (B.lift || 0);
+        const edge = k === 0 || k === nb;
+        bp.push([x, y, z, Object.assign({}, bAttrs, edge ? { surf: def.surf, hw: def.hw } : {})]);
+      }
     }
     // tangent-matched lead-in/out so the branch joins smoothly
     const lead = 10;
@@ -704,21 +722,33 @@ function buildTrack(def) {
       const p = sp.sample(sb), pr = main.project(p.x, p.z, sB - (sb1 - sb), 30);
       if (Math.abs(pr.d) > main.sample(pr.s).hw + T.sh - 2) { exitGateSb = sb; break; }
     }
+    if (B.gateAt != null) gateSb = sb0 + (sb1 - sb0) * B.gateAt;
     const arc = ((sB - sA) % main.length + main.length) % main.length;
     const br = Object.assign({ gap: null }, B, {
       idx: T.branches.length, spl: T.branches.length + 1, spline: sp, entryS: sA, exitS: sB, sb0, sb1, len: sb1 - sb0,
       gateSb, exitGateSb, arc, scale: arc / (sb1 - sb0), saved: B.saved, group: grp, requiredTags: B.requiredTags || [],
     });
+    if (via) br.viaS = via.map(v => sp.project(v[0] * SC, v[1] * SC, -1).s);
+    if (B.gapVia && br.viaS) br.gap = { a: br.viaS[B.gapVia[0]], b: br.viaS[B.gapVia[1]], kind: 'void' };
     if (B.gap) br.gap = { a: sb0 + (sb1 - sb0) * B.gap[0], b: sb0 + (sb1 - sb0) * B.gap[1], kind: B.gapKind || 'void' };
     if (B.deck) br.deck = { a: sb0 + (sb1 - sb0) * B.deck[0], b: sb0 + (sb1 - sb0) * B.deck[1] };
+    // freight lift: the car runs between two via points; its floor replaces the road between them
+    if (B.car && via) {
+      const c0 = via[B.car[0]], c1 = via[B.car[1]], a = sp.project(c0[0] * SC, c0[1] * SC, -1).s, b = sp.project(c1[0] * SC, c1[1] * SC, -1).s;
+      br.car = { a, b, y0: c0[2], y1: c1[2], ride: B.ride || 2.4, back: B.back || 1.7 };
+      br.gateSb = a; br.exitGateSb = Math.max(br.exitGateSb, b + 2);
+    }
     T.branches.push(br);
-  } }
+  };
+  for (const lb0 of lobes) { grp++; for (const B of [lb0.L.branch].concat(lb0.L.also || [])) makeBranch(B, cpS(lb0.iA), cpS(lb0.iB), lb0.ox, lb0.oz, null); }
+  for (const c of def.cuts || []) { grp++; for (const B of [c.branch].concat(c.also || [])) makeBranch(B, T.labels[c.from], T.labels[c.to], 0, 0, B.via); }
   for (const b of T.branches) b.sibs = T.branches.filter(o => o !== b && o.group === b.group);
   T.byId = {}; T.branches.forEach(b => T.byId[b.id] = b);
   // helpers for setup
   const H = {
     lobeS: (id, f) => { const b = T.byId[id]; return (b.entryS + b.arc * f) % main.length; },
     brS: (id, f) => { const b = T.byId[id]; return b.sb0 + b.len * f; },
+    viaS: (id, i) => T.byId[id].viaS[i],
     spl: id => T.byId[id].spl, L: main.length, lab: n => T.labels[n],
     enemy: (type, spl, s, d, o) => T.enemies.push(Object.assign({ type, spl, s, d }, o || {})),
     items: (s, n, dbl, spl) => T.itemRows.push({ spl: spl || 0, s, n: n || 4, dbl: !!dbl }),
@@ -729,8 +759,11 @@ function buildTrack(def) {
     anchor: (spl, s) => T.anchors.push({ spl, s }),
     before: (id, m) => { const b = T.byId[id]; return ((b.entryS - m) % main.length + main.length) % main.length; },
     lever: (s, d, lock) => T.levers.push({ s, d, lock }),
+    after: (id, m) => { const b = T.byId[id]; return (b.exitS + m) % main.length; },
+    call: (s, d, br) => T.calls.push({ s, d, br }),
+    slide: (ps, pd, s0, s1) => T.slides.push({ ps, pd, s0, s1 }),
   };
-  T.levers = []; T.locks = (def.locks || []).map(l => Object.assign({}, l));
+  T.levers = []; T.calls = []; T.slides = []; T.locks = (def.locks || []).map(l => Object.assign({}, l));
   def.setup(T, H);
   return T;
 }
@@ -897,6 +930,122 @@ const TRACK_DEFS = [
       H.coins(0, 25, 3, 6); H.coins(0, H.lobeS('bascule', 0.3), -3, 5); H.coins(0, H.lobeS('hall', 0.6), 0, 6); H.coins(H.spl('roof'), H.brS('roof', 0.2), 0, 5, 4);
       H.pad(0, H.lobeS('roof', 0.75), 0); H.pad(0, H.L - 50, 0);
     } },
+  // Sandspur Tollway: the shortcuts are toll lanes and the fare is your coins, which are also your top speed.
+  // A kart right behind a payer rides the open boom free; big rigs ram through; the free road is paved with coins.
+  { id: 'toll', name: 'SANDSPUR TOLLWAY', short: 'SANDSPUR', theme: 'desert', hw: 8, surf: 'ASPHALT', sh: 'DEEP_SAND',
+    palette: { sky: 0x86b8e6, fog: 0xf2d2a8, ground: 0xd9a066, road: 0x6a6460, line: 0xf2f0e6, accent: 0x2a8f8a, water: 0x3aa6a0, cliff: 0xb8572e },
+    intel: 'Toll lanes cost coins, and coins are top speed. Tailgate a payer through the boom, or take the long road and refill.', hazards: ['Toll Booms', 'Tumbleweeds', 'Dunes'],
+    path: [
+      [0, -105, 0, { label: 'start' }], [60, -105, 0],
+      { lobe: { to: [165, -105, 0], depth: 58, bulb: 0.22, n: 9, attrs: { surf: 'ASPHALT', label: 'plaza' },
+        branch: { id: 'express', name: 'Express Toll', gateType: 'TOLL', cost: 2, surf: 'ASPHALT', hw: 7, icon: 'TOLL', saved: 3.2, noArch: true } } },
+      [200, -92, 0], [222, -62, 1],
+      { lobe: { to: [222, 52, 4], depth: 78, bulb: 0.3, n: 9, attrs: { surf: 'ASPHALT', label: 'rim' },
+        branch: { id: 'arroyo', name: 'Arroyo Jump', gateType: 'LEAP', surf: 'ASPHALT', hw: 6.5, icon: 'WING', saved: 4.0, lift: 3, gap: [0.44, 0.555], gapKind: 'void', noArch: true },
+        also: [{ id: 'mine', name: 'Old Mine Toll', gateType: 'TOLL', cost: 2, surf: 'STONE', hw: 5.5, icon: 'TOLL', saved: 2.4, wall: 'tunnel', bow: 46, lift: -2, noArch: true }] } },
+      [212, 86, 4], [182, 108, 3], [128, 112, 2],
+      { lobe: { to: [8, 112, 2], depth: 66, bulb: 0.25, n: 9, attrs: { surf: 'ASPHALT', label: 'pike' },
+        branch: { id: 'turnpike', name: 'Turnpike', gateType: 'TOLL', cost: 4, surf: 'ASPHALT', hw: 7, icon: 'TOLL', saved: 4.6, noArch: true },
+        also: [{ id: 'gulch', name: 'Coin Gulch', gateType: 'ALLEY', surf: 'GRAVEL', sh: 'GRAVEL', hw: 4.6, icon: 'COIN', saved: 1.4, bow: 38, wall: 'tunnel', noArch: true }] } },
+      [-52, 110, 2], [-110, 100, 1], [-158, 74, 0], [-180, 34, 0],
+      { lobe: { to: [-180, -56, 0], depth: 72, bulb: 0.3, n: 9, attrs: { surf: 'ASPHALT', label: 'flats' },
+        branch: { id: 'dunes', name: 'Dune Run', gateType: 'SAND', surf: 'DEEP_SAND', hw: 9, icon: 'TREAD', saved: 3.4, noArch: true } } },
+      [-168, -92, 0], [-128, -105, 0], [-60, -105, 0],
+    ],
+    setup(T, H) {
+      // the free roads pay you back
+      H.coins(0, H.lobeS('express', 0.18), -2, 6, 5); H.coins(0, H.lobeS('express', 0.55), 2, 6, 5); H.coins(0, H.lobeS('express', 0.85), -1, 5, 5);
+      H.coins(0, H.lobeS('turnpike', 0.2), 2, 6, 5); H.coins(0, H.lobeS('turnpike', 0.6), -2, 6, 5);
+      H.coins(H.spl('gulch'), H.brS('gulch', 0.12), 0, 6, 4); H.coins(H.spl('gulch'), H.brS('gulch', 0.45), 0, 6, 4); H.coins(H.spl('gulch'), H.brS('gulch', 0.78), 0, 5, 4);
+      H.items(H.brS('gulch', 0.62), 1, true, H.spl('gulch'));
+      H.coins(0, 30, 0, 6, 5); H.coins(0, H.lobeS('dunes', 0.5), 4, 6, 5);
+      for (const f of [0.3, 0.55, 0.8]) H.pad(H.spl('turnpike'), H.brS('turnpike', f), 0);
+      H.pad(H.spl('express'), H.brS('express', 0.55), 0); H.pad(H.spl('mine'), H.brS('mine', 0.6), 0);
+      H.ramp(H.spl('arroyo'), H.brS('arroyo', 0.435), 9, 2.6);
+      for (let i = 0; i < 3; i++) H.enemy('TUMBLE', H.spl('dunes'), H.brS('dunes', 0.3 + i * 0.2), 0, { range: 7, speed: 5 + i });
+      H.enemy('TUMBLE', 0, H.lobeS('dunes', 0.4), 0, { range: 8, speed: 4 }); H.enemy('TUMBLE', 0, H.lobeS('arroyo', 0.6), 0, { range: 8, speed: 5 });
+      H.items(70, 4); H.items(H.lobeS('express', 0.4), 4); H.items(H.lobeS('arroyo', 0.3), 4); H.items(H.lobeS('turnpike', 0.45), 4); H.items(H.lobeS('dunes', 0.2), 4);
+      H.pad(0, H.lobeS('arroyo', 0.8), 0); H.pad(0, H.L - 50, 0);
+    } },
+  // Frostfang Pass: four switchbacks stacked up a mountain face. The powder chutes start slow and get faster
+  // with every kart that packs them, so the leader breaks trail for the pack; detonator plates on each
+  // switchback drop an avalanche on whoever is on the leg below.
+  (() => {
+    const legZ = [-176, -88, 0, 88], legY = [0, 12, 24, 36], X = 92, P = [];
+    const hairpin = (i, side) => { // from leg i to leg i+1 around the end at x = side*X
+      const z0 = legZ[i], z1 = legZ[i + 1], y0 = legY[i], y1 = legY[i + 1], cz = (z0 + z1) / 2, r = (z1 - z0) / 2;
+      for (let k = 1; k < 8; k++) { const a = Math.PI * k / 8, x = side * (X + 18 + Math.sin(a) * (r + 14)), z = cz - Math.cos(a) * r * 1.02; P.push([x, z, lerp(y0, y1, k / 8)]); }
+    };
+    P.push([-60, legZ[0], 0, { label: 'start' }], [0, legZ[0], 0], [50, legZ[0], 0.2, { label: 'c1a' }], [X, legZ[0], 0.8]); hairpin(0, 1);
+    P.push([X, legZ[1], 11.2], [50, legZ[1], 12, { label: 'c1b' }], [0, legZ[1], 12, { label: 'av1' }], [-50, legZ[1], 12.2, { label: 'c2a' }], [-X, legZ[1], 12.8]); hairpin(1, -1);
+    P.push([-X, legZ[2], 23.2], [-50, legZ[2], 24, { label: 'c2b' }], [0, legZ[2], 24, { label: 'av2' }], [50, legZ[2], 24.2, { label: 'c3a' }], [X, legZ[2], 24.8]); hairpin(2, 1);
+    P.push([X, legZ[3], 35.2], [50, legZ[3], 36, { label: 'c3b' }], [0, legZ[3], 36, { label: 'av3' }], [-60, legZ[3], 37], [-112, 100, 39]);
+    P.push([-146, 124, 41, { label: 'summit', surf: 'PACKED_SNOW' }], [-192, 136, 41, { surf: 'PACKED_SNOW' }], [-236, 114, 38], [-262, 74, 34, { label: 'cornA' }]);
+    P.push({ lobe: { to: [-268, -40, 20], depth: 58, bulb: 0.28, n: 9, attrs: { surf: 'ASPHALT', label: 'ridge' },
+      branch: { id: 'cornice', name: 'Cornice Jump', gateType: 'LEAP', surf: 'PACKED_SNOW', sh: 'SNOW', hw: 6.5, icon: 'WING', saved: 3.6, gap: [0.46, 0.57], gapKind: 'void', noArch: true },
+      also: [{ id: 'icecave', name: 'Ice Cave', gateType: 'ICE', surf: 'ICE', sh: 'ICE', hw: 6, icon: 'ICE', saved: 2.6, wall: 'tunnel', bow: 42, lift: -3, noArch: true }] } });
+    P.push([-264, -104, 12], [-242, -152, 4], [-200, -186, 0.5], [-150, -190, 0], [-100, -180, 0]);
+    const chute = (id, name, from, to, side, zA, zB, yA, yB) => { const cz = (zA + zB) / 2, r = (zB - zA) / 2 - 20, cx = side * 74;
+      return { from, to, branch: { id, name, gateType: 'POWDER', powder: 1, surf: 'SNOW', sh: 'SNOW', hw: 5.5, icon: 'SNOW', saved: 2.5, noArch: true,
+        via: [[side * 62, zA + 6, lerp(yA, yB, 0.1)], [cx + side * r * 0.85, cz - r * 0.7, lerp(yA, yB, 0.35)], [cx + side * (r + 4), cz, lerp(yA, yB, 0.5)], [cx + side * r * 0.85, cz + r * 0.7, lerp(yA, yB, 0.65)], [side * 62, zB - 6, lerp(yA, yB, 0.9)]] } }; };
+    return { id: 'peak', name: 'FROSTFANG PASS', short: 'FROSTFANG', theme: 'alpine', scale: 1, hw: 8, surf: 'ASPHALT', sh: 'SNOW',
+      palette: { sky: 0x9cc6ec, fog: 0xdfe9f2, ground: 0xeef3f6, road: 0x5e6670, line: 0xf2c200, accent: 0xd8342c, water: 0x6fb6e0, cliff: 0x6d7680 },
+      intel: 'Switchbacks up the face. Powder chutes get faster every time someone packs them; plates on each leg bury the leg below.', hazards: ['Avalanche Plates', 'Fresh Powder', 'Ice Cave'],
+      path: P,
+      cuts: [chute('chute1', 'Powder Chute', 'c1a', 'c1b', 1, legZ[0], legZ[1], 0.2, 12), chute('chute2', 'Gully Chute', 'c2a', 'c2b', -1, legZ[1], legZ[2], 12.2, 24), chute('chute3', 'Summit Chute', 'c3a', 'c3b', 1, legZ[2], legZ[3], 24.2, 36)],
+      setup(T, H) {
+        // plates sit on the downhill shoulder of each leg; the slide buries the leg directly below
+        const L = H.L, lab = H.lab, side = [0, 1, -1, 1];
+        for (const i of [1, 2, 3]) { const ps = lab('av' + i), below = ((L + ps - 0) % L);
+          // the stretch of the leg below that shares this x range
+          const P0 = T.main.sample(ps); let best = 0, bd = 1e9; for (let s = 0; s < L; s += 2) { const q = T.main.sample(s); if (Math.abs(q.y - (P0.y - 12)) > 2.5 || q.z > P0.z - 40) continue; const dd = Math.abs(q.x - P0.x); if (dd < bd) { bd = dd; best = s; } }
+          void below; H.slide(ps, side[i] * 5.6, (best - 45 + L) % L, (best + 45) % L); }
+        H.ramp(H.spl('cornice'), H.brS('cornice', 0.455), 9, 2.6);
+        for (const f of [0.35, 0.7]) H.pad(H.spl('icecave'), H.brS('icecave', f), 0);
+        H.enemy('GOAT', 0, lab('summit') + 25, 0, { range: 6, speed: 2.5 }); H.enemy('GOAT', 0, lab('c2b') + 30, 0, { range: 6, speed: 3 });
+        H.items(60, 4); H.items(lab('c1b') + 30, 4); H.items(lab('c2b') + 30, 4); H.items(lab('summit') + 10, 4); H.items(H.lobeS('cornice', 0.15), 4);
+        H.coins(0, 30, 3, 6); H.coins(0, lab('c3b') + 20, -3, 6); H.coins(H.spl('chute2'), H.brS('chute2', 0.4), 0, 5, 5); H.coins(H.spl('icecave'), H.brS('icecave', 0.5), 0, 5, 4);
+        H.pad(0, H.lobeS('cornice', 0.8), 0); H.pad(0, H.L - 70, 0); H.pad(0, lab('summit') + 60, 0);
+      } };
+  })(),
+  // Meridian Towers: spiral up a parking ramp wrapped round one apartment block, over to the next and spiral down.
+  // The freight lifts skip a whole floor-loop, but a car only stays where its last rider left it: ride it up
+  // and the kart behind you has to call it back down. Call plates on the ramp summon it ahead of time.
+  (() => {
+    const se = (cx, cz, a, th) => { const c = Math.cos(th), s = Math.sin(th); return [cx + a * Math.sign(c) * Math.sqrt(Math.abs(c)), cz + a * Math.sign(s) * Math.sqrt(Math.abs(s))]; };
+    const D = Math.PI / 180, P = [];
+    const A = { cx: 120, cz: 10, a: 44, t0: -100, t1: 840, h: 11 }, B = { cx: -100, cz: 20, a: 40, t0: 70, t1: 880 };
+    const yA = t => A.h * (t - A.t0 + 0) / 360 + 0, topY = yA(A.t1), yB = t => topY * (1 - (t - B.t0) / (B.t1 - B.t0));
+    P.push([-60, -45, 0, { label: 'start' }], [-20, -45, 0]);
+    P.push({ lobe: { to: [58, -45, 0], depth: 36, bulb: 0.25, n: 8, attrs: { surf: 'ASPHALT', label: 'avenue' },
+      branch: { id: 'laundry', name: 'Laundry Alley', gateType: 'ALLEY', surf: 'STONE', hw: 4.4, icon: 'COIN', saved: 1.4, wall: 'tunnel', noArch: true } } });
+    const labA = { [-12]: 'liftA_in', [374]: 'liftA_out', [168]: 'callA0', [300]: 'cartA' }, labB = { [95]: 'liftB_in', [480]: 'liftB_out', [600]: 'cartB' };
+    for (let t = A.t0; t <= A.t1; t += 12) { const [x, z] = se(A.cx, A.cz, A.a, t * D), at = {}; for (const k in labA) if (Math.abs(t - k) <= 6 && !at.label) at.label = labA[k]; P.push([x, z, yA(t), at]); }
+    P.push([62, 51, topY + 0.2, { label: 'bridgeIn' }], [36, 38, topY + 0.3, { wall: 'tunnel', surf: 'STONE' }], [0, 32, topY + 0.3, { wall: 'tunnel', surf: 'STONE' }], [-30, 40, topY + 0.3, { wall: 'tunnel', surf: 'STONE' }], [-48, 58.5, topY + 0.2, { label: 'bridgeOut' }]);
+    for (let t = B.t0; t <= B.t1; t += 12) { const [x, z] = se(B.cx, B.cz, B.a, t * D), at = {}; for (const k in labB) if (Math.abs(t - k) <= 6 && !at.label) at.label = labB[k]; P.push([x, z, yB(t), at]); }
+    P.push([-147, 18, 0], [-145, -14, 0], [-128, -38, 0], [-100, -45, 0]);
+    const lA = [[176, -4, yA(-12)], [188, 4, yA(-12)], [188, 18, yA(374)], [176, 26, yA(374)]];
+    const lB = [[-113, 71, yB(95)], [-114, 82, yB(95)], [-128, 82, yB(480)], [-130, 70, yB(480)]];
+    return { id: 'tower', name: 'MERIDIAN TOWERS', short: 'MERIDIAN', theme: 'city', scale: 1, decor: { towers: [{ x: A.cx, z: A.cz, a: A.a, h: topY + 4 }, { x: B.cx, z: B.cz, a: B.a, h: topY + 4 }] }, hw: 6.5, shW: 4, surf: 'ASPHALT', sh: 'CURB',
+      palette: { sky: 0x7aa7d8, fog: 0xc8d4e0, ground: 0x4f5359, road: 0x54585e, line: 0xf2f0e6, accent: 0xe0702a, water: 0x3d6f8f, cliff: 0x9aa0a6 },
+      intel: 'Up one tower, over the sky bridge, down the next. Freight lifts skip a whole loop, if the car is where you need it.', hazards: ['Freight Lifts', 'Crane Gap', 'Laundry Carts'],
+      path: P,
+      cuts: [
+        { from: 'liftA_in', to: 'liftA_out', branch: { id: 'liftA', name: 'Freight Lift', gateType: 'LIFT', surf: 'STONE', hw: 4.8, icon: 'LIFT', saved: 4.5, wall: 'tunnel', noArch: true, via: lA, car: [1, 2], ride: 3.2, back: 2.4 } },
+        { from: 'bridgeIn', to: 'bridgeOut', branch: { id: 'crane', name: 'Crane Gap', gateType: 'LEAP', surf: 'WOOD_BOARDWALK', hw: 6, icon: 'WING', saved: 1.8, noArch: true, gapVia: [2, 3],
+          via: [[42, 60, topY + 0.8], [26, 64, topY + 4.5], [12, 66, topY + 6], [-12, 66, topY + 5.6], [-28, 64, topY + 2.5]] } },
+        { from: 'liftB_in', to: 'liftB_out', branch: { id: 'liftB', name: 'Service Lift', gateType: 'LIFT', surf: 'STONE', hw: 4.8, icon: 'LIFT', saved: 4.0, wall: 'tunnel', noArch: true, via: lB, car: [1, 2], ride: 3.2, back: 2.4 } },
+      ],
+      setup(T, H) {
+        H.call(H.before('liftA', 48), -9, 'liftA'); H.call(H.before('liftB', 48), 9, 'liftB');
+        H.ramp(H.spl('crane'), H.viaS('crane', 2) - 1.5, 9, 2.6); H.anchor(H.spl('crane'), (H.viaS('crane', 2) + H.viaS('crane', 3)) / 2);
+        H.enemy('CART', 0, H.lab('cartA'), 0, { range: 5, speed: 3 }); H.enemy('CART', 0, H.lab('cartB'), 0, { range: 5, speed: 3.5 }); H.enemy('CART', 0, H.lab('callA0') + 40, 0, { range: 5, speed: 2.6 });
+        H.items(H.brS('laundry', 0.4), 1, true, H.spl('laundry')); H.coins(H.spl('laundry'), H.brS('laundry', 0.15), 0, 5, 4); H.coins(H.spl('laundry'), H.brS('laundry', 0.7), 0, 4, 4);
+        H.items(50, 4); H.items(H.lab('callA0'), 4); H.items(H.lab('liftA_out') + 60, 4); H.items(H.lab('bridgeOut') + 20, 4); H.items(H.lab('liftB_out') + 40, 4);
+        H.coins(0, 20, 2, 6); H.coins(0, H.lab('liftA_in') + 120, -2, 6); H.coins(0, H.lab('liftB_in') + 150, 2, 6);
+        H.pad(0, H.lab('bridgeIn') + 40, 0); H.pad(0, H.lab('liftB_out') + 80, 0); H.pad(0, H.L - 45, 0);
+      } };
+  })(),
 ];
 let _tracks = null;
 function getTracks() { if (!_tracks) _tracks = TRACK_DEFS.map(buildTrack); return _tracks; }
@@ -906,6 +1055,7 @@ const ENEMY_STATS = {
   CRAB: { hp: 2, armor: 2, r: 1.7 }, CLAM: { hp: 1, armor: 1, r: 1.3 }, TURRET: { hp: 2, armor: 2, r: 1.3 }, ROLLER: { hp: 1, armor: 1, r: 1.1 },
   BRUTE: { hp: 4, armor: 3, r: 2.1 }, GEYSER: { hp: 1e9, armor: 9, r: 2.3, fixed: 1 }, MECH: { hp: 3, armor: 2, r: 1.9 },
   PENDULUM: { hp: 1e9, armor: 9, r: 1.9, fixed: 1 },
+  TUMBLE: { hp: 1, armor: 1, r: 1.2 }, CART: { hp: 1, armor: 1, r: 1.2 }, GOAT: { hp: 2, armor: 2, r: 1.4 },
 };
 const WEAPONS = { PEA: { cd: 2.2 }, ROOF_AUTOCANNON: { cd: 1.8 }, PLASMA_MORTAR: { cd: 4.5 }, MINE_LAYER: { cd: 8 }, EMP_SHIELD: { cd: 10 } };
 const OFF_BYPASS = { mush: 1, star: 1, bullet: 1, nitro: 1 };
@@ -952,6 +1102,7 @@ function createRace(opts) {
   race.levers = T.levers.map(v => { const p = T.main.posAt(v.s, v.d); return Object.assign({}, v, { x: p.x, y: p.y, z: p.z, flip: 0 }); });
   for (const b of T.branches) if (b.gateType === 'TIMED') { const p = b.spline.posAt(b.gateSb, 0); race.gates.push({ br: b, type: 'TIMED', lock: race.locks.find(l => l.top === b.id || l.low === b.id), role: race.locks.find(l => l.top === b.id) ? 'top' : 'low', x: p.x, y: p.y, z: p.z, h: Math.atan2(p.tx, p.tz), hp: 0, maxHp: 0, up: true, offT: 0 }); }
   for (const g of race.gates) if (g.type === 'TIMED') g.up = !lockOpen(g.lock, g.role, 0);
+  createMachines(race);
   T.itemRows.forEach(r => { const sp = splOf(race, r.spl), hw = sp.sample(r.s).hw * 0.7; for (let i = 0; i < r.n; i++) { const d = r.n === 1 ? 0 : lerp(-hw, hw, i / (r.n - 1)); const p = sp.posAt(r.s, d); race.boxes.push({ spl: r.spl, s: r.s, d, x: p.x, y: p.y, z: p.z, dbl: r.dbl, t: 0 }); } });
   T.coinLines.forEach(c => { const sp = splOf(race, c.spl); for (let i = 0; i < c.n; i++) { const s = c.s + i * c.gap, p = sp.posAt(s, c.d); race.coins.push({ x: p.x, y: p.y + 0.8, z: p.z, t: 0, track: true, id: race.nid++ }); } });
   T.enemies.forEach(e => { const st = ENEMY_STATS[e.type]; race.enemies.push(Object.assign({ id: race.nid++, hp: st.hp, maxHp: st.hp, armor: st.armor, r: st.r, dead: false, t: 0, d0: e.d, x: 0, y: 0, z: 0, h: 0, cd: 1 + (e.phase || 0), beam: 0, tele: 0 }, e)); });
@@ -984,6 +1135,79 @@ function stepLocks(race) {
   for (const v of race.levers) if (v.flip > 0) v.flip = Math.max(0, v.flip - dt * 0.35);
 }
 function deckDown(race, br) { const l = race.locks && race.locks.find(q => q.top === br.id); return !l || l.ph === 0; }
+
+// ---- Skyline machines: toll booms, trail-breaking powder, avalanche plates, freight lifts ----
+function createMachines(race) {
+  const T = race.T;
+  race.cars = []; race.snow = {}; race.calls = []; race.slides = [];
+  for (const b of T.branches) {
+    if (b.gateType === 'TOLL') { const p = b.spline.posAt(b.gateSb, 0); race.gates.push({ br: b, type: 'TOLL', cost: b.cost, x: p.x, y: p.y, z: p.z, h: Math.atan2(p.tx, p.tz), hp: 0, maxHp: 0, up: true, offT: 0, openT: 0, brokenT: 0, paid: 0 }); }
+    if (b.powder) { const a = race.snow[b.id] = new Float32Array(Math.ceil(b.spline.length / 4) + 2); a.fill(0.05 + race.rng() * 0.1); }
+    if (b.car) { const top = race.rng() < 0.5; const c = Object.assign({ br: b, pos: top ? 1 : 0, st: top ? 'wait1' : 'wait0', t: 0, called: false, riders: [], trips: 0 }, b.car); b.carIdx = race.cars.length; race.cars.push(c); }
+  }
+  race.calls = T.calls.map(v => { const p = T.main.posAt(v.s, v.d); return Object.assign({}, v, { x: p.x, y: p.y, z: p.z, flash: 0, car: race.cars[T.byId[v.br].carIdx] }); });
+  race.slides = T.slides.map((v, i) => { const p = T.main.posAt(v.ps, v.pd); return Object.assign({ id: i }, v, { x: p.x, y: p.y, z: p.z, t: -1, cd: 0, hit: {}, by: null }); });
+}
+const SLIDE_WARN = 1.5, SLIDE_WAVE = 0.6, SLIDE_BANK = 7;
+function slideBank(v) { return v.t >= SLIDE_WARN && v.t < SLIDE_WARN + SLIDE_BANK; }
+function inSlide(race, v, k) { if (k.spl !== 0) return false; const L = race.T.main.length, a = wrapDelta(k.s - v.s0, L), w = wrapDelta(v.s1 - v.s0, L); return a >= 0 && a <= w && Math.abs(k.d) < race.T.main.sample(k.s).hw + race.T.sh; }
+function triggerSlide(race, v, k) { if (v.t >= 0 || v.cd > 0) return false; v.t = 0; v.cd = 16; v.hit = {}; v.by = k.id; const z = race.T.main.sample((v.s0 + wrapDelta(v.s1 - v.s0, race.T.main.length) / 2) % race.T.main.length); race.bus.emit('SLIDE', { k: k.id, id: v.id, x: z.x, y: z.y, z: z.z }); return true; }
+function carFloor(c) { const e = c.pos * c.pos * (3 - 2 * c.pos); return lerp(c.y0, c.y1, e); }
+function carOf(race, br) { return br && br.car ? race.cars[br.carIdx] : null; }
+function callCar(race, c, k) { if (c.st === 'wait0' || c.st === 'load' || c.st === 'back') return false; if (c.called) return false; c.called = true; race.bus.emit('LIFT', { br: c.br.id, st: 'call', k: k && k.id }); return true; }
+function floorAt(race, br, s, y) { const c = carOf(race, br); if (c && s > c.a - 0.8 && s < c.b + 0.8) return carFloor(c); return y; }
+// seconds a kart arriving at the lift door in `eta` s would stand waiting (car state as it is now; assumes a call on arrival)
+function liftWait(c, eta) {
+  const leave = 1.0, unload = 0.45;
+  switch (c.st) {
+    case 'wait0': return 0;
+    case 'load': return eta < leave - c.t ? 0 : Math.max(0, (leave - c.t) + c.ride + unload + c.back - eta);
+    case 'go': return Math.max(0, (1 - c.pos) * c.ride + unload + c.back - eta);
+    case 'open1': return Math.max(0, unload + c.back - (c.called ? eta : Math.min(eta, 0.3)));
+    case 'wait1': return Math.max(0, c.back - (c.called ? eta : 0));
+    case 'back': return Math.max(0, c.pos * c.back - eta);
+  }
+  return 0;
+}
+function stepMachines(race) {
+  const dt = FIXED_DT;
+  for (const g of race.gates) if (g.type === 'TOLL') { if (g.openT > 0) g.openT -= dt; if (g.brokenT > 0) g.brokenT -= dt; g.up = !(g.openT > 0 || g.brokenT > 0); }
+  for (const id in race.snow) { const a = race.snow[id]; for (let i = 0; i < a.length; i++) if (a[i] > 0) a[i] = Math.max(0, a[i] - 0.011 * dt); }
+  for (const v of race.slides) {
+    if (v.cd > 0) v.cd -= dt;
+    if (v.t < 0) continue;
+    v.t += dt;
+    if (v.t >= SLIDE_WARN && v.t < SLIDE_WARN + SLIDE_WAVE) for (const k of race.karts) if (!v.hit[k.id] && !k.air && k.respawnT <= 0 && inSlide(race, v, k)) { v.hit[k.id] = 1; hitKart(race, k, 'weak', { owner: v.by, type: 'SLIDE' }); }
+    if (v.t > SLIDE_WARN + SLIDE_BANK) v.t = -1;
+  }
+  for (const v of race.calls) if (v.flash > 0) v.flash -= dt;
+  for (const c of race.cars) {
+    const b = c.br; c.riders = race.karts.filter(k => k.spl === b.spl && k.respawnT <= 0 && k.s > c.a - 0.4 && k.s < c.b + 0.4);
+    const was = c.st;
+    switch (c.st) {
+      case 'wait0': c.called = false; if (c.riders.length) { c.st = 'load'; c.t = 0; } break;
+      case 'load': c.t += dt; if (!c.riders.length) { c.st = 'wait0'; break; } if (c.t >= 1.0 || c.riders.length >= 4) { c.st = 'go'; c.t = 0; c.trips++; } break;
+      case 'go': c.pos = Math.min(1, c.pos + dt / c.ride); if (c.pos >= 1) { c.st = 'open1'; c.t = 0; } break;
+      case 'open1': if (c.riders.length) c.t = 0; else c.t += dt; if (c.t >= 0.45) c.st = c.called ? 'back' : 'wait1'; break;
+      case 'wait1': if (c.called) c.st = 'back'; break;
+      case 'back': c.pos = Math.max(0, c.pos - dt / c.back); if (c.pos <= 0) { c.st = 'wait0'; c.called = false; } break;
+    }
+    if (c.st !== was) race.bus.emit('LIFT', { br: b.id, st: c.st, x: b.spline.sample(c.a).x, z: b.spline.sample(c.a).z });
+  }
+}
+// solid face across the road at branch s=gs (front side)
+function wallAt(k, sp, gs) {
+  const P = sp.posAt(gs, k.d), vF = k.vx * P.tx + k.vz * P.tz;
+  k.x = P.x; k.z = P.z; k.s = gs;
+  if (vF > 0) { k.vx -= P.tx * vF * 1.3; k.vz -= P.tz * vF * 1.3; k.speed = Math.max(0, k.speed - vF * 0.85); k.wallHit = vF; if (k.drift === 2) { k.drift = 0; k.mt = 0; k.tier = 0; } }
+}
+function carDoors(race, k, b) {
+  const c = carOf(race, b); if (!c) return;
+  const inside = k.s > c.a - 0.4 && k.s < c.b + 0.4, entryOpen = c.st === 'wait0' || c.st === 'load';
+  if (!entryOpen && !inside && k.s > c.a - 2.6 && k.s <= c.a - 0.4) wallAt(k, b.spline, c.a - 2.6);
+  else if (!entryOpen && inside && k.s < c.a + 0.8) { const P = b.spline.posAt(c.a + 0.8, k.d); k.x = P.x; k.z = P.z; k.s = c.a + 0.8; const vB = k.vx * P.tx + k.vz * P.tz; if (vB < 0) { k.vx -= P.tx * vB; k.vz -= P.tz * vB; k.speed = Math.max(0, k.speed); } }
+  if (c.st !== 'open1' && k.s > c.b - 1.8 && k.s < c.b + 1.2) wallAt(k, b.spline, c.b - 1.8);
+}
 
 function placeEnemy(race, e) { const sp = splOf(race, e.spl), p = sp.posAt(e.s, e.d); e.x = p.x; e.y = p.y; e.z = p.z; e.h = Math.atan2(-p.tx, -p.tz); }
 
@@ -1039,6 +1263,12 @@ function gatePass(race, k, br) {
     case 'NARROW': return fx.tags.has('NARROW');
     case 'TIGHT': return true; // everyone fits; wide karts scrape
     case 'TIMED': return lockOpen(g.lock, g.role, 0) || k.bulletT > 0;
+    case 'TOLL':
+      if (g.openT > 0 || g.brokenT > 0) return true; // the boom is still up from the kart in front: tailgaters ride free
+      if (k.starT > 0 || k.bulletT > 0) { g.brokenT = 3; race.bus.emit('ENEMY_DESTROYED', { gate: br.id, k: k.id }); return true; }
+      if (fx.tags.has('SMASH') && k.speed >= 0.45 * top) { g.brokenT = 4.5; k.speed *= 0.72; race.bus.emit('ENEMY_DESTROYED', { gate: br.id, k: k.id }); return true; }
+      if (k.coins >= g.cost) { k.coins -= g.cost; g.openT = 1.05; g.paid++; race.bus.emit('TOLL_PAID', { k: k.id, cost: g.cost, branch: br.id, x: g.x, y: g.y, z: g.z }); return true; }
+      return false;
     case 'BOOM': return hasAccessTags(fx.tags, br) || k.starT > 0 || k.bulletT > 0;
     case 'BARRICADE':
       if (!g.up) return true;
@@ -1062,6 +1292,8 @@ function surfaceAt(race, k, P, br) {
   if (br && name === 'LAVA_CHANNEL' && k.s < br.gateSb + 1) name = 'STONE'; // lava starts behind the boom
   if (br && br.gap && k.s >= br.gap.a && k.s <= br.gap.b) name = br.gap.kind === 'void' ? 'VOID' : 'ELECTRIFIED_PIT';
   if (br && br.deck && k.s >= br.deck.a && k.s <= br.deck.b && !deckDown(race, br)) name = 'VOID';
+  if (br && br.powder && name === br.surf && k.s > br.sb0 + 3 && k.s < br.sb1 - 3) name = 'POWDER';
+  if (k.spl === 0 && race.slides.length) for (const v of race.slides) if (v.t >= 0 && slideBank(v) && inSlide(race, v, k)) { name = 'SNOWBANK'; break; }
   if (k.spl === 0) for (const o of race.T.oil) { const dd = wrapDelta(k.s - o.s, race.T.main.length); if (Math.abs(dd) < o.r * 1.6 && Math.abs(k.d - o.d) < o.r) { name = 'OIL_SLICK'; break; } }
   return name;
 }
@@ -1073,6 +1305,9 @@ function surfMul(k, name) {
   else if (S.off) { if (st.offroad || st.hover || hasBypass(k)) { spd = 1; grip = Math.max(grip, 0.9); } }
   else if (S.wet) { if (st.offroad || st.hover) { spd = 1; grip = 1; } }
   else if (S.oil) { if (st.oilProof) { spd = 1; grip = 0.9; } }
+  else if (S.snow) { const pk = k.pack || 0; spd = lerp(0.5, 1.03, pk); grip = lerp(0.72, 0.95, pk); if (st.offroad || st.hover) { spd = Math.max(spd, 1); grip = 0.95; } else if (hasBypass(k)) spd = Math.max(spd, 1); }
+  else if (S.bank) { if (st.hover) { spd = 1; grip = 0.9; } else { spd = clamp(0.36 + st.st.wt * 0.05, 0.4, 0.86); if (hasBypass(k)) spd = Math.max(spd, 0.95); } }
+  else if (S.ice) { if (st.offroad) { grip = 0.95; } else if (st.hover) grip = 0.6; }
   else if (name === 'ASPHALT' || name === 'STONE') grip *= st.dryGrip;
   return { spd, grip };
 }
@@ -1109,8 +1344,10 @@ function stepKart(race, k, inp) {
   const sp = splOf(race, k.spl), br = brOf(race, k.spl), P = sp.sample(k.s);
   const surfName = surfaceAt(race, k, P, br); k.surf = surfName;
   const SM = surfMul(k, surfName);
-  let groundY = P.y; if (surfName === 'VOID' && !k.grapple) groundY = -40;
-  k.gy = P.y;
+  const PY = br && br.car ? floorAt(race, br, k.s, P.y) : P.y;
+  if (br && br.powder) { const a = race.snow[br.id]; k.pack = a[clamp(Math.floor(k.s / 4), 0, a.length - 1)]; } else k.pack = 0;
+  let groundY = PY; if (surfName === 'VOID' && !k.grapple) groundY = -40;
+  k.gy = PY;
   const grounded = !k.air;
 
   // bullet autopilot overrides steering
@@ -1214,7 +1451,8 @@ function stepKart(race, k, inp) {
   const oldS = k.s;
   const pr = sp.project(k.x, k.z, k.s, 30);
   k.s = pr.s; k.d = pr.d;
-  const P2 = sp.sample(k.s);
+  const P2 = sp.sample(k.s); if (br && br.car) P2.y = floorAt(race, br, k.s, P2.y);
+  if (br && br.powder && !k.air && surfName === 'POWDER') { const a = race.snow[br.id], i = clamp(Math.floor(k.s / 4), 0, a.length - 1); a[i] = Math.min(1, a[i] + 0.06 * Math.abs(k.s - oldS)); }
   // ramps
   for (const r of T.ramps) if (r.spl === k.spl && oldS < r.s && k.s >= r.s && Math.abs(k.d) < P2.hw && !k.air && k.speed > 12) {
     k.vy = r.vy * (0.75 + 0.25 * clamp(k.speed / st.top, 0, 1.3)); k.air = true; k.hopping = false; k.fromRamp = true; k.rampT = TUNING.trickWindow; k.trick = false;
@@ -1253,7 +1491,7 @@ function stepKart(race, k, inp) {
     for (const b of T.branches) {
       const ds = wrapDelta(k.s - b.entryS, L); if (ds < -4 || ds > 50) continue;
       const bp = b.spline.project(k.x, k.z, b.sb0 + Math.max(0, ds), 30);
-      if (bp.s > b.sb0 + 3 && Math.abs(bp.d) < Math.abs(k.d) && Math.abs(k.d) > P2.hw * 0.5 && Math.abs(bp.d) < b.hw && (!pick || (k.ai && k.ai.state.planId === b.id) || (!(k.ai && k.ai.state.planId === pick.id) && Math.abs(bp.d) < Math.abs(pbp.d)))) { pick = b; pbp = bp; }
+      if (bp.s > b.sb0 + 3 && Math.abs(b.spline.sample(bp.s).y - k.y) < 3 && Math.abs(bp.d) < Math.abs(k.d) && Math.abs(k.d) > P2.hw * 0.5 && Math.abs(bp.d) < b.hw && (!pick || (k.ai && k.ai.state.planId === b.id) || (!(k.ai && k.ai.state.planId === pick.id) && Math.abs(bp.d) < Math.abs(pbp.d)))) { pick = b; pbp = bp; }
     }
     if (pick) { const b = pick, bp = pbp, ds = wrapDelta(k.s - b.entryS, L);
         {
@@ -1264,6 +1502,8 @@ function stepKart(race, k, inp) {
     }
     // lever plates sit on the main road, off the racing line
     for (const v of race.levers) if (!k.air && Math.abs(wrapDelta(k.s - v.s, L)) < 2.2 && Math.abs(k.d - v.d) < 2.4) pullLever(race, v, k);
+    for (const v of race.slides) if (!k.air && Math.abs(wrapDelta(k.s - v.ps, L)) < 2.4 && Math.abs(k.d - v.pd) < 2.6) triggerSlide(race, v, k);
+    for (const v of race.calls) if (!k.air && Math.abs(wrapDelta(k.s - v.s, L)) < 2.4 && Math.abs(k.d - v.d) < 2.6) { if (callCar(race, v.car, k)) v.flash = 1.2; }
   } else {
     let b = br;
     // sibling routes share a mouth: until the first gate, slide onto whichever centre line you are nearer
@@ -1282,6 +1522,7 @@ function stepKart(race, k, inp) {
         const g = gateFor(race, b); if (g && g.type === 'LASER') hitKart(race, k, 'zap', null);
       }
     }
+    if (b.car) { const c = carOf(race, b); if (k.s < c.a - 0.4 && k.s > b.sb0 + 4) callCar(race, c, k); carDoors(race, k, b); }
     k.dist = k.brEntryDist + (k.s - b.sb0) * b.scale;
     // near either mouth the branch overlaps the main road: once the kart is on main tarmac and
     // nearer main's centre than the branch centre, hand it back (no invisible branch walls)
@@ -1582,7 +1823,7 @@ function stepEnemies(race) {
       const dd = Math.hypot(k.x - e.x, k.z - e.z);
       if (e.type === 'MECH' && e.beam && k.spl === e.spl) { const ds = sp.project(k.x, k.z, e.s, 20); const rel = ds.s - e.s; if (rel < 0 && rel > -14 && Math.abs(ds.d - e.d) < 1.6 && k.y < e.y + 3) { hitKart(race, k, 'zap', null); } }
       if (dd > e.r + TUNING.kartR * k.stats.width) continue;
-      if (k.y > e.y + (e.type === 'BRUTE' || e.type === 'MECH' ? 3.6 : 2.0)) continue;
+      if (k.y > e.y + (e.type === 'BRUTE' || e.type === 'MECH' ? 3.6 : 2.0) || k.y < e.y - 2.5) continue;
       if (e.type === 'GEYSER') {
         if (e.erupt && !k.air) { k.vy = 11; k.air = true; k.fromRamp = true; k.rampT = TUNING.trickWindow * 2; if (!k.stats.tags.has('GLIDE')) hitKart(race, k, 'weak', null); else { k.trick = true; } }
         continue;
@@ -1611,7 +1852,7 @@ function stepInteractions(race) {
     for (const k of ks) {
       if (k.respawnT > 0 || k.coins >= k.stats.coinCap) continue;
       const r = 1.7 * k.stats.magnet;
-      if (Math.abs(k.x - c.x) < r && Math.abs(k.z - c.z) < r && Math.hypot(k.x - c.x, k.z - c.z) < r) {
+      if (Math.abs(k.x - c.x) < r && Math.abs(k.z - c.z) < r && Math.abs(k.y + 0.8 - c.y) < 3 && Math.hypot(k.x - c.x, k.z - c.z) < r) {
         k.coins++; addBoost(k, TUNING.coinBurst.m, TUNING.coinBurst.t, 'coin'); race.bus.emit('COIN_PICKUP', { k: k.id, n: 1 });
         if (c.track) c.t = 12; else c.dead = true; break;
       }
@@ -1682,6 +1923,7 @@ function step(race, playerInput) {
   stepInteractions(race);
   stepEnemies(race);
   stepLocks(race);
+  stepMachines(race);
   stepEnts(race);
   updatePlaces(race);
   const left = race.karts.filter(k => !k.finished);
@@ -1705,6 +1947,11 @@ function routeFit(st, b) {
     case 'LEAP': return t.has('GLIDE') || t.has('HIGH_JUMP') ? { ok: true, word: 'FLY' } : { ok: true, word: 'FLAT OUT' };
     case 'BELL': return { ok: true, word: 'TIME IT' };
     case 'ALLEY': return { ok: true, word: 'LOOT' };
+    case 'TOLL': return t.has('SMASH') ? { ok: true, word: 'RAM IT' } : { ok: true, word: 'PAY ' + b.cost };
+    case 'POWDER': return t.has('OFFROAD') || t.has('HOVER_ALL') ? { ok: true, word: 'FAST' } : { ok: true, word: 'PACK IT' };
+    case 'LIFT': return { ok: true, word: 'CALL IT' };
+    case 'SAND': return t.has('OFFROAD') || t.has('HOVER_ALL') ? { ok: true, word: 'FAST' } : { ok: false, word: 'SLOW' };
+    case 'ICE': return t.has('OFFROAD') ? { ok: true, word: 'GRIP' } : { ok: true, word: 'SLIDE' };
   }
   return null;
 }
@@ -1717,8 +1964,28 @@ function aiWantsBranch(race, k, b) {
   if (b.gateType === 'LEAP') { const shroom = k.items[0] && /MUSHROOM|STAR/.test(k.items[0].type), alt = b.sibs.find(o => o.gateType === 'TIMED'), ag = alt && gateFor(race, alt);
     const ck = 'coin:' + b.id + ':' + k.lapMax; if (k.ai.state[ck] == null) k.ai.state[ck] = race.rng() < 0.45;
     if (ag && lockOpen(ag.lock, ag.role, etaTo(race, k, alt)) && k.ai.state[ck]) return false; // the sluice is running: take the sure thing
+    const sure = b.sibs.find(o => o.gateType !== 'TIMED'); if (sure && !ag && k.ai.state[ck] && !(st.tags.has('GLIDE') || st.tags.has('HIGH_JUMP'))) return false;
     return st.tags.has('GLIDE') || st.tags.has('HIGH_JUMP') || shroom || k.boosts.length > 0 || k.speed > 0.86 * st.top; }
   if (b.gateType === 'BELL') return k.ai.skill > 0.93 || k.starT > 1;
+  if (b.gateType === 'TOLL') {
+    const eta = etaTo(race, k, b);
+    if (g.brokenT > eta + 0.3 || g.openT > eta + 0.2 || st.tags.has('SMASH') || k.starT > eta) return true;
+    // tailgate: someone with the fare is just ahead and lined up on this lane
+    if (race.karts.some(o => o !== k && o.spl === 0 && o.ai && o.ai.state.planId === b.id && o.coins >= b.cost && wrapDelta(o.s - k.s, race.T.main.length) > 1 && wrapDelta(o.s - k.s, race.T.main.length) < Math.max(6, k.speed * 0.7))) return true;
+    if (k.coins < b.cost) return false;
+    const ck = 'fare:' + b.id + ':' + k.lapMax; if (k.ai.state[ck] == null) k.ai.state[ck] = race.rng() < (b.cost <= 1 ? 0.92 : b.cost <= 3 ? 0.72 : 0.5) + (k.place > 4 ? 0.2 : 0) + (k.lapMax >= race.laps ? 0.25 : 0);
+    return k.ai.state[ck];
+  }
+  if (b.gateType === 'POWDER') {
+    const a = race.snow[b.id]; let pk = 0; for (let i = Math.floor(b.sb0 / 4); i < Math.floor(b.sb1 / 4); i++) pk += a[i]; pk /= Math.max(1, Math.floor(b.sb1 / 4) - Math.floor(b.sb0 / 4));
+    const f = st.offroad || st.hover ? Math.max(1, lerp(0.5, 1.03, pk)) : lerp(0.5, 1.03, pk) * 1.08; // a fresh line is slower than it looks, a packed one quicker
+    return b.len / (st.top * f) < b.arc / st.top - 0.3 || (k.boosts.length > 0 && pk > 0.3) || k.starT > 1;
+  }
+  if (b.gateType === 'LIFT') {
+    const c = carOf(race, b), eta = etaTo(race, k, b), v = Math.max(14, st.top * 0.85);
+    const cut = (c.a - b.sb0) / (v * 0.75) + liftWait(c, eta) + c.ride + (b.sb1 - c.b) / (v * 0.7) + 0.6, main = b.arc / v;
+    return cut < main - 0.4;
+  }
   if (b.gateType === 'ALLEY') return !k.items[0] || k.place > 4;
   const fit = routeFit(st, b);
   if (fit) {
@@ -1758,7 +2025,7 @@ function aiInput(race, k) {
     for (const b of T.branches) {
       const ds = wrapDelta(b.entryS - k.s, L); if (ds < -45 || ds > 140) continue;
       const key = b.id + ':' + k.lapMax;
-      const live = b.gateType === 'TIMED' || b.gateType === 'LEAP';
+      const live = b.gateType === 'TIMED' || b.gateType === 'LEAP' || b.gateType === 'TOLL' || b.gateType === 'LIFT' || b.gateType === 'POWDER';
       if (S[key] == null || (ds > 30 && rng() < 0.02) || (live && ds > 6)) S[key] = aiWantsBranch(race, k, b) && (live ? A.skill > 0.9 || rng() < 0.97 : rng() < 0.6 + 0.4 * A.skill);
       if (S[key] && !(plan && plan.group === b.group)) { plan = b; planDs = ds; }
       else if (ds < 60 && ds > -30) { plan = plan || null; S.avoid = { b, ds }; }
@@ -1777,8 +2044,26 @@ function aiInput(race, k) {
     }
     S[key] = go; if (go) S.pull = v;
   }
+  // avalanche plates: set one off when rivals are on (or about to be on) the switchback below
+  if (k.spl === 0 && !S.pull) for (const v of race.slides) {
+    const dl = wrapDelta(v.ps - k.s, L); if (dl < 10 || dl > 45) continue;
+    const key = 'sl:' + v.id + ':' + k.lapMax; if (S[key] != null) continue;
+    let go = false;
+    if (v.t < 0 && v.cd <= 0) { const arrive = dl / Math.max(10, k.speed) + SLIDE_WARN, w = wrapDelta(v.s1 - v.s0, L);
+      const caught = race.karts.filter(o => o !== k && o.spl === 0 && o.respawnT <= 0 && (() => { const a = wrapDelta(o.s - v.s0, L) + o.speed * arrive; return a > 0 && a < w + 5; })()).length;
+      go = caught >= 1 && rng() < 0.35 + 0.6 * A.skill; }
+    S[key] = go; if (go) S.pull = v;
+  }
+  // lift call plates: call the car down ahead of time if you mean to ride it
+  if (k.spl === 0 && !S.pull) for (const v of race.calls) {
+    const dl = wrapDelta(v.s - k.s, L); if (dl < 10 || dl > 45) continue;
+    const key = 'cl:' + v.br + ':' + k.lapMax; if (S[key] != null) continue;
+    const c = v.car, b = T.byId[v.br];
+    const go = !c.called && (c.st === 'wait1' || c.st === 'open1' || c.st === 'go') && (() => { const eta = etaTo(race, k, b), v2 = Math.max(14, st.top * 0.85), cut = liftWait(Object.assign({}, c, { called: true }), eta) + c.ride + 2.5, main = b.arc / v2; return cut < main && rng() < 0.4 + 0.55 * A.skill; })();
+    S[key] = go; if (go) S.pull = v;
+  }
   if (k.spl === 0) S.planId = plan ? plan.id : null;
-  if (S.pull) { const dl = wrapDelta(S.pull.s - k.s, L); if (dl < -3 || k.spl !== 0) S.pull = null; }
+  if (S.pull) { const dl = wrapDelta((S.pull.ps != null ? S.pull.ps : S.pull.s) - k.s, L); if (dl < -3 || k.spl !== 0) S.pull = null; }
   // target point
   let tx, tz, off = 0;
   const onB = k.spl !== 0 && brOf(race, k.spl), sibWant = onB && onB.sibs.length && k.s < onB.gateSb + 2 && S.planId !== onB.id && onB.sibs.find(o => o.id === S.planId && S[o.id + ':' + k.lapMax]);
@@ -1795,13 +2080,18 @@ function aiInput(race, k) {
     if (S.avoid && k.spl === 0 && !plan) { const b = S.avoid.b, gp2 = b.spline.sample(b.gateSb), mp = T.main.project(gp2.x, gp2.z, b.entryS + 15, 40); if (Math.abs(wrapDelta(ts - b.entryS, L)) < 40) off = -Math.sign(mp.d) * P.hw * 0.35; }
     // hazard avoidance
     for (const e of race.ents) if (e.type === 'BANANA' || e.type === 'PEARL' || e.type === 'MINE') { const dx = e.x - k.x, dz = e.z - k.z; if (dx * dx + dz * dz < 900) { const pr = sp.project(e.x, e.z, k.s + 10, 30), rel = pr.s - k.s; if (rel > 0 && rel < 30 && Math.abs(pr.d - off) < 2.6) off = pr.d + (pr.d > 0 ? -3.2 : 3.2); } }
-    if (S.pull && k.spl === 0) { const dl = wrapDelta(S.pull.s - ts, L); if (dl > -look && dl < 6) off = S.pull.d; }
+    if (S.pull && k.spl === 0) { const ps = S.pull.ps != null ? S.pull.ps : S.pull.s, pd = S.pull.pd != null ? S.pull.pd : S.pull.d, dl = wrapDelta(ps - ts, L); if (dl > -look && dl < 6) off = pd; }
     for (const e of race.enemies) if (!e.dead && e.type === 'PENDULUM' && e.spl === k.spl) { const rel = e.s - k.s, ta = rel / Math.max(8, k.speed), fd = e.d0 + Math.sin((race.t + ta + (e.phase || 0)) * 1.9) * e.amp; if (rel > 0 && rel < 30 && Math.abs(fd - off) < 3.6) { off = fd > 0 ? fd - 4.6 : fd + 4.6; if (Math.abs(fd) < 2 && rel < 14) inp.accel = rng() < 0.5; } }
     for (const e of race.enemies) if (!e.dead && e.spl === k.spl && !ENEMY_STATS[e.type].fixed) { const rel = e.s - k.s; if (rel > 0 && rel < 35) { const canSmash = k.starT > 0 || (st.tags.has('SMASH') && e.armor <= 2); if (!canSmash && Math.abs(e.d - off) < e.r + 2.2) off = e.d + (e.d > 0 ? -(e.r + 2.8) : (e.r + 2.8)); } }
     for (const e of race.enemies) if (!e.dead && e.type === 'GEYSER' && (e.tele || e.erupt) && !st.tags.has('GLIDE') && e.spl === k.spl) { const rel = e.s - k.s; if (rel > 0 && rel < 30 && Math.abs(e.d - off) < 3.5) off = e.d > 0 ? e.d - 4.5 : e.d + 4.5; }
     off = clamp(off, -P.hw + 1.2, P.hw - 1.2); S.dOff = off;
     const p = sp.posAt(ts, off); tx = p.x; tz = p.z;
   }
+  // at a lift door: ease up and wait if the car is close, back out to the ramp if not
+  if (onB && onB.car) { const c = carOf(race, onB), toDoor = c.a - k.s, open = c.st === 'wait0' || c.st === 'load';
+    if (!open && toDoor > -0.5 && toDoor < 26) { const w = liftWait(c, toDoor / Math.max(6, k.speed)); if (w > 3.2 && k.s < onB.gateSb && toDoor > 14) S[onB.id + ':' + k.lapMax] = false; else if (k.speed > toDoor * 1.1 + 1) { S.liftBrake = true; } }
+    else S.liftBrake = false;
+    if (k.s > c.a - 0.4 && k.s < c.b && c.st === 'go') S.liftBrake = true; } else S.liftBrake = false;
   const want = Math.atan2(tx - k.x, tz - k.z), da = wrapAng(want - k.h);
   inp.steer = clamp(-da * 2.8, -1, 1);
   if (Math.abs(da) > 1.0 && k.speed > 16) inp.accel = false;
@@ -1810,7 +2100,8 @@ function aiInput(race, k) {
     const cap = st.turn * (k.drift === 2 ? 0.55 : 0.92), vmax = cmax > 1e-4 ? cap / cmax : 999;
     if (k.speed > vmax + 1.5 && k.bulletT <= 0) inp.accel = false;
     if (k.speed > vmax + 7 && k.bulletT <= 0 && k.drift !== 2) inp.brake = true; }
-  if (k.speed < 2 && race.t > 1 && (S.stuckT = (S.stuckT || 0) + FIXED_DT) > 1.2) { inp.brake = true; inp.accel = false; inp.steer = -inp.steer; if (S.stuckT > 2.2) S.stuckT = 0; } else if (k.speed > 4) S.stuckT = 0;
+  if (S.liftBrake) { inp.accel = false; inp.brake = k.speed > 3; }
+  if (!S.liftBrake && k.speed < 2 && race.t > 1 && (S.stuckT = (S.stuckT || 0) + FIXED_DT) > 1.2) { inp.brake = true; inp.accel = false; inp.steer = -inp.steer; if (S.stuckT > 2.2) S.stuckT = 0; } else if (k.speed > 4) S.stuckT = 0;
 
   // drifting
   const turn = futureTurn(sp, k.s + 4, 36);
@@ -1894,13 +2185,19 @@ function aiInput(race, k) {
 }
 
 // ===== Elimination Grand Prix =====
+// two cups of four: eight karts, one out per race, five left for the final
+const CUPS = [
+  { id: 'gauntlet', name: 'GAUNTLET CUP', blurb: 'Parts open the shortcuts.', tracks: [0, 1, 2, 3] },
+  { id: 'skyline', name: 'SKYLINE CUP', blurb: 'The world runs the shortcuts: bells, tolls, snow and lifts.', tracks: [4, 5, 6, 7] },
+];
+function gpTrack(gp, i) { return gp.cup[Math.min(i == null ? gp.raceIdx : i, gp.cup.length - 1)]; }
 function createGP(opts) {
   const rng = mulberry32(opts.seed || 1234), bus = opts.bus || new GameBus();
   const roster = pickField(opts.playerDef, rng).map(id => KART_BY_ID[id]).map((d, i) => ({
     id: i, defId: d.id, name: d.name, isPlayer: opts.playerDef === d.id, upgrades: [], mounts: {}, drafted: 0, alive: true,
     skill: 0.9 + rng() * 0.09, results: [],
   }));
-  return { rng, bus, roster, raceIdx: 0, over: false, champion: null, history: [], playerDef: opts.playerDef, single: !!opts.single };
+  const cupIdx = opts.cup || 0; return { rng, bus, roster, raceIdx: 0, over: false, champion: null, history: [], playerDef: opts.playerDef, single: !!opts.single, cupIdx, cup: CUPS[cupIdx].tracks.slice() };
 }
 function gpSetups(gp) {
   const alive = gp.roster.filter(e => e.alive);
@@ -1916,7 +2213,7 @@ function finishRace(gp, order) {
   gp.bus.emit('KART_ELIMINATED', { k: eliminated, race: gp.raceIdx });
   gp.history.push({ race: gp.raceIdx, order: order.slice(), eliminated, picks });
   if (gp.roster[eliminated].isPlayer) gp.over = true;
-  if (gp.raceIdx === getTracks().length - 1) { gp.champion = order[0]; gp.over = true; gp.bus.emit('GP_CHAMPION', { k: order[0] }); }
+  if (gp.raceIdx === gp.cup.length - 1) { gp.champion = order[0]; gp.over = true; gp.bus.emit('GP_CHAMPION', { k: order[0] }); }
   gp.raceIdx++;
   return { eliminated, picks };
 }
@@ -1948,7 +2245,7 @@ function equip(gp, entry, id) {
   return r;
 }
 function aiDraftPick(gp, entry, offers) {
-  const tracks = getTracks(), next = tracks[Math.min(gp.raceIdx, tracks.length - 1)], def = KART_BY_ID[entry.defId];
+  const tracks = gp.cup.map(i => getTracks()[i]), def = KART_BY_ID[entry.defId];
   const tags = computeStats(entry.defId, entry.upgrades).tags;
   let best = offers[0], bs = -1e9;
   for (const u of offers) {
@@ -1971,7 +2268,7 @@ function aiDraft(gp, entry, count) {
 function trackIntel(i) { const t = getTracks()[i]; return { name: t.name, intel: t.intel, hazards: t.hazards, cuts: t.branches.map(b => ({ name: b.name, icon: b.icon, tags: b.requiredTags, gate: b.gateType })) }; }
 
 const CoreSim = { FIXED_DT, TUNING, EVENTS, GameBus, Spline, SURF, KARTS, KART_BY_ID, UPGRADES, UPG_BY_ID, SLOTS, ITEMS, ITEM_TABLES, TRAILABLE,
-  computeStats, getTracks, createRace, step, splOf, brOf, rollItem, gatePass, aiInput, hasAccessTags, routeFit, lockOpen, pickField, createGP, gpSetups, finishRace, makeOffers, equip, slotFor, aiDraft, aiDraftPick, trackIntel, mulberry32, wrapDelta };
+  computeStats, getTracks, createRace, step, splOf, brOf, rollItem, gatePass, aiInput, hasAccessTags, routeFit, lockOpen, pickField, CUPS, gpTrack, carOf, carFloor, liftWait, slideBank, SLIDE_WARN, SLIDE_BANK, createGP, gpSetups, finishRace, makeOffers, equip, slotFor, aiDraft, aiDraftPick, trackIntel, mulberry32, wrapDelta };
 if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; else root.CoreSim = CoreSim;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -2785,6 +3082,28 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       head.userData.muzzle = new T.Vector3(0, 0.25, 1.42);
       return g;
     },
+    TUMBLE: function () { // a tumbleweed: a loose ball of dry twigs
+      var g = new T.Group(), sp = G(0, 1.1, 0), tw = mat(0xb08a52, { r: 0.95 }), tw2 = mat(0x8a6a3a, { r: 0.95 }); g.add(sp); g.userData.spin = sp;
+      for (var i = 0; i < 16; i++) { var a = i * 2.4, b = i * 1.3; sp.add(M(cyl(4), i % 2 ? tw : tw2, 0, 0, 0, a, b, i * 0.7, 0.07, 2.1, 0.07)); }
+      sp.add(M(ico(1), mat(0x9a7a46, { r: 1 }), 0, 0, 0, 0, 0, 0, 1.3));
+      return g;
+    },
+    CART: function () { // a runaway laundry cart
+      var g = new T.Group(), fr = mat(C.steel, { m: 0.6, r: 0.35 }), bin = mat(0x3a78b8, { r: 0.6 });
+      g.add(M(box(), bin, 0, 1.0, 0, 0, 0, 0, 1.6, 1.1, 2.2));
+      g.add(M(box(), mat(0xf2f0e6), 0, 1.62, 0.3, 0.2, 0, 0, 1.4, 0.4, 1.2)); g.add(M(box(), mat(0xe58aa8), 0.2, 1.7, -0.4, -0.2, 0.3, 0, 0.9, 0.35, 0.8));
+      for (var sx = -1; sx <= 1; sx += 2) for (var sz = -1; sz <= 1; sz += 2) g.add(M(cyl(8), mat(C.dark), sx * 0.7, 0.22, sz * 0.9, 0, 0, HP, 0.4, 0.2, 0.4));
+      g.add(M(box(), fr, 0, 1.9, -1.15, 0, 0, 0, 1.6, 0.1, 0.1)); for (sx = -1; sx <= 1; sx += 2) g.add(M(box(), fr, sx * 0.78, 1.45, -1.15, 0, 0, 0, 0.08, 0.9, 0.08));
+      return g;
+    },
+    GOAT: function () { // a mountain goat that will not move off the road
+      var g = new T.Group(), wool = mat(0xf2efe6, { r: 1 }), hoof = mat(0x3a3436), horn = mat(0x6b5a48, { r: 0.6 });
+      g.add(M(box(), wool, 0, 1.3, 0, 0, 0, 0, 0.9, 0.8, 1.7));
+      var hd = G(0, 1.75, 0.95); g.add(hd); hd.add(M(box(), wool, 0, 0, 0.15, 0.3, 0, 0, 0.5, 0.55, 0.7)); hd.add(M(box(), wool, 0, -0.35, 0.3, 0, 0, 0, 0.2, 0.3, 0.2));
+      for (var s2 = -1; s2 <= 1; s2 += 2) { hd.add(M(cone(5), horn, s2 * 0.18, 0.45, -0.1, -0.6, 0, s2 * 0.2, 0.12, 0.6, 0.12)); hd.add(M(sph(6, 4), mat(0x1d1d22), s2 * 0.24, 0.08, 0.42, 0, 0, 0, 0.09)); }
+      for (var lx = -1; lx <= 1; lx += 2) for (var lz = -1; lz <= 1; lz += 2) { g.add(M(box(), wool, lx * 0.3, 0.62, lz * 0.6, 0, 0, 0, 0.2, 0.75, 0.2)); g.add(M(box(), hoof, lx * 0.3, 0.14, lz * 0.6, 0, 0, 0, 0.22, 0.22, 0.24)); }
+      g.userData.head = hd; return g;
+    },
     ROLLER: function () {
       var g = new T.Group(), sp = G(0, 0.8, 0); g.add(sp); g.userData.spin = sp;
       sp.add(M(ico(1), mat(0x8c7a64, { m: 0.3, r: 0.55 }), 0, 0, 0, 0, 0, 0, 1.6));
@@ -3211,6 +3530,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     },
     bell: function (o) { var v = (o && o.v) || 0.14; [392, 587.3, 784].forEach(function (f, i) { tone({ type: 'triangle', f: f, f1: f * 0.997, a: 0.003, d: 1.6 - i * 0.35, v: v / (1 + i * 0.7), fc: 2400, sw: 1 }); }); tone({ type: 'sine', f: 196, a: 0.004, d: 1.2, v: v * 0.6, fc: 900 }); },
     lever: function () { noise({ a: 0.001, d: 0.12, v: 0.12, ft: 'bandpass', fc: 500, q: 1.2 }); tone({ type: 'square', f: 90, f1: 60, a: 0.002, d: 0.12, v: 0.08, fc: 700 }); chime(1046, 0.06, 0.12, 0.5); },
+    toll: function () { chime(1568, 0, 0.12, 0.3); chime(2093, 0.07, 0.1, 0.35); noise({ t: 0.12, a: 0.002, d: 0.18, v: 0.08, ft: 'bandpass', fc: 900, q: 1.5 }); },
+    avalanche: function (o) { var v = (o && o.v) || 0.3; tone({ type: 'sine', f: 60, f1: 38, a: 0.01, d: 0.5, v: v * 0.9, fc: 400 }); noise({ a: 0.05, hold: 0.9, d: 1.6, v: v, ft: 'lowpass', fc: 700, fc1: 220 }); },
+    liftding: function (o) { var v = (o && o.v) || 0.14; chime(1046.5, 0, v, 0.6); chime(784, 0.22, v, 0.8); },
     shortcut: function () { tone({ type: 'triangle', f: 660, f1: 990, a: 0.003, d: 0.09, v: 0.13, fc: 3200 }); chime(1320, 0.08, 0.1, 0.2); },
     enemydown: function () {
       tone({ type: 'sawtooth', f: 420, f1: 70, a: 0.004, d: 0.4, v: 0.12, fc: 1200, fc1: 300 });
@@ -3349,6 +3671,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   const SURF_COL = {
     ASPHALT: null, STONE: null, WOOD_BOARDWALK: 0xa8784a, WET_SAND: 0xc9a865, DEEP_SAND: 0xe3c27c, MUD: 0x6b4a2b, GRAVEL: 0x8a7f72,
     GRASS: 0x6c9a4f, ASH: 0x4a4246, SHALLOW_WATER: 0x2fc3cf, OIL_SLICK: 0x1d1d22, LAVA_CHANNEL: 0xff6a12, ELECTRIFIED_PIT: 0x7fd0ff, COBBLE: 0x6e655c,
+    POWDER: 0xf6f9fc, SNOW: 0xe8eef4, ICE: 0x9fd8f2, SNOWBANK: 0xf4f7fa, CURB: 0x9aa0a6, PACKED_SNOW: 0xdfe6ee,
   };
   const ICON_COL = { ok: 0x3fae5a, no: 0xe0412b };
 
@@ -3480,30 +3803,30 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     kartViews.clear(); entViews.clear(); enemyViews.clear(); coinPool.length = 0; boxViews.length = 0; gateViews.length = 0;
     const Tk = trackT = C.getTracks()[trackIndex], pal = Tk.palette, theme = Tk.theme;
     scene.background = colOf(pal.sky); scene.fog = new T.Fog(pal.fog, 260, 2000); // long fog: the far world fades into the horizon instead of ending
-    hemi.color.set(theme === 'volcano' ? 0xffc9a0 : 0xffffff); hemi.groundColor.set(pal.ground); hemi.intensity = theme === 'volcano' ? 0.6 : theme === 'canal' ? 0.7 : 0.78;
-    sun.color.set(theme === 'canal' ? 0xffc48a : theme === 'scrap' ? 0xffd2a0 : theme === 'volcano' ? 0xff9a6a : theme === 'stadium' ? 0xffe2b8 : 0xfff6e0);
-    sun.intensity = theme === 'volcano' ? 0.8 : theme === 'canal' ? 0.92 : 1.05;
+    hemi.color.set(theme === 'volcano' ? 0xffc9a0 : 0xffffff); hemi.groundColor.set(pal.ground); hemi.intensity = theme === 'volcano' ? 0.6 : theme === 'canal' ? 0.7 : theme === 'alpine' ? 0.72 : theme === 'desert' ? 0.74 : 0.78;
+    sun.color.set(theme === 'canal' ? 0xffc48a : theme === 'scrap' ? 0xffd2a0 : theme === 'volcano' ? 0xff9a6a : theme === 'stadium' ? 0xffe2b8 : theme === 'desert' ? 0xffe0b0 : theme === 'alpine' ? 0xf4f8ff : theme === 'city' ? 0xffe8cc : 0xfff6e0);
+    sun.intensity = theme === 'volcano' ? 0.8 : theme === 'canal' ? 0.92 : theme === 'alpine' ? 0.98 : 1.05;
     // sky dome
     const skyG = new T.SphereGeometry(1500, 24, 12), sc = [], top = colOf(pal.sky), hor = colOf(pal.fog);
-    if (theme === 'volcano') top.set(0x3b2f58); if (theme === 'stadium') top.set(0x6d86b8); if (theme === 'scrap') top.set(0xc8784a); if (theme === 'canal') top.set(0x2f3a78);
+    if (theme === 'volcano') top.set(0x3b2f58); if (theme === 'stadium') top.set(0x6d86b8); if (theme === 'scrap') top.set(0xc8784a); if (theme === 'canal') top.set(0x2f3a78); if (theme === 'desert') top.set(0x3f7fc8); if (theme === 'alpine') top.set(0x3d74b8); if (theme === 'city') top.set(0x4a6aa8);
     for (let i = 0; i < skyG.attributes.position.count; i++) { const y = skyG.attributes.position.getY(i) / 1500, t = Math.pow(Math.max(0, y), 0.55); const c = hor.clone().lerp(top, t); sc.push(c.r, c.g, c.b); }
     skyG.setAttribute('color', new T.Float32BufferAttribute(sc, 3));
     sky = new T.Mesh(skyG, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -10; world.add(sky);
     if (theme === 'volcano' || theme === 'canal') { const n = theme === 'canal' ? 260 : 700, sp = new Float32Array(n * 3), r = C.mulberry32(99); for (let i = 0; i < n; i++) { const a = r() * 6.283, y = 0.12 + r() * 0.88, q = Math.sqrt(1 - y * y); sp.set([Math.cos(a) * q * 1350, y * 1350, Math.sin(a) * q * 1350], i * 3); }
       const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3)); const st = new T.Points(sg, new T.PointsMaterial({ color: new T.Color(2.2, 2.1, 2.4), size: 2.2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85, depthWrite: false, map: softDot() })); st.renderOrder = -9; sky.add(st); }
-    { const SUN = { beach: [0xfffbe8, 0xfff1c4, 0.32, 70], scrap: [0xfff0d0, 0xffb070, 0.12, 110], volcano: [0xffd0b0, 0xff6a3a, 0.22, 60], stadium: [0xfff4dc, 0xffa860, 0.08, 120], canal: [0xffe2c4, 0xff8a5a, 0.07, 100] }[theme] || [0xffffff, 0xffeecc, 0.3, 70];
+    { const SUN = { beach: [0xfffbe8, 0xfff1c4, 0.32, 70], scrap: [0xfff0d0, 0xffb070, 0.12, 110], volcano: [0xffd0b0, 0xff6a3a, 0.22, 60], stadium: [0xfff4dc, 0xffa860, 0.08, 120], canal: [0xffe2c4, 0xff8a5a, 0.07, 100], desert: [0xfff2d8, 0xffb070, 0.42, 80], alpine: [0xffffff, 0xdceaff, 0.36, 70], city: [0xffe8cc, 0xff9a60, 0.16, 110] }[theme] || [0xffffff, 0xffeecc, 0.3, 70];
       const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.22, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
       const el = SUN[2], az = 2.3, dir = new T.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
       for (const [sz, col, op, hd] of [[SUN[3] * 5, SUN[1], 0.55, 1.2], [SUN[3] * 1.6, SUN[0], 1, 4]]) { const sm2 = new T.MeshBasicMaterial({ map: glowTex, color: col, transparent: true, opacity: op, fog: false, depthWrite: false, blending: T.AdditiveBlending }); sm2.color.multiplyScalar(hd); const m = new T.Mesh(new T.PlaneGeometry(sz, sz), sm2); m.position.copy(dir).multiplyScalar(1300); m.lookAt(0, 0, 0); m.renderOrder = -9; sky.add(m); } } // drawn first so the far world always sits in front of it
     makeSkids(); uSky.value.set(pal.fog);
     // per-course colour grade
-    Object.assign(grade, { beach: { tint: [1.0, 1.0, 0.99], sat: 1.1, con: 1.04, bloom: 0.7, vig: 0.24 }, scrap: { tint: [1.04, 0.99, 0.93], sat: 1.06, con: 1.08, bloom: 0.75, vig: 0.32 }, volcano: { tint: [1.03, 0.97, 1.02], sat: 1.1, con: 1.1, bloom: 1.0, vig: 0.38 }, stadium: { tint: [1.02, 1.0, 0.97], sat: 1.08, con: 1.06, bloom: 0.8, vig: 0.28 }, canal: { tint: [1.03, 0.98, 1.02], sat: 1.1, con: 1.06, bloom: 1.05, vig: 0.32 } }[theme] || {});
+    Object.assign(grade, { beach: { tint: [1.0, 1.0, 0.99], sat: 1.1, con: 1.04, bloom: 0.7, vig: 0.24 }, scrap: { tint: [1.04, 0.99, 0.93], sat: 1.06, con: 1.08, bloom: 0.75, vig: 0.32 }, volcano: { tint: [1.03, 0.97, 1.02], sat: 1.1, con: 1.1, bloom: 1.0, vig: 0.38 }, stadium: { tint: [1.02, 1.0, 0.97], sat: 1.08, con: 1.06, bloom: 0.8, vig: 0.28 }, canal: { tint: [1.03, 0.98, 1.02], sat: 1.1, con: 1.06, bloom: 1.05, vig: 0.32 }, desert: { tint: [1.04, 1.0, 0.95], sat: 1.08, con: 1.06, bloom: 0.72, vig: 0.26 }, alpine: { tint: [0.98, 1.0, 1.04], sat: 1.04, con: 1.05, bloom: 0.66, vig: 0.24 }, city: { tint: [1.02, 0.99, 0.98], sat: 1.06, con: 1.07, bloom: 0.9, vig: 0.3 } }[theme] || {});
     // image-based light: the kart paint picks up this course's sky
     try { const es = new T.Scene(), eg = skyG.clone(); es.add(new T.Mesh(eg, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
       const gd = new T.Mesh(new T.CircleGeometry(1400, 24), new T.MeshBasicMaterial({ color: pal.ground })); gd.rotation.x = -Math.PI / 2; gd.position.y = -40; es.add(gd);
       const pm = new T.PMREMGenerator(renderer); if (scene.environment) scene.environment.dispose(); scene.environment = pm.fromScene(es, 0.04).texture; pm.dispose(); eg.dispose(); } catch (e) { scene.environment = null; }
     // ground
-    uCS.value = theme === 'volcano' ? 0.05 : theme === 'canal' ? 0.06 : theme === 'stadium' ? 0.15 : 0.13;
+    uCS.value = theme === 'volcano' ? 0.05 : theme === 'canal' ? 0.06 : theme === 'stadium' ? 0.15 : theme === 'city' ? 0.08 : 0.13;
     const ground = new T.Mesh(new T.PlaneGeometry(7000, 7000), shadeGround(new T.MeshLambertMaterial({ color: pal.ground }), theme === 'stadium' ? 'stadium' : theme === 'scrap' ? 'scrap' : 'plain')); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.35; ground.receiveShadow = true; world.add(ground);
     if (theme === 'beach' || theme === 'canal') { const sea = new T.Mesh(new T.PlaneGeometry(7000, 7000), shadeSurface(new T.MeshLambertMaterial({ color: pal.water, transparent: true, opacity: 0.92 }), 'sea')); sea.rotation.x = -Math.PI / 2; sea.position.y = -0.6; world.add(sea); ground.position.y = -1.2; if (theme === 'canal') addQuay(Tk); else addBeachLand(Tk); }
     if (theme === 'volcano') { const lava = new T.Mesh(new T.PlaneGeometry(7000, 7000), shadeSurface(new T.MeshBasicMaterial({ color: 0xd9480f }), 'lava')); lava.rotation.x = -Math.PI / 2; lava.position.y = -1.6; world.add(lava); ground.position.y = -2.4; addRockLand(Tk); }
@@ -3525,10 +3848,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       return false;
     };
     const wrapA2 = d => { d = ((d % ML) + ML) % ML; return d > ML / 2 ? d - ML : d; };
+    const skyT = SKY_THEMES[theme], grid = skyT ? roadGrid(Tk) : null;
     const splines = [{ sp: Tk.main, main: true, br: null }].concat(Tk.branches.map(b => ({ sp: b.spline, main: false, br: b })));
     for (const { sp, main, br } of splines) {
-      const gap = br && br.gap, deck = br && br.deck;
-      const inGap = s => (gap && s > gap.a && s < gap.b) || (deck && s > deck.a && s < deck.b);
+      const gap = br && br.gap, deck = br && br.deck, car = br && br.car;
+      const inGap = s => (gap && s > gap.a && s < gap.b) || (deck && s > deck.a && s < deck.b) || (car && s > car.a - 0.9 && s < car.b + 0.9);
       const from = br ? br.sb0 - 2 : 0, to = br ? br.sb1 + 2 : sp.length;
       // road
       world.add(ribbon(sp, { from, to, step: 2, inner: P => -P.hw, outer: P => P.hw, yOff: br ? 0.035 : 0.02, skip: s => inGap(s) || (br && onMain(br, s, -sp.sample(s).hw, -0.3) && onMain(br, s, sp.sample(s).hw, -0.3)),
@@ -3541,7 +3865,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       for (const sd of [-1, 1]) world.add(ribbon(sp, { from, to, step: 3, inner: P => sd * P.hw, outer: P => sd * (P.hw + sh), yOff: br ? 0.01 : 0.0, skip: s => inGap(s) || (br && onMain(br, s, sd * (sp.sample(s).hw + sh * 0.5), 0.5)),
         colorFn: (P, s) => { const c = surfC(P.sh || 'GRASS'); if (Math.floor(s / 3) % 2) c.multiplyScalar(0.94); return c; } }));
       // side skirts down to ground where elevated
-      for (const sd of [-1, 1]) world.add(ribbon(sp, { from, to, step: 4, inner: P => sd * (P.hw + sh), outer: P => sd * (P.hw + sh), yOff: 0, yB: P => -P.y - 2.5, skip: s => inGap(s) || (br ? onMain(br, s, sd * (sp.sample(s).hw + sh), Tk.sh + 0.5) : mainWallOpen(s, sd)),
+      for (const sd of [-1, 1]) world.add(ribbon(sp, { from, to, step: 4, inner: P => sd * (P.hw + sh), outer: P => sd * (P.hw + sh), yOff: 0, yB: P => -P.y - 2.5, skip: s => theme === 'alpine' || theme === 'city' || inGap(s) || (br ? onMain(br, s, sd * (sp.sample(s).hw + sh), Tk.sh + 0.5) : mainWallOpen(s, sd)),
         colorFn: () => colOf(pal.cliff) }));
       // walls / barriers
       const tunnel = s => { const P = sp.sample(s); return P.wall === 'tunnel'; };
@@ -3553,7 +3877,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       if (br) {
         // tunnel roof beams
         for (let s = br.sb0 + 18; s < br.sb1 - 10; s += 9) { const P = sp.sample(s); if (P.wall !== 'tunnel') continue; const beam = new T.Mesh(new T.BoxGeometry(P.hw * 2 + 1.5, 0.8, 1.4), lam(pal.cliff)); beam.position.set(P.x, P.y + 4.4, P.z); beam.rotation.y = Math.atan2(P.tx, P.tz); world.add(beam); }
-        if (gap) { if (theme === 'canal') addLedges(br, gap); else addChasm(br, pal, theme); }
+        if (gap && !skyT) { if (theme === 'canal') addLedges(br, gap); else addChasm(br, pal, theme); }
         if (deck) addLedges(br, deck);
         if (!br.noArch) addSignArch(br);
       }
@@ -3577,7 +3901,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     for (const o of Tk.oil) { const P = Tk.main.posAt(o.s, o.d); const m = new T.Mesh(new T.CircleGeometry(o.r * 1.2, 14), new T.MeshBasicMaterial({ color: 0x1a1a20, transparent: true, opacity: 0.85 })); m.rotation.x = -Math.PI / 2; m.scale.set(1.5, 1, 1); m.rotation.z = Math.atan2(P.tx, P.tz); m.position.set(P.x, P.y + 0.06, P.z); world.add(m); }
     for (const a of Tk.anchors) { const sp = C.splOf({ T: Tk }, a.spl), P = sp.sample(a.s); const g = new T.Group(); const mast = new T.Mesh(new T.BoxGeometry(1, 22, 1), lam(theme === 'scrap' ? 0xf2c200 : 0x6b7280)); mast.position.set(P.hw + 6, 11, 0); g.add(mast); const arm = new T.Mesh(new T.BoxGeometry(P.hw + 7, 0.8, 0.8), lam(0x3a3f47)); arm.position.set((P.hw + 6) / 2, 21.6, 0); g.add(arm); const hook = new T.Mesh(new T.TorusGeometry(1.1, 0.3, 6, 10), lam(0xd9631e)); hook.position.set(0, 16, 0); g.add(hook); const rope = new T.Mesh(new T.BoxGeometry(0.15, 5.6, 0.15), lam(0x2a2a2e)); rope.position.set(0, 18.8, 0); g.add(rope); g.position.set(P.x, P.y, P.z); g.rotation.y = Math.atan2(P.tx, P.tz) + Math.PI / 2; world.add(g); }
     addProps(Tk);
-    if (theme === 'canal') addCanal(Tk); else if (theme === 'beach') addCoast(Tk); else if (theme === 'scrap') addScrap(Tk); else if (theme === 'volcano') addCinder(Tk); else addArena(Tk);
+    if (theme === 'canal') addCanal(Tk); else if (theme === 'beach') addCoast(Tk); else if (theme === 'scrap') addScrap(Tk); else if (theme === 'volcano') addCinder(Tk); else if (theme === 'desert') addDesert(Tk, grid); else if (theme === 'alpine') addAlpine(Tk, grid); else if (theme === 'city') addCity(Tk, grid); else addArena(Tk);
     addWorld(Tk);
     // dynamic: boxes, coins, gates, enemies
     const raceStub = { T: Tk };
@@ -3622,6 +3946,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     EMP: g => { g.beginPath(); g.moveTo(72, 34); g.lineTo(42, 86); g.lineTo(64, 86); g.lineTo(54, 126); g.lineTo(88, 70); g.lineTo(66, 70); g.closePath(); g.fill(); },
     HOOK: g => { g.beginPath(); g.moveTo(64, 30); g.lineTo(64, 84); g.arc(50, 84, 14, 0, Math.PI, false); g.stroke(); },
     TREAD: g => { for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(24, 46 + i * 20); g.lineTo(64, 34 + i * 20); g.lineTo(104, 46 + i * 20); g.stroke(); } },
+    TOLL: g => { g.fillRect(18, 40, 18, 80); g.save(); g.translate(36, 58); g.rotate(-0.15); g.fillRect(0, 0, 76, 12); g.restore(); g.beginPath(); g.arc(84, 98, 18, 0, 7); g.stroke(); },
+    ICE: g => { for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; g.beginPath(); g.moveTo(64 + Math.cos(a) * 44, 80 + Math.sin(a) * 44); g.lineTo(64 - Math.cos(a) * 44, 80 - Math.sin(a) * 44); g.stroke(); } },
+    SNOW: g => { g.beginPath(); g.moveTo(12, 118); g.lineTo(52, 40); g.lineTo(72, 72); g.lineTo(88, 52); g.lineTo(116, 118); g.closePath(); g.fill(); },
+    LIFT: g => { g.strokeRect(28, 30, 72, 96); g.beginPath(); g.moveTo(64, 42); g.lineTo(84, 66); g.lineTo(44, 66); g.closePath(); g.fill(); g.beginPath(); g.moveTo(64, 114); g.lineTo(84, 90); g.lineTo(44, 90); g.closePath(); g.fill(); },
     HOVER: g => { g.beginPath(); g.ellipse(64, 72, 44, 14, 0, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.ellipse(64, 100, 34, 10, 0, 0, Math.PI * 2); g.stroke(); },
   };
   let _tgt = null;
@@ -3701,7 +4029,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     } else if (theme === 'canal') {
       place(r => grp(mesh(new T.CylinderGeometry(0.35, 0.45, 1.4, 8), 0x2a2a30, 0, 0.7, 0), mesh(new T.CylinderGeometry(0.5, 0.5, 0.25, 8), 0x2a2a30, 0, 1.45, 0)), 30, 1, 4);
       place(r => { const g = grp(); for (let i = 0; i < 2 + Math.floor(r() * 3); i++) g.add(mesh(new T.BoxGeometry(1.3, 1.3, 1.3), [0x8a5a33, 0x6b4426, 0x9a8a78][i % 3], (r() - 0.5) * 2.4, 0.65 + (i > 2 ? 1.3 : 0), (r() - 0.5) * 2.4, 0, r(), 0)); return g; }, 26, 1, 5);
-    } else {
+    } else if (theme === 'stadium') {
       place(r => { const g = grp(mesh(new T.BoxGeometry(1.2, 30, 1.2), 0x6b7280, 0, 15, 0)); const head = mesh(new T.BoxGeometry(5, 2.4, 1.4), 0x2d3340, 0, 30.5, 0); g.add(head); const lamp = new T.Mesh(new T.BoxGeometry(4.4, 1.8, 0.2), new T.MeshBasicMaterial({ color: new T.Color(0xfff1c8).multiplyScalar(3.6) })); lamp.position.set(0, 30.5, 0.8); g.add(lamp); return g; }, 16, 10, 30);
       const bb = canvasTex(256, 128, (g, w, h) => { for (let x = 0; x < 16; x++) for (let y = 0; y < 8; y++) { g.fillStyle = (x + y) % 2 ? '#1d1d22' : '#f4f1ea'; g.fillRect(x * 16, y * 16, 16, 16); } g.fillStyle = '#d4a017'; g.fillRect(0, 52, w, 24); });
       place(r => { const g = grp(mesh(new T.BoxGeometry(0.6, 8, 0.6), 0x2d3340, -5, 4, 0), mesh(new T.BoxGeometry(0.6, 8, 0.6), 0x2d3340, 5, 4, 0)); const p = new T.Mesh(new T.PlaneGeometry(12, 6), new T.MeshBasicMaterial({ map: bb, side: T.DoubleSide })); p.position.y = 9; g.add(p); return g; }, 14, 6, 24);
@@ -3711,13 +4039,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
 
   // ---------- the wider world: every course sits in one shared region ----------
   // A rough map of the region, so each course can see the others' landmarks on its horizon.
-  const REGION = { beach: [0, -1], scrap: [1, 0.25], volcano: [-1, 0.55], stadium: [0.55, 1], canal: [-0.75, -0.55] };
+  const REGION = { beach: [0, -1], scrap: [1, 0.25], volcano: [-1, 0.55], stadium: [0.55, 1], canal: [-0.75, -0.55], desert: [1, -0.85], alpine: [-0.35, 1.25], city: [0.15, 0.3] };
   const WORLD_LOOK = {
     beach:   { ridge: [0x3e8f5a, 0x5fae74, 0x8cc9a0], sand: 0xe8c97a, cloud: [0xffffff, 0xdceaf4], n: 34 },
     scrap:   { ridge: [0x7a4a2e, 0x9a6a46, 0xc1906a], sand: 0x8a7458, cloud: [0xfbe3cc, 0xd9b49a], n: 22 },
     volcano: { ridge: [0x2a2328, 0x3d3238, 0x5b4a58], sand: 0x3a3032, cloud: [0x9b8d99, 0x6f6270], n: 18 },
     stadium: { ridge: [0x4f7a46, 0x6f9a5c, 0x9cbf86], sand: 0x5c8a4a, cloud: [0xfff1e0, 0xf2cfae], n: 26 },
     canal:   { ridge: [0x3a4466, 0x55608a, 0x7f86ad], sand: 0x8a7766, cloud: [0xf6c9c4, 0xc7a4c4], n: 24 },
+    desert:  { ridge: [0xa84a2a, 0xc96a3a, 0xe0a070], sand: 0xd9a066, cloud: [0xffffff, 0xf2dcc4], n: 14 },
+    alpine:  { ridge: [0x59606a, 0x8a929c, 0xdfe6ee], sand: 0xeef3f6, cloud: [0xffffff, 0xd6e2ee], n: 30 },
+    city:    { ridge: [0x6f7a86, 0x8f99a4, 0xb4bcc6], sand: 0x7d8187, cloud: [0xffffff, 0xe0e4ec], n: 24 },
   };
   function noise1(x, seed) { let v = 0, a = 1, f = 1, tot = 0; for (let o = 0; o < 4; o++) { v += a * Math.sin(x * f + seed * (o + 1) * 1.7 + Math.sin(x * f * 0.37 + seed) * 2); tot += a; a *= 0.5; f *= 2.1; } return v / tot; }
   function addWorld(Tk) {
@@ -3772,6 +4103,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
         for (let k = 0; k < 16; k++) { const h = 24 + ((k * 29) % 7) * 6, b = new T.Mesh(new T.BoxGeometry(22, h, 22), new T.MeshLambertMaterial({ color: [0xc98a6a, 0xd9b38a, 0x8fa7c4, 0xb87070][k % 4], flatShading: true })); b.position.set(-200 + k * 26, h / 2, (k % 3) * 18); g.add(b); }
         const tw = new T.Mesh(new T.BoxGeometry(30, 210, 30), lam(0x9a5a44)); tw.position.set(0, 105, -20); g.add(tw); const rf = new T.Mesh(new T.ConeGeometry(26, 60, 4), lam(0x3c4a6a)); rf.position.set(0, 240, -20); rf.rotation.y = Math.PI / 4; g.add(rf);
         const face = new T.Mesh(new T.CircleGeometry(11, 16), new T.MeshBasicMaterial({ color: new T.Color(0xffe2a8).multiplyScalar(2.6) })); face.position.set(0, 180, -4.8); face.rotation.y = Math.PI; g.add(face);
+      } else if (th === 'desert') { // Sandspur: a line of red mesas
+        for (let k = 0; k < 6; k++) { const r = 60 + ((k * 31) % 5) * 14, h = 70 + ((k * 17) % 4) * 26, b = new T.Mesh(new T.CylinderGeometry(r * 0.9, r, h, 9), new T.MeshLambertMaterial({ color: [0xb8572e, 0xc96a3a, 0xa84a2a][k % 3], flatShading: true })); b.position.set(-300 + k * 120, h / 2, (k % 2) * 50); g.add(b); }
+      } else if (th === 'alpine') { // Frostfang: a snow-capped fang of a peak
+        const pk = new T.Mesh(new T.ConeGeometry(220, 520, 7), new T.MeshLambertMaterial({ color: 0x6d7680, flatShading: true })); pk.position.y = 250; g.add(pk); const cap = new T.Mesh(new T.ConeGeometry(110, 230, 7), new T.MeshLambertMaterial({ color: 0xf4f7fa, flatShading: true })); cap.position.y = 400; g.add(cap);
+        const pk2 = new T.Mesh(new T.ConeGeometry(150, 300, 6), new T.MeshLambertMaterial({ color: 0x7a828c, flatShading: true })); pk2.position.set(220, 140, 40); g.add(pk2); const cap2 = new T.Mesh(new T.ConeGeometry(62, 110, 6), new T.MeshLambertMaterial({ color: 0xf4f7fa, flatShading: true })); cap2.position.set(220, 240, 40); g.add(cap2);
+      } else if (th === 'city') { // Meridian: two towers wrapped in ramps above a downtown
+        for (let k = 0; k < 18; k++) { const h = 50 + ((k * 41) % 8) * 18, b = new T.Mesh(new T.BoxGeometry(30, h, 30), new T.MeshLambertMaterial({ color: [0x8fa2b6, 0xa7b4c2, 0xc3b59e][k % 3], flatShading: true })); b.position.set(-340 + k * 40, h / 2, (k % 3) * 24); g.add(b); }
+        for (const sx of [-60, 60]) { const t2 = new T.Mesh(new T.CylinderGeometry(44, 48, 260, 10), new T.MeshLambertMaterial({ color: sx < 0 ? 0xb6c2cc : 0xc9a27e, flatShading: true })); t2.position.set(sx, 130, -30); g.add(t2); }
       } else if (th === 'beach') { // Coral Cove: a bright bay with a lighthouse
         const bay = new T.Mesh(new T.CylinderGeometry(300, 320, 2, 20), new T.MeshLambertMaterial({ color: 0x2fb7c9 })); bay.position.y = -0.5; bay.scale.z = 0.5; g.add(bay);
         const rim = new T.Mesh(new T.CylinderGeometry(340, 360, 1.5, 20), new T.MeshLambertMaterial({ color: 0xe8c97a })); rim.position.y = -1; rim.scale.z = 0.55; g.add(rim);
@@ -4030,6 +4369,269 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       }
     }
   }
+  // ===================== Skyline Cup dressing: Sandspur Tollway, Frostfang Pass, Meridian Towers =====================
+  // a coarse spatial index of every road surface, so stacked ramps know what runs underneath them
+  function roadGrid(Tk) {
+    const cell = 10, map = new Map();
+    const add = (x, y, z, w) => { const k = Math.floor(x / cell) + ',' + Math.floor(z / cell); let a = map.get(k); if (!a) map.set(k, a = []); a.push(x, y, z, w); };
+    for (const sp of [Tk.main].concat(Tk.branches.map(b => b.spline))) { const w0 = sp === Tk.main ? Tk.sh : 2.5; for (let s = 0; s < sp.length; s += 2) { const P = sp.sample(s); add(P.x, P.y, P.z, P.hw + w0); } }
+    return {
+      below(x, z, y, pad) { let best = null; const cx = Math.floor(x / cell), cz = Math.floor(z / cell); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const a = map.get((cx + i) + ',' + (cz + j)); if (!a) continue; for (let q = 0; q < a.length; q += 4) if (a[q + 1] < y - 3 && Math.hypot(a[q] - x, a[q + 2] - z) < a[q + 3] + (pad || 0) && (best == null || a[q + 1] > best)) best = a[q + 1]; } return best; },
+    };
+  }
+  const SKY_THEMES = { desert: 1, alpine: 1, city: 1 };
+  const lerp = (a, b, u) => a + (b - a) * u;
+  // a tower block that follows the inside edge of the ramp wrapped round it
+  function towerCore(Tk, tw, facadeTex, roofCol) {
+    const m = Tk.main, nb = 72, rad = new Array(nb).fill(1e9), inner = Tk.sh + 0.9;
+    for (let s = 0; s < m.length; s += 1.5) { const P = m.sample(s), dx = tw.x - P.x, dz = tw.z - P.z, d = Math.hypot(dx, dz); if (d > tw.a + 14 || d < tw.a - 14) continue;
+      const sd = Math.sign(P.rx * dx + P.rz * dz) || 1, x = P.x + P.rx * sd * (P.hw + inner), z = P.z + P.rz * sd * (P.hw + inner), a = Math.atan2(z - tw.z, x - tw.x), i = ((Math.floor((a / (Math.PI * 2) + 1) * nb)) % nb + nb) % nb;
+      rad[i] = Math.min(rad[i], Math.hypot(x - tw.x, z - tw.z)); }
+    for (let i = 0; i < nb; i++) if (rad[i] > 1e8) rad[i] = tw.a - 14;
+    const pts = rad.map((r, i) => { const a = (i + 0.5) / nb * Math.PI * 2; return [tw.x + Math.cos(a) * r, tw.z + Math.sin(a) * r]; });
+    const pos = [], uv = [], idx = []; let per = 0;
+    for (let i = 0; i <= nb; i++) { const p = pts[i % nb], q = pts[(i + nb - 1) % nb]; if (i) per += Math.hypot(p[0] - q[0], p[1] - q[1]); pos.push(p[0], -0.4, p[1], p[0], tw.h, p[1]); uv.push(per / 6, 0, per / 6, tw.h / 3.6); if (i) { const b = i * 2; idx.push(b - 2, b, b - 1, b - 1, b, b + 1); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    const walls = new T.Mesh(g, new T.MeshLambertMaterial({ map: facadeTex, side: T.DoubleSide })); walls.castShadow = walls.receiveShadow = true; world.add(walls);
+    const shape = new T.Shape(pts.map(p => new T.Vector2(p[0], -p[1]))), rg = new T.ShapeGeometry(shape); rg.rotateX(-Math.PI / 2);
+    const roof = new T.Mesh(rg, new T.MeshLambertMaterial({ color: roofCol, side: T.DoubleSide })); roof.position.y = tw.h; roof.receiveShadow = true; world.add(roof);
+    return { pts, rad };
+  }
+  function addCity(Tk, grid) {
+    const K = dressKit(Tk, 7213), { rng, m, flat, glow } = K, D = Tk.decor || {};
+    { // downtown street grid laid over the ground: asphalt streets, kerbs, sidewalks, the odd park or plaza
+      const st = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#3b3e44'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2f0e6'; for (let i = 0; i < 256; i += 22) { c.fillRect(i, 124, 10, 3); c.fillRect(124, i, 3, 10); }
+        const blk = (x, y, col) => { c.fillStyle = '#8e9196'; c.fillRect(x, y, 98, 98); c.fillStyle = col; c.fillRect(x + 8, y + 8, 82, 82); };
+        blk(14, 14, '#6b6f75'); blk(144, 14, '#5f7f4e'); blk(14, 144, '#727680'); blk(144, 144, '#6b6f75');
+        c.fillStyle = '#4f7040'; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(160 + (i % 3) * 30, 32 + Math.floor(i / 3) * 52, 9, 0, 7); c.fill(); }
+        c.fillStyle = '#f2f0e6'; for (let i = 0; i < 6; i++) c.fillRect(114, 14 + i * 16, 8, 6); });
+      st.wrapS = st.wrapT = T.RepeatWrapping; st.repeat.set(3000 / 56, 3000 / 56);
+      const gp = new T.Mesh(new T.PlaneGeometry(3000, 3000), shadeGround(new T.MeshLambertMaterial({ map: st }), 'plain')); gp.rotation.x = -Math.PI / 2; gp.position.set(K.cx, -0.3, K.cz); gp.receiveShadow = true; world.add(gp); }
+    const facade = (base, lit) => { const t = canvasTex(128, 128, (c, w, h) => { c.fillStyle = base; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(0, h - 14, w, 14);
+      for (let i = 0; i < 2; i++) { const x = 12 + i * 60; c.fillStyle = '#2c3a4e'; c.fillRect(x, 26, 46, 64); c.fillStyle = lit && (i + Math.floor(Math.random() * 3)) % 3 === 0 ? '#ffd890' : '#7d98b8'; c.fillRect(x + 4, 30, 38, 56); c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(x + 4, 30, 10, 56); c.fillStyle = '#d9d2c4'; c.fillRect(x - 4, 90, 54, 8); } });
+      t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+    (D.towers || []).forEach((tw, i) => {
+      const core = towerCore(Tk, tw, facade(i ? '#c9a27e' : '#b6c2cc', true), i ? 0x7a6a5a : 0x6b7480);
+      // roof clutter: a water tower, AC boxes and a lit sign facing the course
+      const wtx = tw.x + (i ? -8 : 8), wtz = tw.z + (i ? 6 : -6), wt = new T.Group(); wt.position.set(wtx, tw.h, wtz);
+      for (const [lx, lz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) { const lg = new T.Mesh(new T.BoxGeometry(0.4, 5, 0.4), flat(0x3a3f47)); lg.position.set(lx, 2.5, lz); wt.add(lg); }
+      const tank = new T.Mesh(new T.CylinderGeometry(3.2, 3.2, 5, 12), flat(0x8a5a3a)); tank.position.y = 7.5; wt.add(tank); const cap = new T.Mesh(new T.ConeGeometry(3.5, 2.2, 12), flat(0x5a3a2a)); cap.position.y = 11.1; wt.add(cap); world.add(wt);
+      for (let k = 0; k < 6; k++) { const a = rng() * 6.28, r = rng() * 12, ac = new T.Mesh(new T.BoxGeometry(2.6, 1.6, 2), flat(0xcfd3d6)); ac.position.set(tw.x + Math.cos(a) * r, tw.h + 0.8, tw.z + Math.sin(a) * r); world.add(ac); }
+      const sign = canvasTex(512, 128, (c, w, h) => { c.fillStyle = '#1d2733'; c.fillRect(0, 0, w, h); c.fillStyle = i ? '#ffb347' : '#7fe0ff'; c.font = 'bold 84px sans-serif'; c.textAlign = 'center'; c.fillText(i ? 'HARBOR VIEW' : 'MERIDIAN', w / 2, 96); });
+      const sg = new T.Mesh(new T.PlaneGeometry(30, 7.5), new T.MeshBasicMaterial({ map: sign, color: new T.Color(1.6, 1.6, 1.6), side: T.DoubleSide })); sg.position.set(tw.x, tw.h + 6, tw.z - (i ? -1 : 1) * 14); world.add(sg);
+      void core;
+    });
+    // slab undersides, edge fascia and columns wherever a ramp runs over open air
+    const conc = colOf(0xb9bdc2), concD = colOf(0x8e949b), stripe = colOf(0xf2c200);
+    const elev = (P, sd) => { const off = P.hw + Tk.sh + 0.2, x = P.x + P.rx * sd * off, z = P.z + P.rz * sd * off, b = grid.below(x, z, P.y, 0.5); return b == null ? -0.35 : b; };
+    for (const sp of [m].concat(Tk.branches.filter(b => !b.car).map(b => b.spline))) {
+      const sh = sp === m ? Tk.sh : 2.5, hi = s => sp.sample(s).y > 2.2;
+      world.add(ribbon(sp, { from: 0, to: sp.length, step: 2, inner: P => -(P.hw + sh + 0.2), outer: P => P.hw + sh + 0.2, yOff: -0.95, skip: s => !hi(s), colorFn: () => concD }));
+      for (const sd of [-1, 1]) world.add(ribbon(sp, { from: 0, to: sp.length, step: 2, inner: P => sd * (P.hw + sh + 0.25), outer: P => sd * (P.hw + sh + 0.25), yOff: 0.02, yB: () => -0.97, skip: s => !hi(s), colorFn: (P, s) => Math.floor(s / 6) % 2 ? conc : stripe }));
+    }
+    { const cols = []; for (let s = 3; s < m.length; s += 13) { const P = m.sample(s); if (P.y < 2.2) continue; for (const sd of [-1, 1]) { const off = P.hw + Tk.sh - 0.4, x = P.x + P.rx * sd * off, z = P.z + P.rz * sd * off, b = elev(P, sd); if (P.y - b < 2.5) continue; cols.push([x, b, z, P.y - 0.95]); } }
+      const cm = new T.InstancedMesh(new T.BoxGeometry(1.1, 1, 1.1), flat(0xa9aeb4), cols.length), dm = new T.Object3D();
+      cols.forEach((c, i) => { dm.position.set(c[0], (c[1] + c[3]) / 2, c[2]); dm.scale.set(1, c[3] - c[1], 1); dm.updateMatrix(); cm.setMatrixAt(i, dm.matrix); }); cm.castShadow = true; cm.userData.pts = cols.map(c => [c[0], c[2]]); world.add(cm); }
+    // ramp lights under each slab, every 18 m
+    { const L = []; for (let s = 6; s < m.length; s += 18) { const P = m.sample(s); if (P.y < 2) continue; const b = elev(P, 1); if (P.y - b < 4) continue; L.push([P.x, P.y - 1.05, P.z, Math.atan2(P.tx, P.tz)]); }
+      const lm = new T.InstancedMesh(new T.BoxGeometry(3.4, 0.18, 0.5), glow(0xfff2d8, { hdr: 3 }), L.length), dm = new T.Object3D();
+      L.forEach((q, i) => { dm.position.set(q[0], q[1], q[2]); dm.rotation.set(0, q[3], 0); dm.updateMatrix(); lm.setMatrixAt(i, dm.matrix); }); world.add(lm); }
+    // glass roof on the sky bridge
+    world.add(ribbon(m, { from: 0, to: m.length, step: 2, inner: P => -(P.hw + Tk.sh + 0.2), outer: P => P.hw + Tk.sh + 0.2, yOff: 4.4, skip: s => m.sample(s).wall !== 'tunnel', colorFn: () => colOf(0x9fd0e8), mat: new T.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.35, side: T.DoubleSide, depthWrite: false }) }));
+    for (let s = 0; s < m.length; s += 5) { const P = m.sample(s); if (P.wall !== 'tunnel') continue; const fr = new T.Mesh(new T.BoxGeometry((P.hw + Tk.sh) * 2 + 1, 0.35, 0.35), flat(0x3a3f47)); fr.position.set(P.x, P.y + 4.45, P.z); fr.rotation.y = Math.atan2(P.tx, P.tz); world.add(fr); }
+    // the street: crossings, parked cars, lamps; and a skyline all round
+    const carCols = [0xd94a3a, 0x3a78b8, 0xf2c200, 0xf2f0e6, 0x2a2e36, 0x5fae74];
+    for (let i = 0; i < 40; i++) { const q = K.spot(1.5, 6, 3); if (!q || q.P.y > 1) continue; const g = new T.Group(), c = carCols[i % carCols.length];
+      const b = new T.Mesh(new T.BoxGeometry(2, 1.1, 4.4), flat(c)); b.position.y = 0.75; g.add(b); const top = new T.Mesh(new T.BoxGeometry(1.8, 0.8, 2.2), flat(0x2c3a4e)); top.position.set(0, 1.65, -0.2); g.add(top);
+      g.position.set(q.x, 0, q.z); g.rotation.y = Math.atan2(q.P.tx, q.P.tz) + (rng() < 0.5 ? 0 : Math.PI); K.prop(g); }
+    for (let s = 10; s < m.length; s += 26) { const P = m.sample(s); if (P.y > 1) continue; for (const sd of [-1, 1]) { const off = P.hw + Tk.sh + 1.5, x = P.x + P.rx * sd * off, z = P.z + P.rz * sd * off; if (!K.clear(x, z, 0.5)) continue; const g = new T.Group(); const pst = new T.Mesh(new T.CylinderGeometry(0.15, 0.2, 7, 6), flat(0x3a3f47)); pst.position.y = 3.5; g.add(pst); const arm = new T.Mesh(new T.BoxGeometry(0.2, 0.2, 2.4), flat(0x3a3f47)); arm.position.set(0, 7, -sd * 1); g.add(arm); const lp = new T.Mesh(new T.BoxGeometry(0.7, 0.25, 1), glow(0xffe7b0, { hdr: 3.6 })); lp.position.set(0, 6.85, -sd * 2); g.add(lp); g.position.set(x, 0, z); g.rotation.y = Math.atan2(P.tx, P.tz) + Math.PI / 2 - Math.PI / 2; K.prop(g); } }
+    { const B = []; for (let i = 0; i < 140; i++) { const a = rng() * Math.PI * 2, d = 230 + rng() * 380, x = K.cx + Math.cos(a) * d, z = K.cz + Math.sin(a) * d; if (!K.clear(x, z, 20)) continue; B.push([x, z, 18 + rng() * 26, 16 + rng() * 20, 30 + rng() * (d > 400 ? 140 : 80), [0x8fa2b6, 0xa7b4c2, 0xc3b59e, 0x7f8c99, 0xb8a89a][i % 5]]); }
+      const bm = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial({ map: facade('#9aa7b4', false) }), B.length), dm = new T.Object3D(), cc = new T.Color();
+      B.forEach((b, i) => { dm.position.set(b[0], b[4] / 2 - 0.5, b[1]); dm.rotation.set(0, rng() * 0.6, 0); dm.scale.set(b[2], b[4], b[3]); dm.updateMatrix(); bm.setMatrixAt(i, dm.matrix); bm.setColorAt(i, cc.setHex(b[5])); }); bm.userData.pts = B.map(b => [b[0], b[1]]); world.add(bm); }
+    // laundry strung across the alley, a crane over the gap, pigeons
+    const al = Tk.byId.laundry; if (al) for (let s = al.sb0 + 14; s < al.sb1 - 10; s += 12) { const P = al.spline.sample(s), g = new T.Group(); g.position.set(P.x, P.y + 6.5, P.z); g.rotation.y = Math.atan2(P.tx, P.tz); const ln = new T.Mesh(new T.BoxGeometry(P.hw * 2 + 1, 0.05, 0.05), flat(0x2a2a30)); g.add(ln); for (let k = 0; k < 5; k++) { const sh2 = new T.Mesh(new T.PlaneGeometry(1.2, 1.4), new T.MeshLambertMaterial({ color: [0xf2f0e6, 0xe58aa8, 0x7fb6e0, 0xf2c200, 0x8fd18a][(k + Math.floor(s)) % 5], side: T.DoubleSide })); sh2.position.set(-P.hw + 1 + k * (P.hw * 2 - 2) / 4, -0.75, 0); g.add(sh2); const ph = k + s; amb.push(t => { sh2.rotation.x = Math.sin(t * 2 + ph) * 0.25; }); } world.add(g); }
+    const cr = Tk.byId.crane; if (cr && cr.gap) { const P = cr.spline.sample((cr.gap.a + cr.gap.b) / 2), g = new T.Group(); g.position.set(P.x + 22, 0, P.z + 16);
+      const mast = new T.Mesh(new T.BoxGeometry(2.2, P.y + 34, 2.2), flat(0xf2c200)); mast.position.y = (P.y + 34) / 2; g.add(mast); const jib = new T.Group(); jib.position.y = P.y + 33; g.add(jib);
+      const arm = new T.Mesh(new T.BoxGeometry(56, 1.6, 1.6), flat(0xf2c200)); arm.position.x = -18; jib.add(arm); const cw = new T.Mesh(new T.BoxGeometry(5, 3, 3), flat(0x5a5f66)); cw.position.set(9, -1.6, 0); jib.add(cw);
+      const cab = new T.Mesh(new T.BoxGeometry(3, 3, 3), flat(0xd94a3a)); cab.position.set(0, -2.2, 0); jib.add(cab); world.add(g); jib.rotation.y = Math.atan2(P.z - g.position.z, -(P.x - g.position.x)) * -1 + Math.PI;
+      for (const s of [cr.gap.a, cr.gap.b]) { const Q = cr.spline.sample(s), sc = new T.Group(); sc.position.set(Q.x, 0, Q.z); sc.rotation.y = Math.atan2(Q.tx, Q.tz); for (const sd of [-1, 1]) for (const fz of [-1.5, 1.5]) { const p2 = new T.Mesh(new T.BoxGeometry(0.4, Q.y, 0.4), flat(0x6b7280)); p2.position.set(sd * (Q.hw + 0.6), Q.y / 2, fz - (s === cr.gap.a ? 2 : -2)); sc.add(p2); } const lip = new T.Mesh(new T.BoxGeometry(Q.hw * 2 + 1.6, 0.5, 0.9), flat(0xf2c200)); lip.position.y = Q.y - 0.2; sc.add(lip); world.add(sc); } }
+    K.birds(14, 0x55606b, 34);
+  }
+  // ---------- Frostfang: one continuous mountain face that every switchback is cut into ----------
+  function addAlpine(Tk, grid) {
+    const K = dressKit(Tk, 9907), { rng, m, flat, glow } = K;
+    const pts = []; for (const b of [null].concat(Tk.branches.filter(b => b.surf !== 'ICE'))) { const sp = b ? b.spline : m, s0 = b ? b.sb0 : 0, s1 = b ? b.sb1 : sp.length; for (let s = s0; s < s1; s += 5) { const P = sp.sample(s), pit = b && b.gap && s > b.gap.a - 1 && s < b.gap.b + 1; pts.push(P.x, P.y - (pit ? 24 : 0), P.z, P.hw + (b ? 2.5 : Tk.sh)); } }
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < pts.length; i += 4) { x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]); z0 = Math.min(z0, pts[i + 2]); z1 = Math.max(z1, pts[i + 2]); }
+    x0 -= 220; x1 += 220; z0 -= 200; z1 += 260; const N = 190, dx = (x1 - x0) / N, dz = (z1 - z0) / N, H = new Float32Array((N + 1) * (N + 1)), Dn = new Float32Array((N + 1) * (N + 1));
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const x = x0 + i * dx, z = z0 + j * dz; let ws = 0, ys = 0, dmin = 1e9, ymin = 0;
+      for (let q = 0; q < pts.length; q += 4) { const d = Math.hypot(pts[q] - x, pts[q + 2] - z), e = Math.max(1, d - pts[q + 3]), w = 1 / (e * e * e); ws += w; ys += w * pts[q + 1]; if (d - pts[q + 3] < dmin) { dmin = d - pts[q + 3]; ymin = pts[q + 1]; } }
+      let y = ys / ws; if (dmin < 4) y = Math.min(y, ymin) - 0.6; else y = y - 0.6 + Math.max(0, dmin - 30) * 0.32 + noise1(x * 0.02 + z * 0.013, 3) * Math.min(14, dmin * 0.15);
+      // the far side of the course climbs into the main massif
+      y += Math.max(0, (z - 140)) * 0.55 * Math.min(1, Math.max(0, dmin - 20) / 60);
+      H[j * (N + 1) + i] = y; Dn[j * (N + 1) + i] = dmin; }
+    const pos = [], col = [], idx = [], snow = colOf(0xf4f7fa), rock = colOf(0x7a828c), rockD = colOf(0x59606a), c = new T.Color();
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const k = j * (N + 1) + i, y = H[k]; pos.push(x0 + i * dx, y, z0 + j * dz);
+      const hx = H[j * (N + 1) + Math.min(N, i + 1)] - H[j * (N + 1) + Math.max(0, i - 1)], hz = H[Math.min(N, j + 1) * (N + 1) + i] - H[Math.max(0, j - 1) * (N + 1) + i], steep = Math.hypot(hx / (2 * dx), hz / (2 * dz));
+      c.copy(snow); if (steep > 0.55) c.lerp(steep > 0.95 ? rockD : rock, Math.min(1, (steep - 0.55) * 2.2)); col.push(c.r, c.g, c.b); }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, cc = a + N + 1, d = cc + 1; idx.push(a, cc, b, b, cc, d); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const terr = new T.Mesh(g, shadeGround(new T.MeshLambertMaterial({ vertexColors: true }), 'plain')); terr.receiveShadow = true; world.add(terr);
+    const hAt = (x, z) => { const i = Math.max(0, Math.min(N, Math.round((x - x0) / dx))), j = Math.max(0, Math.min(N, Math.round((z - z0) / dz))); return [H[j * (N + 1) + i], Dn[j * (N + 1) + i]]; };
+    // pines on the gentler ground, clear of every road
+    { const P = []; for (let n = 0; n < 900 && P.length < 420; n++) { const x = x0 + rng() * (x1 - x0), z = z0 + rng() * (z1 - z0), [y, dm] = hAt(x, z); if (dm < 6 || dm > 200 || !K.clear(x, z, 2)) continue; P.push([x, y, z, 0.7 + rng() * 0.8]); }
+      const trunk = new T.InstancedMesh(new T.CylinderGeometry(0.3, 0.45, 2.4, 5), flat(0x5a4632), P.length), crown = new T.InstancedMesh(new T.ConeGeometry(2.6, 7.5, 7), flat(0x2f5a48), P.length), cap = new T.InstancedMesh(new T.ConeGeometry(1.6, 3.2, 7), flat(0xf4f7fa), P.length), dm = new T.Object3D();
+      P.forEach((q, i) => { dm.position.set(q[0], q[1] + 1.1 * q[3], q[2]); dm.scale.setScalar(q[3]); dm.rotation.set(0, i, 0); dm.updateMatrix(); trunk.setMatrixAt(i, dm.matrix); dm.position.y = q[1] + 5.6 * q[3]; dm.updateMatrix(); crown.setMatrixAt(i, dm.matrix); dm.position.y = q[1] + 8.4 * q[3]; dm.updateMatrix(); cap.setMatrixAt(i, dm.matrix); });
+      [trunk, crown, cap].forEach(o => { o.castShadow = true; o.userData.pts = P.map(q => [q[0], q[2]]); world.add(o); }); }
+    // snow poles along the outside of every hairpin and the summit
+    { const Q = []; for (let s = 0; s < m.length; s += 14) { const P = m.sample(s); if (Math.abs(P.curv) < 0.008 && P.surf !== 'PACKED_SNOW') continue; const sd = -Math.sign(P.curv) || 1, off = P.hw + Tk.sh + 0.6; Q.push([P.x + P.rx * sd * off, P.y, P.z + P.rz * sd * off]); }
+      const pole = new T.InstancedMesh(new T.CylinderGeometry(0.1, 0.1, 2.6, 5), flat(0xd8342c), Q.length), dm = new T.Object3D(); Q.forEach((q, i) => { dm.position.set(q[0], q[1] + 1.3, q[2]); dm.updateMatrix(); pole.setMatrixAt(i, dm.matrix); }); pole.userData.pts = Q.map(q => [q[0], q[2]]); world.add(pole); }
+    // the ice cave: a glassy blue vault over the tunnel
+    const ic = Tk.byId.icecave; if (ic) { for (let s = ic.gateSb; s < ic.exitGateSb; s += 3) { const P = ic.spline.sample(s), a = new T.Mesh(new T.CylinderGeometry(P.hw + 1.6, P.hw + 1.6, 3.2, 10, 1, true, 0, Math.PI), new T.MeshLambertMaterial({ color: 0x9fd8f2, transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false })); a.rotation.order = 'YXZ'; a.rotation.set(Math.PI / 2, Math.atan2(P.tx, P.tz), Math.PI / 2); a.position.set(P.x, P.y + 4.2, P.z); world.add(a); }
+      const P = ic.spline.sample(ic.gateSb - 1), mouth = new T.Mesh(new T.TorusGeometry(P.hw + 1.8, 1.2, 6, 14, Math.PI), flat(0xdff3fb)); mouth.position.set(P.x, P.y, P.z); mouth.rotation.y = Math.atan2(P.tx, P.tz) + Math.PI / 2; world.add(mouth); }
+    // a ski jump tower over the cornice lip, summit flags, the Frostfang spire behind it all
+    const co = Tk.byId.cornice; if (co && co.gap) { const Q = co.spline.sample(co.gap.a), g = new T.Group(); g.position.set(Q.x, Q.y, Q.z); g.rotation.y = Math.atan2(Q.tx, Q.tz); for (const sd of [-1, 1]) { const fl = new T.Mesh(new T.BoxGeometry(0.2, 6, 0.2), flat(0x3a3f47)); fl.position.set(sd * (Q.hw + 1), 3, 0); g.add(fl); const fg = new T.Mesh(new T.PlaneGeometry(1.8, 1.1), new T.MeshLambertMaterial({ color: sd < 0 ? 0xd8342c : 0x2a78c8, side: T.DoubleSide })); fg.position.set(sd * (Q.hw + 1) + 0.9, 5.4, 0); g.add(fg); const ph = sd; amb.push(t => { fg.rotation.y = Math.sin(t * 3 + ph) * 0.4; }); } world.add(g); }
+    { const S = m.sample(Tk.labels.summit || 0); const g = new T.Group(); g.position.set(S.x - 90, 0, S.z + 210); const sp1 = new T.Mesh(new T.ConeGeometry(120, 330, 7), flat(0x6d7680)); sp1.position.y = 150; g.add(sp1); const sc = new T.Mesh(new T.ConeGeometry(62, 120, 7), flat(0xf4f7fa)); sc.position.y = 256; g.add(sc); const sp2 = new T.Mesh(new T.ConeGeometry(70, 210, 6), flat(0x7a828c)); sp2.position.set(130, 90, 40); g.add(sp2); const sc2 = new T.Mesh(new T.ConeGeometry(36, 70, 6), flat(0xf4f7fa)); sc2.position.set(130, 160, 40); g.add(sc2); world.add(g); }
+    // a chairlift strung up the face, chairs crawling up it
+    { const A = m.sample(20), B = m.sample(Tk.labels.summit || m.length / 2), ax = A.x - 60, az = A.z - 30, bx = B.x + 40, bz = B.z - 40, ay = hAt(ax, az)[0], by = hAt(bx, bz)[0], L = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bx - ax, bz - az);
+      for (let k = 0; k <= 6; k++) { const u = k / 6, x = lerp(ax, bx, u), z = lerp(az, bz, u), y = hAt(x, z)[0], top = lerp(ay, by, u) + 16; const tw = new T.Mesh(new T.BoxGeometry(0.8, top - y, 0.8), flat(0x5a5f66)); tw.position.set(x, (top + y) / 2, z); world.add(tw); const xb = new T.Mesh(new T.BoxGeometry(5, 0.5, 0.5), flat(0x5a5f66)); xb.position.set(x, top, z); xb.rotation.y = ang + Math.PI / 2; world.add(xb); }
+      const chairs = []; for (let k = 0; k < 14; k++) { const ch = new T.Group(); const seat = new T.Mesh(new T.BoxGeometry(2, 0.3, 0.9), flat([0xd8342c, 0x2a78c8, 0xf2c200][k % 3])); seat.position.y = -2.5; ch.add(seat); const hg = new T.Mesh(new T.BoxGeometry(0.1, 2.5, 0.1), flat(0x3a3f47)); hg.position.y = -1.25; ch.add(hg); world.add(ch); chairs.push(ch); }
+      amb.push(t => chairs.forEach((ch, k) => { const u = ((t * 0.012) + k / chairs.length) % 1, x = lerp(ax, bx, u), z = lerp(az, bz, u); ch.position.set(x + Math.cos(ang) * (k % 2 ? 2 : -2), lerp(ay, by, u) + 16, z - Math.sin(ang) * (k % 2 ? 2 : -2)); ch.rotation.y = ang; ch.rotation.z = Math.sin(t + k) * 0.05; })); void L; }
+    // falling snow
+    { const n = 700, ps = new Float32Array(n * 3), base = []; for (let i = 0; i < n; i++) base.push([rng() * 260 - 130, rng() * 60, rng() * 260 - 130, 0.6 + rng()]);
+      const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(ps, 3)); const pts2 = new T.Points(sg, new T.PointsMaterial({ color: 0xffffff, size: 0.5, map: softDot(), transparent: true, opacity: 0.9, depthWrite: false })); pts2.frustumCulled = false; world.add(pts2);
+      amb.push(t => { const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z; for (let i = 0; i < n; i++) { const b = base[i], y = ((b[1] - t * 3.2 * b[3]) % 60 + 60) % 60; ps[i * 3] = cx + ((b[0] + Math.sin(t * 0.5 + i) * 2 - cx * 0) % 130); ps[i * 3 + 1] = cy - 15 + y; ps[i * 3 + 2] = cz + (b[2] % 130); } sg.attributes.position.needsUpdate = true; }); }
+    K.birds(6, 0x2a2a30, 60);
+    return hAt;
+  }
+  // ---------- Sandspur: mesa country with a toll plaza in the middle of nowhere ----------
+  function addDesert(Tk, grid) {
+    const K = dressKit(Tk, 3307), { rng, m, flat, glow } = K;
+    // mesas and buttes: stacked, banded slabs with flat tops
+    const bands = [0xb8572e, 0xc96a3a, 0xd98a52, 0xa84a2a];
+    const mesa = (x, z, r, h) => { const g = new T.Group(), nl = 3 + Math.floor(rng() * 3); for (let l = 0; l < nl; l++) { const rr = r * (1 - l * 0.12), lh = h / nl; const s = new T.Mesh(new T.CylinderGeometry(rr * 0.94, rr, lh, 9), flat(bands[l % bands.length])); s.position.y = lh * (l + 0.5); s.rotation.y = rng() * 3; s.castShadow = true; g.add(s); } const top = new T.Mesh(new T.CylinderGeometry(r * (1 - nl * 0.12) * 0.95, r * (1 - nl * 0.12) * 0.95, 0.6, 9), flat(0xe0a56a)); top.position.y = h; g.add(top); g.position.set(x, -0.5, z); world.add(g); return g; };
+    for (let i = 0; i < 26; i++) { for (let tr = 0; tr < 20; tr++) { const a = rng() * 6.28, d = 60 + rng() * 420, x = K.cx + Math.cos(a) * d, z = K.cz + Math.sin(a) * d, r = 14 + rng() * 34; if (!K.clear(x, z, r + 4)) continue; mesa(x, z, r, 14 + rng() * (d > 200 ? 60 : 26)); break; } }
+    // saguaros and scrub
+    { const P = []; for (let n = 0; n < 400 && P.length < 160; n++) { const q = K.spot(3, 70, 2); if (q) P.push([q.x, q.z, 0.7 + rng() * 0.7, rng() * 6]); }
+      const cm = flat(0x4f8a4a); for (const q of P) { const g = new T.Group(), h = 5 * q[2]; const tr = new T.Mesh(new T.CylinderGeometry(0.45, 0.55, h, 7), cm); tr.position.y = h / 2; g.add(tr);
+        for (const sd of [-1, 1]) if (rng() < 0.75) { const ah = h * (0.3 + rng() * 0.3); const a1 = new T.Mesh(new T.CylinderGeometry(0.3, 0.32, 1.4, 6), cm); a1.rotation.z = Math.PI / 2; a1.position.set(sd * 0.9, ah, 0); g.add(a1); const a2 = new T.Mesh(new T.CylinderGeometry(0.3, 0.32, 2 + rng() * 1.5, 6), cm); a2.position.set(sd * 1.55, ah + 1, 0); g.add(a2); }
+        g.position.set(q[0], 0, q[1]); g.rotation.y = q[3]; K.prop(g); } }
+    // telephone poles following the road out to the horizon
+    for (let s = 0; s < m.length; s += 34) { const q = K.side(s, 1, 9); if (!K.clear(q.x, q.z, 1)) continue; const g = new T.Group(); const p0 = new T.Mesh(new T.CylinderGeometry(0.18, 0.24, 9, 5), flat(0x6b4a32)); p0.position.y = 4.5; g.add(p0); const xa = new T.Mesh(new T.BoxGeometry(3, 0.2, 0.2), flat(0x6b4a32)); xa.position.y = 8.4; g.add(xa); g.position.set(q.x, 0, q.z); g.rotation.y = Math.atan2(q.P.tx, q.P.tz) + Math.PI / 2; K.prop(g); }
+    // a motel sign and a gas station by the start
+    { const q = K.side(m.length - 40, -1, 14); const g = new T.Group(); const pst = new T.Mesh(new T.BoxGeometry(0.8, 14, 0.8), flat(0x2a8f8a)); pst.position.y = 7; g.add(pst);
+      const tx = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#2a8f8a'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffe9a8'; c.font = 'bold 58px sans-serif'; c.textAlign = 'center'; c.fillText('MOTEL', w / 2, 62); c.fillStyle = '#ff7a5a'; c.font = 'bold 30px sans-serif'; c.fillText('VACANCY', w / 2, 108); });
+      const bd = new T.Mesh(new T.PlaneGeometry(9, 4.5), new T.MeshBasicMaterial({ map: tx, color: new T.Color(1.5, 1.5, 1.5), side: T.DoubleSide })); bd.position.y = 14; g.add(bd); g.position.set(q.x, 0, q.z); g.rotation.y = Math.atan2(q.P.tx, q.P.tz) + Math.PI / 2; K.prop(g);
+      const q2 = K.side(70, -1, 18), st = new T.Group(); const cnp = new T.Mesh(new T.BoxGeometry(14, 0.8, 9), flat(0xf2f0e6)); cnp.position.y = 5.5; st.add(cnp); const band = new T.Mesh(new T.BoxGeometry(14.2, 0.5, 9.2), flat(0xd8342c)); band.position.y = 5.1; st.add(band);
+      for (const sx of [-4, 4]) { const pl = new T.Mesh(new T.BoxGeometry(0.5, 5, 0.5), flat(0xf2f0e6)); pl.position.set(sx, 2.5, 0); st.add(pl); const pu = new T.Mesh(new T.BoxGeometry(1, 1.8, 0.8), flat(0xd8342c)); pu.position.set(sx, 0.9, 2); st.add(pu); }
+      st.position.set(q2.x, 0, q2.z); st.rotation.y = Math.atan2(q2.P.tx, q2.P.tz); K.prop(st); }
+    // a canyon under the arroyo jump
+    const ar = Tk.byId.arroyo; if (ar && ar.gap) { const P = ar.spline.sample((ar.gap.a + ar.gap.b) / 2), len = ar.gap.b - ar.gap.a, g = new T.Group(); g.position.set(P.x, 0, P.z); g.rotation.y = Math.atan2(P.tx, P.tz);
+      const floor = new T.Mesh(new T.PlaneGeometry(200, len - 1), flat(0x8a3a1e)); floor.rotation.x = -Math.PI / 2; floor.position.y = -14; g.add(floor);
+      for (const e of [-1, 1]) { const wall = new T.Mesh(new T.BoxGeometry(200, 14, 2), flat(0xb8572e)); wall.position.set(0, -7, e * (len / 2)); g.add(wall); }
+      const river = new T.Mesh(new T.PlaneGeometry(200, 4), new T.MeshLambertMaterial({ color: 0x3aa6a0 })); river.rotation.x = -Math.PI / 2; river.position.y = -13.8; g.add(river); world.add(g);
+      for (const s of [ar.gap.a, ar.gap.b]) { const Q = ar.spline.sample(s); const lip = new T.Mesh(new T.BoxGeometry(Q.hw * 2 + 1, 0.6, 0.8), lam(0xf2c200)); lip.position.set(Q.x, Q.y - 0.1, Q.z); lip.rotation.y = Math.atan2(Q.tx, Q.tz); world.add(lip); } }
+    K.birds(5, 0x2a2a30, 50);
+  }
+  // ---------- per-race machine views: toll booms, avalanche plates and slides, powder, lifts, call plates ----------
+  const skyViews = [];
+  function addSkyViews(r) {
+    skyViews.length = 0; const Tk = r.T, glowM = (c, k) => { const mt = new T.MeshBasicMaterial({ color: c }); mt.color.multiplyScalar(k || 3); return mt; };
+    // toll booths: a lit booth, a boom that lifts for whoever paid, and the fare in coins over the lane
+    for (const g of r.gates) if (g.type === 'TOLL') {
+      const b = g.br, P = b.spline.sample(b.gateSb), hw = P.hw, grp = new T.Group(); grp.position.set(P.x, P.y, P.z); grp.rotation.y = Math.atan2(P.tx, P.tz); dyn.add(grp);
+      const booth = new T.Mesh(new T.BoxGeometry(2.6, 3.2, 3.4), lam(0xf2f0e6)); booth.position.set(-hw - 1.8, 1.6, 0.8); booth.castShadow = true; grp.add(booth);
+      const win = new T.Mesh(new T.BoxGeometry(0.1, 1.2, 2.4), glowM(0xffe2a8, 1.8)); win.position.set(-hw - 0.45, 2.1, 0.8); grp.add(win);
+      const cnp = new T.Mesh(new T.BoxGeometry(hw * 2 + 7, 0.7, 7), lam(0x2a8f8a)); cnp.position.set(0, 6.4, 0.8); grp.add(cnp); for (const sd of [-1, 1]) { const pl = new T.Mesh(new T.BoxGeometry(0.6, 6.4, 0.6), lam(0xd9d2c4)); pl.position.set(sd * (hw + 3), 3.2, 0.8); grp.add(pl); }
+      const fare = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#101724'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2c200'; c.beginPath(); c.arc(70, 64, 40, 0, 7); c.fill(); c.fillStyle = '#b88a00'; c.beginPath(); c.arc(70, 64, 26, 0, 7); c.fill(); c.fillStyle = '#ffe9a8'; c.font = 'bold 84px sans-serif'; c.textAlign = 'left'; c.fillText('\u00d7' + g.cost, 122, 94); });
+      const fp = new T.Mesh(new T.PlaneGeometry(4.4, 2.2), new T.MeshBasicMaterial({ map: fare, color: new T.Color(1.6, 1.6, 1.6), side: T.DoubleSide })); fp.position.set(0, 5.3, -2.7); fp.rotation.y = Math.PI; grp.add(fp);
+      const lamp = new T.Mesh(new T.SphereGeometry(0.5, 10, 8), glowM(0xe0412b, 2.6)); lamp.position.set(hw + 1.4, 5.2, -2.6); grp.add(lamp);
+      const arm = new T.Group(); arm.position.set(-hw - 0.4, 1.3, -0.4); grp.add(arm); const L = hw * 2 + 0.8;
+      for (let i = 0; i < 7; i++) { const seg = new T.Mesh(new T.BoxGeometry(L / 7, 0.4, 0.35), lam(i % 2 ? 0xf4f1ea : 0xd2302a)); seg.position.x = (i + 0.5) * L / 7; seg.castShadow = true; arm.add(seg); }
+      skyViews.push({ kind: 'toll', g, arm, lamp, ang: 0, was: 0 });
+    }
+    // avalanche plates: a detonator box on the downhill edge; the slide itself is a wall of snow that runs down the face and piles on the leg below
+    for (const v of r.slides) {
+      const P = Tk.main.sample(v.ps), g = new T.Group(); g.position.set(v.x, P.y, v.z); g.rotation.y = Math.atan2(P.tx, P.tz); dyn.add(g);
+      const plate = new T.Mesh(new T.CylinderGeometry(2.2, 2.4, 0.18, 20), lam(0xd8342c)); plate.position.y = 0.06; g.add(plate);
+      const ring = new T.Mesh(new T.RingGeometry(1.2, 1.7, 20), new T.MeshBasicMaterial({ color: new T.Color(0xffe2a8).multiplyScalar(2.6), side: T.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.17; g.add(ring);
+      const sd = Math.sign(v.pd) || 1, bx = new T.Mesh(new T.BoxGeometry(1.4, 1.1, 1.2), lam(0xd8342c)); bx.position.set(sd * 3.3, 0.55, 0); g.add(bx);
+      const tnt = canvasTex(64, 64, (c, w, h) => { c.fillStyle = '#d8342c'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffe9a8'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillText('TNT', 32, 42); });
+      const lab = new T.Mesh(new T.PlaneGeometry(1.2, 0.9), new T.MeshBasicMaterial({ map: tnt })); lab.position.set(sd * 3.3 - sd * 0.71, 0.6, 0); lab.rotation.y = sd > 0 ? -Math.PI / 2 : Math.PI / 2; g.add(lab);
+      const plunger = new T.Group(); plunger.position.set(sd * 3.3, 1.1, 0); g.add(plunger); const rod = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 1.4, 6), lam(0x2a2a30)); rod.position.y = 0.7; plunger.add(rod); const hdl = new T.Mesh(new T.BoxGeometry(1.2, 0.2, 0.2), lam(0x2a2a30)); hdl.position.y = 1.4; plunger.add(hdl);
+      // cornice: a lip of snow on the slope between the legs, the thing the charge brings down
+      const L = Tk.main.length, w = C.wrapDelta(v.s1 - v.s0, L), Z = Tk.main.sample((v.s0 + w / 2) % L);
+      const midX = (v.x + Z.x) / 2, midZ = (v.z + Z.z) / 2, midY = (P.y + Z.y) / 2, ang = Math.atan2(Z.tx, Z.tz);
+      const wave = new T.Group(); wave.position.set(v.x, P.y, v.z); wave.rotation.y = ang; wave.visible = false; dyn.add(wave);
+      const wm = new T.MeshLambertMaterial({ color: 0xf6f9fc, flatShading: true, transparent: true, opacity: 0.95 });
+      for (let k = 0; k < 14; k++) { const puff = new T.Mesh(new T.IcosahedronGeometry(3 + Math.random() * 2.5, 0), wm); puff.position.set(0, Math.random() * 3, (k / 13 - 0.5) * w * 0.95); wave.add(puff); }
+      const bank = ribbon(Tk.main, { from: v.s0, to: v.s0 + w, step: 3, inner: Q => -(Q.hw + Tk.sh), outer: Q => Q.hw + Tk.sh, yOff: 0.3, yA: (Q, s) => Math.sin(s * 0.7) * 0.5 + 0.6, yB: (Q, s) => Math.cos(s * 0.5) * 0.5 + 0.9, colorFn: (Q, s, i) => colOf(i ? 0xf6f9fc : 0xe2ecf4), mat: new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.97, side: T.DoubleSide }) });
+      bank.visible = false; dyn.add(bank);
+      skyViews.push({ kind: 'slide', v, plunger, ring, wave, wm, bank, from: [v.x, P.y, v.z], to: [Z.x, Z.y, Z.z], mid: [midX, midY, midZ] });
+    }
+    // powder: an overlay on each chute that greys and grooves as karts pack it
+    for (const b of Tk.branches) if (b.powder) {
+      const sp = b.spline, a = r.snow[b.id], fresh = colOf(0xffffff), packed = colOf(0xa9b7c6);
+      const rb = ribbon(sp, { from: b.sb0 + 3, to: b.sb1 - 3, step: 4, inner: P => -P.hw, outer: P => P.hw, yOff: 0.08, colorFn: () => fresh, mat: new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }) }); dyn.add(rb);
+      const grooves = []; for (const d of [-1.6, 1.6]) { const gr = ribbon(sp, { from: b.sb0 + 3, to: b.sb1 - 3, step: 4, inner: P => d - 0.45, outer: P => d + 0.45, yOff: 0.1, colorFn: () => packed, mat: new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false }) }); dyn.add(gr); grooves.push(gr); }
+      skyViews.push({ kind: 'powder', b, a, rb, grooves, fresh, packed, t: 0 });
+    }
+    // lifts: an open steel shaft, a car that rides it, doors, and a lamp over the lobby saying where the car is
+    for (const c of r.cars) {
+      const b = c.br, sp = b.spline, A = sp.sample(c.a), B = sp.sample(c.b), cx = (A.x + B.x) / 2, cz = (A.z + B.z) / 2, ang = Math.atan2(B.x - A.x, B.z - A.z), len = Math.hypot(B.x - A.x, B.z - A.z) + 1.4, hw = A.hw + 0.6;
+      const ylo = Math.min(c.y0, c.y1), yhi = Math.max(c.y0, c.y1), shaft = new T.Group(); shaft.position.set(cx, 0, cz); shaft.rotation.y = ang; world.add(shaft);
+      const steel = lam(0xd94a3a), glass = new T.MeshLambertMaterial({ color: 0x9fd0e8, transparent: true, opacity: 0.22, side: T.DoubleSide, depthWrite: false });
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const p = new T.Mesh(new T.BoxGeometry(0.7, yhi + 9, 0.7), steel); p.position.set(sx * (hw + 0.4), (yhi + 9) / 2 - 0.4, sz * (len / 2 + 0.4)); p.castShadow = true; shaft.add(p); }
+      for (let y = 3; y < yhi + 9; y += 3.6) for (const sx of [-1, 1]) { const rl = new T.Mesh(new T.BoxGeometry(0.3, 0.3, len + 0.8), steel); rl.position.set(sx * (hw + 0.4), y, 0); shaft.add(rl); }
+      for (const sx of [-1, 1]) { const gl = new T.Mesh(new T.PlaneGeometry(len, yhi + 8), glass); gl.rotation.y = Math.PI / 2; gl.position.set(sx * (hw + 0.45), (yhi + 8) / 2, 0); shaft.add(gl); }
+      const head = new T.Mesh(new T.BoxGeometry(hw * 2 + 2, 2.2, len + 2), lam(0x3a3f47)); head.position.y = yhi + 9.6; shaft.add(head);
+      const wheel = new T.Mesh(new T.CylinderGeometry(1.2, 1.2, 0.5, 14), lam(0x1d1d22)); wheel.rotation.z = Math.PI / 2; wheel.position.y = yhi + 11.2; shaft.add(wheel);
+      const car = new T.Group(); car.position.set(cx, c.y0, cz); car.rotation.y = ang; dyn.add(car);
+      const floor = new T.Mesh(new T.BoxGeometry(hw * 2, 0.5, len), lam(0x5a5f66)); floor.position.y = -0.25; floor.receiveShadow = true; car.add(floor);
+      const deck = new T.Mesh(new T.BoxGeometry(hw * 2 - 0.4, 0.06, len - 0.4), new T.MeshLambertMaterial({ map: canvasTex(64, 256, (g2, w, h) => { g2.fillStyle = '#4a4f57'; g2.fillRect(0, 0, w, h); g2.strokeStyle = '#6a7078'; g2.lineWidth = 3; for (let y = 0; y < h; y += 12) { g2.beginPath(); g2.moveTo(0, y); g2.lineTo(w, y + 6); g2.stroke(); } }) })); deck.position.y = 0.02; car.add(deck);
+      for (const sx of [-1, 1]) { const rail = new T.Mesh(new T.BoxGeometry(0.25, 1.2, len), lam(0xf2c200)); rail.position.set(sx * (hw - 0.15), 0.6, 0); car.add(rail); const mesh2 = new T.Mesh(new T.PlaneGeometry(len, 3.2), new T.MeshLambertMaterial({ color: 0x3a3f47, transparent: true, opacity: 0.35, side: T.DoubleSide, depthWrite: false })); mesh2.rotation.y = Math.PI / 2; mesh2.position.set(sx * (hw - 0.15), 2.3, 0); car.add(mesh2); }
+      const roofC = new T.Mesh(new T.BoxGeometry(hw * 2, 0.35, len), lam(0x3a3f47)); roofC.position.y = 4.6; car.add(roofC); const lt = new T.Mesh(new T.BoxGeometry(hw * 1.2, 0.12, len * 0.6), glowM(0xfff2d8, 2.4)); lt.position.y = 4.4; car.add(lt);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const p = new T.Mesh(new T.BoxGeometry(0.3, 4.6, 0.3), lam(0x3a3f47)); p.position.set(sx * (hw - 0.2), 2.3, sz * (len / 2 - 0.2)); car.add(p); }
+      // doors at both landings: they slide up to open
+      const doors = []; for (const [s, yy, which] of [[c.a - 0.6, c.y0, 'in'], [c.b + 0.6, c.y1, 'out']]) { const Q = sp.sample(s), d = new T.Mesh(new T.BoxGeometry(hw * 2, 4.2, 0.35), lam(0xf2c200)); d.position.set(Q.x, yy + 2.1, Q.z); d.rotation.y = Math.atan2(Q.tx, Q.tz); d.castShadow = true; dyn.add(d);
+        const stp = new T.Mesh(new T.BoxGeometry(hw * 2 + 0.05, 0.5, 0.4), lam(0x1d1d22)); stp.position.y = -1.2; d.add(stp); doors.push({ d, which, y0: yy + 2.1, open: 0 }); }
+      // the lamp over the lobby mouth: green here, amber coming, red away; and an arrow that shows which way it is moving
+      const M0 = sp.sample(Math.max(b.sb0 + 3, c.a - 14)), lp = new T.Group(); lp.position.set(M0.x, M0.y, M0.z); lp.rotation.y = Math.atan2(M0.tx, M0.tz); dyn.add(lp);
+      const fr = new T.Mesh(new T.BoxGeometry(M0.hw * 2 + 2, 0.6, 0.6), lam(0x2a2a30)); fr.position.y = 5.2; lp.add(fr);
+      const lampM = glowM(0x3fd16a, 2.5), lampL = new T.Mesh(new T.BoxGeometry(5, 1.4, 0.4), lampM); lampL.position.y = 6.2; lp.add(lampL);
+      const arrowM = glowM(0xffffff, 2), arrow = new T.Mesh(new T.ConeGeometry(0.7, 1.2, 3), arrowM); arrow.position.set(0, 6.2, -0.35); lp.add(arrow);
+      skyViews.push({ kind: 'lift', c, car, doors, lampM, arrow, state: '' });
+    }
+    for (const v of r.calls) { // the call plate: a big button on the ramp with a ring that lights while the car is on its way
+      const P = Tk.main.sample(v.s), g = new T.Group(); g.position.set(v.x, P.y, v.z); g.rotation.y = Math.atan2(P.tx, P.tz); dyn.add(g);
+      const base = new T.Mesh(new T.CylinderGeometry(2.3, 2.5, 0.16, 20), lam(0x3a3f47)); base.position.y = 0.05; g.add(base);
+      const btn = new T.Mesh(new T.CylinderGeometry(1.4, 1.5, 0.22, 20), glowM(0xf2c200, 1.6)); btn.position.y = 0.16; g.add(btn);
+      const tx = canvasTex(128, 128, (c2, w, h) => { c2.fillStyle = '#1d2733'; c2.fillRect(0, 0, w, h); c2.fillStyle = '#ffe9a8'; c2.beginPath(); c2.moveTo(64, 20); c2.lineTo(100, 58); c2.lineTo(28, 58); c2.closePath(); c2.fill(); c2.beginPath(); c2.moveTo(64, 108); c2.lineTo(100, 70); c2.lineTo(28, 70); c2.closePath(); c2.fill(); });
+      const sd = Math.sign(v.d) || 1, pst = new T.Mesh(new T.BoxGeometry(0.4, 3.6, 0.4), lam(0x3a3f47)); pst.position.set(sd * 3, 1.8, 0); g.add(pst); const sg = new T.Mesh(new T.PlaneGeometry(1.8, 1.8), new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide })); sg.position.set(sd * 3, 3.8, 0); g.add(sg);
+      skyViews.push({ kind: 'call', v, btn });
+    }
+  }
+  function updateSky(dt, t) {
+    for (const s of skyViews) {
+      if (s.kind === 'toll') { const g = s.g, open = g.openT > 0 || g.brokenT > 0, want = g.brokenT > 0 ? -0.35 : open ? 1.45 : 0; s.ang += (want - s.ang) * Math.min(1, dt * (open ? 10 : 4)); s.arm.rotation.z = s.ang; const st = open ? 1 : 0; if (st !== s.was) { s.was = st; s.lamp.material.color.setHex(open ? 0x3fd16a : 0xe0412b).multiplyScalar(2.6); } }
+      else if (s.kind === 'slide') { const v = s.v, W = C.SLIDE_WARN;
+        s.ring.material.color.setHex(v.cd > 0 ? 0x5a5048 : 0xffe2a8).multiplyScalar(v.cd > 0 ? 1 : 2.6); s.plunger.position.y = 1.1 - (v.t >= 0 && v.t < 1 ? 0.6 : 0);
+        if (v.t >= 0 && v.t < W + 0.6) { const u = Math.min(1, v.t / W); s.wave.visible = true; s.wave.position.set(lerp(s.from[0], s.to[0], u), lerp(s.from[1], s.to[1], u) + (1 - u) * 2, lerp(s.from[2], s.to[2], u)); s.wave.scale.set(1 + u * 0.8, 0.6 + u * 0.6, 1); s.wm.opacity = v.t > W ? Math.max(0, 1 - (v.t - W) / 0.6) : 0.95;
+          if (Math.random() < 0.7) emit(s.wave.position.x + (Math.random() - 0.5) * 8, s.wave.position.y + 2, s.wave.position.z + (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 6, 4 + Math.random() * 4, (Math.random() - 0.5) * 6, COL.white, 0.9, 6);
+          if (dist2p(s.wave.position.x, s.wave.position.z) < 120 * 120 && settingsShake()) cam.shake = Math.max(cam.shake, 0.18); }
+        else s.wave.visible = false;
+        s.bank.visible = C.slideBank(v); if (s.bank.visible) { const left = W + C.SLIDE_BANK - v.t; s.bank.material.opacity = Math.min(0.97, left / 1.2); } }
+      else if (s.kind === 'powder') { s.t -= dt; if (s.t > 0) continue; s.t = 0.25; const colA = s.rb.geometry.attributes.color, sp = s.b.spline, n = colA.count / 2, step = 4, c = new T.Color();
+        let avg = 0; for (let i = 0; i < n; i++) { const sb = Math.min(s.b.sb1 - 3, s.b.sb0 + 3 + i * step), pk = s.a[Math.max(0, Math.min(s.a.length - 1, Math.floor(sb / 4)))]; avg += pk; c.copy(s.fresh).lerp(s.packed, pk * 0.55); colA.setXYZ(i * 2, c.r, c.g, c.b); colA.setXYZ(i * 2 + 1, c.r, c.g, c.b); }
+        colA.needsUpdate = true; avg /= Math.max(1, n); for (const gr of s.grooves) gr.material.opacity = Math.min(0.85, avg * 1.3); void sp; }
+      else if (s.kind === 'lift') { const c = s.c, y = C.carFloor(c); s.car.position.y = y;
+        for (const d of s.doors) { const want = d.which === 'in' ? (c.st === 'wait0' || c.st === 'load') : c.st === 'open1'; d.open += ((want ? 1 : 0) - d.open) * Math.min(1, dt * 6); d.d.position.y = d.y0 + d.open * 4.4; }
+        const st = (c.st === 'wait0' || c.st === 'load') ? 'here' : c.st === 'back' ? 'coming' : 'away', blink = st === 'coming' && Math.floor(t * 4) % 2, key = st + blink + (c.st === 'load' ? 'L' : '');
+        if (key !== s.state) { s.state = key; s.lampM.color.setHex(st === 'here' ? (c.st === 'load' ? 0xf2a71a : 0x3fd16a) : st === 'coming' ? (blink ? 0x3a2a10 : 0xf2a71a) : 0xe0412b).multiplyScalar(2.5); }
+        const dir = c.st === 'go' ? (c.y1 > c.y0 ? 1 : -1) : c.st === 'back' ? (c.y1 > c.y0 ? -1 : 1) : 0; s.arrow.visible = dir !== 0; s.arrow.rotation.z = dir > 0 ? 0 : Math.PI; }
+      else if (s.kind === 'call') { const c = s.v.car, lit = c.called || c.st === 'back'; s.btn.material.color.setHex(lit ? 0x3fd16a : 0xf2c200).multiplyScalar(lit ? 2.4 + Math.sin(t * 10) * 0.6 : 1.6); s.btn.position.y = 0.16 - (s.v.flash > 0.9 ? 0.1 : 0); }
+    }
+  }
   function addArena(Tk) {
     const K = dressKit(Tk, 7373), { rng, m, flat, glow } = K;
     // grandstands along the start straight with a crowd that does the wave
@@ -4131,8 +4733,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     buildWorld(r.trackIndex);
     for (const k of r.karts) addKartView(k);
     for (const b of r.boxes) { const m = KM.buildItemMesh(b.dbl ? 'DOUBLE_ITEM_BOX' : 'ITEM_BOX'); m.position.set(b.x, b.y, b.z); dyn.add(m); boxViews.push({ b, m }); }
-    for (const g of r.gates) { if (g.type === 'TIMED') continue; addGateView(g); if (g.type === 'TIGHT') addGateView(g, g.br.exitGateSb); }
-    addCanalViews(r);
+    for (const g of r.gates) { if (g.type === 'TIMED' || g.type === 'TOLL') continue; addGateView(g); if (g.type === 'TIGHT') addGateView(g, g.br.exitGateSb); }
+    addCanalViews(r); addSkyViews(r);
     for (const e of r.enemies) { if (e.type === 'PENDULUM') { enemyViews.set(e.id, { e, m: pendulumView(e), flashMats: null }); continue; } const m = KM.buildEnemy(e.type); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); dyn.add(m); enemyViews.set(e.id, { e, m, flashMats: null }); }
     if (r.karts[0]) { const k = r.karts.find(q => q.id === pid) || r.karts[0]; cam.pos.set(k.x - Math.sin(k.h) * 9, k.y + 4, k.z - Math.cos(k.h) * 9); }
   }
@@ -4228,7 +4830,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     stepAmbient();
     if (!race) return;
     const t = race.t;
-    updateCanal(dt, t);
+    updateCanal(dt, t); updateSky(dt, t);
     // gate signs
     for (const gv of gateViews) {
       if (gv.kind === 'sign') { const st = passState(gv.br); if (st !== gv.state) { gv.state = st; const good = st === 'ok' || st === 'hit'; gv.icon.material.map = good ? gv.tex.ok : st === 'warn' ? gv.tex.warn : gv.tex.no; gv.icon.material.needsUpdate = true; gv.postM.color.setHex(good ? 0x2f9e4f : st === 'warn' ? 0xe8801e : 0xc8322a); gv.arrows.visible = st === 'ok'; for (const gw of gateViews) if (gw.kind === 'gate' && gw.g.br === gv.br) { if (gw.tint) gw.tint.color.setHex(good ? 0x35b54a : st === 'warn' ? 0xe8801e : 0xe8322b); if (gw.plate) { gw.plate.material.map = good ? gv.tex.ok : st === 'warn' ? gv.tex.warn : gv.tex.no; gw.plate.material.needsUpdate = true; } if (gw.target) gw.target.visible = st === 'hit'; } } }
@@ -4310,7 +4912,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       if (e.type === 'CRAB') { if (ud.clawL) ud.clawL.rotation.z = Math.sin(ph) * 0.3; if (ud.clawR) ud.clawR.rotation.z = -Math.sin(ph) * 0.3; m.rotation.y = e.h + Math.PI / 2; }
       if (e.type === 'CLAM' && ud.lid) ud.lid.rotation.x = -(e.open > 0 ? 0.9 : 0.15 + Math.sin(e.t * 2) * 0.05);
       if (e.type === 'TURRET' && ud.head) { ud.head.rotation.y = e.h - m.rotation.y; if (e.tele && Math.random() < 0.5) emit(e.x, e.y + 1.8, e.z, 0, 1, 0, COL.red, 0.25, 0); }
-      if (e.type === 'ROLLER' && ud.spin) ud.spin.rotation.x += dt * 8;
+      if ((e.type === 'ROLLER' || e.type === 'TUMBLE') && ud.spin) ud.spin.rotation.x += dt * (e.type === 'TUMBLE' ? 6 : 8);
+      if (e.type === 'TUMBLE') m.position.y = e.y + Math.abs(Math.sin(t * 3 + e.id)) * 0.8;
+      if (e.type === 'GOAT' && ud.head) ud.head.rotation.x = Math.sin(t * 1.3 + e.id) * 0.25 - 0.15;
+      if (e.type === 'CART') m.rotation.z = Math.sin(t * 9 + e.id) * 0.04;
       if (e.type === 'BRUTE') { if (ud.armL) ud.armL.rotation.x = Math.sin(ph * 0.6) * 0.6; if (ud.armR) ud.armR.rotation.x = -Math.sin(ph * 0.6) * 0.6; m.position.y = e.y + Math.abs(Math.sin(ph * 0.6)) * 0.3; }
       if (e.type === 'GEYSER' && ud.plume) { ud.plume.visible = !!(e.erupt || e.tele); ud.plume.scale.y = e.erupt ? 14 : 1.5 + Math.sin(t * 30) * 0.3; if (e.tele && Math.random() < 0.5) emit(e.x + (Math.random() - 0.5) * 2, e.y + 0.5, e.z + (Math.random() - 0.5) * 2, 0, 4, 0, COL.white, 0.6, -1); }
       if (e.type === 'MECH') { if (ud.legL) ud.legL.rotation.x = Math.sin(ph) * 0.4; if (ud.legR) ud.legR.rotation.x = -Math.sin(ph) * 0.4; if (ud.beam) ud.beam.visible = !!e.beam; }
@@ -4538,6 +5143,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       case 'LOCK': g.fillStyle = cream; g.fillRect(8, 18, 6, 34); g.fillRect(50, 18, 6, 34); g.save(); g.translate(14, 20); g.rotate(0.5); g.fillRect(0, 0, 16, 30); g.restore(); g.save(); g.translate(50, 20); g.rotate(-0.5); g.fillRect(-16, 0, 16, 30); g.restore(); break;
       case 'BELL': g.fillStyle = cream; g.beginPath(); g.moveTo(18, 44); g.quadraticCurveTo(20, 14, 32, 14); g.quadraticCurveTo(44, 14, 46, 44); g.lineTo(52, 48); g.lineTo(12, 48); g.closePath(); g.fill(); g.beginPath(); g.arc(32, 52, 5, 0, 7); g.fill(); break;
       case 'COIN': g.strokeStyle = cream; g.lineWidth = 5; g.beginPath(); g.arc(32, 32, 18, 0, 7); g.stroke(); g.fillStyle = cream; g.fillRect(29, 22, 6, 20); break;
+      case 'TOLL': g.fillStyle = cream; g.fillRect(8, 14, 12, 40); g.save(); g.translate(20, 24); g.rotate(-0.15); g.fillRect(0, 0, 38, 7); g.restore(); g.strokeStyle = cream; g.lineWidth = 4; g.beginPath(); g.arc(42, 44, 9, 0, 7); g.stroke(); break;
+      case 'ICE': g.strokeStyle = cream; g.lineWidth = 5; for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; g.beginPath(); g.moveTo(32 + Math.cos(a) * 22, 32 + Math.sin(a) * 22); g.lineTo(32 - Math.cos(a) * 22, 32 - Math.sin(a) * 22); g.stroke(); } break;
+      case 'SNOW': g.fillStyle = cream; g.beginPath(); g.moveTo(6, 52); g.lineTo(26, 14); g.lineTo(36, 30); g.lineTo(44, 20); g.lineTo(58, 52); g.closePath(); g.fill(); break;
+      case 'LIFT': g.strokeStyle = cream; g.lineWidth = 5; g.strokeRect(14, 8, 36, 48); g.fillStyle = cream; g.beginPath(); g.moveTo(32, 14); g.lineTo(42, 26); g.lineTo(22, 26); g.closePath(); g.fill(); g.beginPath(); g.moveTo(32, 50); g.lineTo(42, 38); g.lineTo(22, 38); g.closePath(); g.fill(); break;
       case 'WING': g.fillStyle = cream; g.beginPath(); g.moveTo(32, 30); g.lineTo(4, 20); g.lineTo(14, 40); g.closePath(); g.moveTo(32, 30); g.lineTo(60, 20); g.lineTo(50, 40); g.closePath(); g.fill(); g.fillRect(28, 28, 8, 20); break;
       case 'GUN': g.strokeStyle = cream; g.lineWidth = 5; g.beginPath(); g.arc(32, 32, 16, 0, 7); g.stroke(); g.beginPath(); g.moveTo(32, 6); g.lineTo(32, 58); g.moveTo(6, 32); g.lineTo(58, 32); g.stroke(); break;
       case 'EMP': g.fillStyle = cream; g.beginPath(); g.moveTo(36, 6); g.lineTo(18, 36); g.lineTo(30, 36); g.lineTo(24, 58); g.lineTo(46, 26); g.lineTo(34, 26); g.closePath(); g.fill(); break;
@@ -4568,7 +5177,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   function sfx(name, opts) { if (settings.sound && A) A.play(name, opts); }
 
   // ---------- state ----------
-  const G = { screen: 'title', gp: null, race: null, mode: null, player: null, playerDef: 'VANGUARD', kSel: store.get('kSel', 0), tSel: store.get('tSel', 0), paused: false, acc: 0, last: 0, bus: null, feedQ: [], hintsDone: store.get('hints', {}), pitQueue: [], pitOffers: [], spectate: false };
+  const G = { screen: 'title', gp: null, race: null, mode: null, player: null, playerDef: 'VANGUARD', kSel: store.get('kSel', 0), tSel: store.get('tSel', 0), cup: store.get('cup', 0), paused: false, acc: 0, last: 0, bus: null, feedQ: [], hintsDone: store.get('hints', {}), pitQueue: [], pitOffers: [], spectate: false };
   const layers = {};
   function layer(id) { if (!layers[id]) { const l = h('div', 'layer'); l.id = id; app.appendChild(l); layers[id] = l; } return layers[id]; }
   function showLayer(id) { for (const k in layers) layers[k].classList.toggle('on', k === id || (id === 'hud' && k === 'touch' && G.touch)); }
@@ -4672,7 +5281,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       NP.innerHTML = `<h2 class="disp">${tc(d.name)}</h2><div class="role">${d.role}</div>`;
       P.innerHTML = `<div class="stats">${statRows(d.id)}</div><div class="trait"><div class="t">${d.trait}</div><div class="d">${d.drawback}</div></div>`; };
     const grid = h('div', 'tiles'); L.appendChild(grid);
-    const pick = () => { G.playerDef = C.KARTS[G.kSel].id; mode === 'gp' ? startGP() : goTrack(); };
+    const pick = () => { G.playerDef = C.KARTS[G.kSel].id; mode === 'gp' ? goCup() : goTrack(); };
     const items = C.KARTS.map((d, i) => { const t = h('div', 'tile'); t.appendChild(kartBadge(d, matchMedia('(max-width: 720px)').matches ? 48 : 64)); grid.appendChild(t); return tileItem(t, pick, () => draw(i)); });
     botbar(L, 'Pick', 'Back', goTitle);
     setMenu(items, goTitle, Math.min(G.kSel, items.length - 1), phone() ? 5 : 10);
@@ -4701,7 +5310,24 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     const items = C.getTracks().map((_, i) => { const t = h('div', 'tile'); t.appendChild(trackThumb(i, 128, 96)); grid.appendChild(t); return tileItem(t, () => startSingle(), () => draw(i)); });
     const bk = () => { goTitle(); goSelect('single'); };
     botbar(L, 'Race', 'Back', bk);
-    setMenu(items, bk, Math.min(G.tSel, items.length - 1), phone() ? 3 : 5);
+    setMenu(items, bk, Math.min(G.tSel, items.length - 1), 4);
+    showLayer('track');
+  }
+  // ---------- CUP (Grand Prix) ----------
+  function goCup() {
+    G.screen = 'cup'; G.lr = null;
+    const L = layer('track'); L.innerHTML = '';
+    topbar(L, 'Choose a Cup', 'Grand Prix');
+    const NP = h('div', 'nameplate trk'); L.appendChild(NP);
+    const P = h('div', 'kinfo plate'); L.appendChild(P);
+    const draw = i => { G.cup = i; store.set('cup', i); const cup = C.CUPS[i]; R.showroom(cup.tracks[0], [{ defId: G.playerDef, upgrades: [] }], { s: 30 });
+      NP.innerHTML = `<h2 class="disp">${tc(cup.name)}</h2><div class="role">${cup.blurb}</div>`;
+      P.innerHTML = `<div class="lbl">Courses</div><div class="cuts col">${cup.tracks.map((ti, j) => `<div class="cut"><span class="num">${j + 1}</span><span>${C.getTracks()[ti].name}</span></div>`).join('')}</div>`; };
+    const grid = h('div', 'tiles trk cup'); L.appendChild(grid);
+    const items = C.CUPS.map((cup, i) => { const t = h('div', 'tile'); const q = h('div', 'quad'); cup.tracks.forEach(ti => q.appendChild(trackThumb(ti, 96, 64))); t.appendChild(q); t.appendChild(h('div', 'cupname', tc(cup.name))); grid.appendChild(t); return tileItem(t, () => startGP(), () => draw(i)); });
+    const bk = () => { goTitle(); goSelect('gp'); };
+    botbar(L, 'Race', 'Back', bk);
+    setMenu(items, bk, Math.min(G.cup || 0, items.length - 1), 2);
     showLayer('track');
   }
   // ---------- OPTIONS ----------
@@ -4734,7 +5360,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       if (n === 'WEAPON_FIRE' && mine) sfx(p.w === 'PLASMA_MORTAR' ? 'mortar' : p.w === 'HORN' ? 'horn' : 'cannon');
       if (n === 'SPINOUT_START' && mine) { sfx(p.kind === 'burnout' ? 'burnout' : 'hit'); hudHit(); }
       if (n === 'SHORTCUT_ENTER' && mine) hintDone('cut');
-      if (n === 'SHORTCUT_DENIED' && mine && p.gate !== 'TIMED') { banner(p.gate === 'NARROW' ? 'TOO WIDE' : 'LOCKED', true, 900); }
+      if (n === 'SHORTCUT_DENIED' && mine && p.gate !== 'TIMED') { const br = G.race.T.byId[p.branch]; banner(p.gate === 'NARROW' ? 'TOO WIDE' : p.gate === 'TOLL' ? 'NEED ' + (br ? br.cost : '') + ' COINS' : 'LOCKED', true, 900); }
+      if (n === 'TOLL_PAID' && mine) sfx('toll');
+      if (n === 'SLIDE' && G.race) { const me = G.race.karts.find(q => q.id === G.player), d = me ? Math.hypot(me.x - p.x, me.z - p.z) : 999; if (d < 220) sfx('avalanche', { v: 0.32 * (1 - d / 240) }); }
+      if (n === 'LIFT' && G.race && p.st !== 'go' && p.st !== 'back') { const me = G.race.karts.find(q => q.id === G.player), c = G.race.cars.find(q => q.br.id === p.br), P = c && c.br.spline.sample(c.a), d = me && P ? Math.hypot(me.x - P.x, me.z - P.z) : 999; if (d < 70) sfx('liftding', { v: 0.14 * (1 - d / 80) }); }
       if (n === 'LOCK_PHASE' && G.race) { const me = G.race.karts.find(q => q.id === G.player), d = me ? Math.hypot(me.x - p.x, me.z - p.z) : 999; if (d < 160) sfx('bell', { v: 0.16 * (1 - d / 180) }); }
       if (n === 'LEVER_PULL' && G.race) { const me = G.race.karts.find(q => q.id === G.player); if (me && Math.hypot(me.x - p.x, me.z - p.z) < 60) sfx('lever'); }
       if (n === 'LAP_COMPLETE' && mine) { banner(p.final ? 'Final Lap' : 'LAP ' + p.lap, p.final ? true : false, 1400);
@@ -4750,10 +5379,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   const near = p => { const k = G.race && G.race.karts.find(q => q.id === G.player); return k && (k.x - p.x) ** 2 + (k.z - p.z) ** 2 < 2500; };
   const kname = id => { const k = G.race.karts.find(q => q.id === id); return k ? k.def.name.split(' ')[0] : '?'; };
 
-  function startGP() { G.gp = C.createGP({ playerDef: G.playerDef, seed: (Date.now() & 0xffff) + 1 }); G.gp.bus = newBus(); G.bus = G.gp.bus; startRace(); }
+  function startGP() { G.gp = C.createGP({ playerDef: G.playerDef, cup: G.cup || 0, seed: (Date.now() & 0xffff) + 1 }); G.gp.bus = newBus(); G.bus = G.gp.bus; startRace(); }
   function startSingle() { G.gp = null; const bus = newBus(); G.bus = bus; const setups = C.pickField(G.playerDef).map((id, i) => ({ id: i, defId: id, upgrades: [], isPlayer: id === G.playerDef, skill: 0.9 + Math.random() * 0.09 })); const p = setups.splice(setups.findIndex(s => s.isPlayer), 1)[0]; setups.splice(4, 0, p); beginRace(G.tSel, setups, bus); }
   function startSpectate() { G.gp = null; G.spectate = true; const bus = newBus(); G.bus = bus; const setups = C.pickField(null).map((id, i) => ({ id: i, defId: id, upgrades: [], skill: 0.93 + Math.random() * 0.06 })); beginRace(Math.floor(Math.random() * C.getTracks().length), setups, bus); }
-  function startRace() { const gp = G.gp; beginRace(gp.raceIdx, C.gpSetups(gp), gp.bus); }
+  function startRace() { const gp = G.gp; beginRace(C.gpTrack(gp), C.gpSetups(gp), gp.bus); }
   function beginRace(ti, setups, bus) {
     R.endShowroom();
     const race = C.createRace({ trackIndex: ti, karts: setups, seed: (Date.now() & 0xffff) + ti, bus });
@@ -4901,7 +5530,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     const f = H.mmCache.f; g.lineJoin = g.lineCap = 'round';
     const line = (sp, a, b, col, w, dash) => { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); for (let s = a; s <= b; s += 6) { const p = sp.sample(Math.min(s, b)); const [x, y] = f(p.x, p.z); s === a ? g.moveTo(x, y) : g.lineTo(x, y); } if (sp.closed) g.closePath(); g.stroke(); g.setLineDash([]); };
     line(r.T.main, 0, r.T.main.length, '#2e4257', 11); line(r.T.main, 0, r.T.main.length, '#ffffff', 6);
-    for (const b of r.T.branches) { const fit = C.routeFit(me.stats, b), gt = b.gateType === 'TIMED' && r.gates.find(q => q.br === b), ok = gt ? C.lockOpen(gt.lock, gt.role, 0) : fit ? fit.ok : C.hasAccessTags(me.stats.tags, b); line(b.spline, b.sb0, b.sb1, '#2e4257', 7); line(b.spline, b.sb0, b.sb1, ok ? '#3cae4a' : fit ? '#f08a24' : '#e5483b', 3, ok ? null : [3, 5]); }
+    for (const b of r.T.branches) { const fit = C.routeFit(me.stats, b), gt = b.gateType === 'TIMED' && r.gates.find(q => q.br === b), lc = b.car && r.cars[b.carIdx], ok = gt ? C.lockOpen(gt.lock, gt.role, 0) : b.gateType === 'TOLL' ? (me.coins >= b.cost || me.stats.tags.has('SMASH')) : lc ? (lc.st === 'wait0' || lc.st === 'load') : fit ? fit.ok : C.hasAccessTags(me.stats.tags, b); line(b.spline, b.sb0, b.sb1, '#2e4257', 7); line(b.spline, b.sb0, b.sb1, ok ? '#3cae4a' : fit ? '#f08a24' : '#e5483b', 3, ok ? null : [3, 5]); }
     const p0 = r.T.main.sample(0), [sx, sy] = f(p0.x, p0.z); g.fillStyle = '#2e4257'; g.fillRect(sx - 7, sy - 3, 14, 6);
     for (const k of r.karts.slice().sort((a, b) => (a.id === me.id) - (b.id === me.id))) { const [x, y] = f(k.x, k.z); g.strokeStyle = '#2e4257'; g.lineWidth = 3; if (k.id === me.id) { g.save(); g.translate(x, y); g.rotate(-k.h + Math.PI); g.beginPath(); g.moveTo(0, -10); g.lineTo(8, 7); g.lineTo(-8, 7); g.closePath(); g.fillStyle = '#1aa7e6'; g.fill(); g.stroke(); g.restore(); } else { g.fillStyle = hex(k.def.colors[0]); g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill(); g.stroke(); } }
   }
@@ -4937,16 +5566,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     // AI drafts happen now; log their visible parts
     G.aiLog = [];
     for (const id of gp.history[gp.history.length - 1].order) { const e = gp.roster[id]; if (!e.alive || e.isPlayer) continue; const got = C.aiDraft(gp, e, result.picks[id]); if (got.length) G.aiLog.push(`<b>${e.name.split(' ')[0]}</b> ${got.map(u => C.UPG_BY_ID[u].name).join(', ')}`); }
-    R.showroom(gp.raceIdx, [me], { s: 130 });
+    R.showroom(C.gpTrack(gp), [me], { s: 130 });
     pitDraw();
   }
   function pitDraw() {
     const gp = G.gp, me = gp.roster.find(e => e.isPlayer), L = layer('pit'); L.innerHTML = '';
     topbar(L, 'Pit Stop', G.pitDone < G.pitPicks ? `Pick ${G.pitDone + 1} of ${G.pitPicks}` : 'Ready');
     const box = h('div', 'pit'); L.appendChild(box);
-    const intel = C.trackIntel(gp.raceIdx), meStats = C.computeStats(me.defId, me.upgrades);
+    const intel = C.trackIntel(C.gpTrack(gp)), meStats = C.computeStats(me.defId, me.upgrades);
     const ic = h('div', 'intel plate'); const ici = ic; ici.innerHTML = `<div class="nm">Next: ${tc(intel.name)}</div><div class="hz">${intel.hazards.join(' / ')}</div>`;
-    const cuts = h('div', 'cuts'); intel.cuts.forEach(c => { const b = C.getTracks()[gp.raceIdx].branches.find(x => x.name === c.name); const fit = C.routeFit(meStats, b), ok = fit ? fit.ok : C.hasAccessTags(meStats.tags, b), word = fit ? fit.word : ok ? 'OPEN' : 'LOCKED'; const d = h('div', 'cut'); d.appendChild(iconCanvas(c.icon, 32)); d.appendChild(h('span', '', `<span style="color:${ok ? 'var(--sem-green)' : fit ? 'var(--sem-yellow)' : 'var(--sem-red)'}">${word}</span>`)); cuts.appendChild(d); }); ici.appendChild(cuts); box.appendChild(ic);
+    const cuts = h('div', 'cuts'); intel.cuts.forEach(c => { const b = C.getTracks()[C.gpTrack(gp)].branches.find(x => x.name === c.name); const fit = C.routeFit(meStats, b), ok = fit ? fit.ok : C.hasAccessTags(meStats.tags, b), word = fit ? fit.word : ok ? 'OPEN' : 'LOCKED'; const d = h('div', 'cut'); d.appendChild(iconCanvas(c.icon, 32)); d.appendChild(h('span', '', `<span style="color:${ok ? 'var(--sem-green)' : fit ? 'var(--sem-yellow)' : 'var(--sem-red)'}">${word}</span>`)); cuts.appendChild(d); }); ici.appendChild(cuts); box.appendChild(ic);
     const items = [];
     if (G.pitDone < G.pitPicks) {
       const offers = G.pitOffers = C.makeOffers(gp, me, gp.rng, G.pitPicks > 1);
@@ -4954,7 +5583,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       offers.forEach(u => {
         const r = C.slotFor(me, u); const el = h('div', 'offer plate hit');
         const deltas = Object.entries(u.mods).map(([k, v]) => `<span class="${v > 0 ? 'pos2' : 'neg'}">${v > 0 ? '+' : ''}${v} ${k.toUpperCase()}</span>`).join(' ');
-        const unlock = u.tag ? C.getTracks()[gp.raceIdx].branches.filter(b => { if (!b.requiredTags.includes(u.tag)) return false; const f = C.routeFit(meStats, b); return f ? !f.ok : !C.hasAccessTags(meStats.tags, b); }).map(b => (C.routeFit(meStats, b) ? 'Faster on ' : 'Opens ') + b.name) : [];
+        const unlock = u.tag ? C.getTracks()[C.gpTrack(gp)].branches.filter(b => { if (!b.requiredTags.includes(u.tag)) return false; const f = C.routeFit(meStats, b); return f ? !f.ok : !C.hasAccessTags(meStats.tags, b); }).map(b => (C.routeFit(meStats, b) ? 'Faster on ' : 'Opens ') + b.name) : [];
         const em = h('div', 'em'); em.appendChild(emblem(u, 56)); el.appendChild(em);
         el.appendChild(h('div', 'tx', `<div class="nm">${u.name}</div><div class="dl">${deltas}</div>${unlock.length ? `<div class="un">${unlock[0]}</div>` : ''}<div class="ds">${u.desc}</div>${r.replaced ? `<div class="neg">Replaces ${C.UPG_BY_ID[r.replaced].name}</div>` : ''}`));
         const it = { el, onFocus: () => R.showroomPreview(0, me, u.id), act: () => { C.equip(gp, me, u.id); G.pitDone++; R.showroomRefresh(0, me); R.showroomPop(0, u.id); pitDraw(); } };
@@ -4978,7 +5607,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     box.appendChild(h('h1', 'disp' + (survived && !won && champ ? '' : survived ? '' : ' danger'), won ? 'You win<br>the Cup!' : survived ? (champ ? champ.name.split(' ')[0] + '<br>wins' : 'Cup over') : 'Knocked<br>out'));
     const kv = h('div', 'kv');
     const stat = (v, l) => kv.appendChild(h('div', 'plate', `<div class="v num">${v}</div><div class="l">${l}</div>`));
-    stat((gp.raceIdx) + '/' + C.getTracks().length, 'RACES'); stat(ORD(me.results[me.results.length - 1]), 'Last finish'); stat(me.drafted, 'PARTS');
+    stat((gp.raceIdx) + '/' + gp.cup.length, 'RACES'); stat(ORD(me.results[me.results.length - 1]), 'Last finish'); stat(me.drafted, 'PARTS');
     box.appendChild(kv);
     const m = h('div', 'menu hrow'); const items = [btn('Retry', 'primary', () => startGP()), btn('Title', '', goTitle)]; items.forEach(i => m.appendChild(i.el)); box.appendChild(m);
     L.appendChild(box); botbar(L, 'OK', 'Title', goTitle); setMenu(items, goTitle, 0, 2); showLayer('over');
