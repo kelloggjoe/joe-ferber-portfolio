@@ -128,7 +128,7 @@ canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 .trait { margin-top: 14px; border-top: 2px solid var(--rim); padding-top: 10px; line-height: 1.35; }
 .trait .t { font-weight: 800; }
 .trait .d { color: var(--ink2); margin-top: 4px; }
-.tiles { position: absolute; left: 50%; bottom: calc(56px + 24px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; grid-template-columns: repeat(8, 84px); gap: 12px; padding: 12px; border-radius: 34px; background: rgba(255, 255, 255, 0.55); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), 0 8px 24px rgba(20, 60, 90, 0.12); }
+.tiles { position: absolute; left: 50%; bottom: calc(56px + 24px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; grid-template-columns: repeat(10, 80px); gap: 10px; padding: 12px; border-radius: 34px; background: rgba(255, 255, 255, 0.55); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), 0 8px 24px rgba(20, 60, 90, 0.12); }
 .tiles.trk { grid-template-columns: repeat(5, 136px); }
 .tile { position: relative; height: 84px; background: var(--panel); border: 2px solid var(--rim); border-radius: 22px; box-shadow: var(--sh); cursor: pointer; transition: transform 180ms var(--pop), box-shadow 160ms linear, border-color 160ms linear; display: grid; place-items: center; overflow: hidden; }
 .tiles.trk .tile { height: 100px; }
@@ -322,7 +322,7 @@ canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
   .nameplate { left: var(--sx); right: var(--sx); transform: none; white-space: normal; }
   .nameplate .role { font-size: 13px; padding: 2px 12px; }
   .nameplate.trk { bottom: calc(50px + 210px + env(safe-area-inset-bottom)); }
-  .tiles { grid-template-columns: repeat(4, 64px); gap: 8px; padding: 10px; border-radius: 26px; bottom: calc(50px + 18px + env(safe-area-inset-bottom)); }
+  .tiles { grid-template-columns: repeat(5, 58px); gap: 6px; padding: 10px; border-radius: 26px; bottom: calc(50px + 18px + env(safe-area-inset-bottom)); }
   .tile { height: 64px; border-radius: 18px; }
   .tiles.trk { grid-template-columns: repeat(3, 108px); }
   .tiles.trk .tile { height: 72px; }
@@ -511,23 +511,29 @@ const wrapDelta = (a, L) => { let d = a % L; if (d > L / 2) d -= L; if (d < -L /
 
 // ===== Roster, upgrades, items =====
 const KARTS = [
-  { id: 'VANGUARD', name: 'VANGUARD MK-IV', team: 'Team Apex', role: 'Balanced Tactician', shape: 'vanguard', colors: [0xd62828, 0xf4f1ea],
-    st: { spd: 7, acc: 7, wt: 6, hnd: 7, trc: 7, mt: 7, arm: 6 }, tags: [], trait: 'Adaptive Hardpoint: +1 Wildcard slot, Tier-1 mods add no mass.', drawback: 'No specialty until upgraded.' },
-  { id: 'RIPTIDE', name: 'RIPTIDE SKIFF', team: 'Team Pelagic', role: 'Amphibious Hovercraft', shape: 'skiff', colors: [0x12a39a, 0xff7a59],
-    st: { spd: 7, acc: 6, wt: 4, hnd: 6, trc: 5, mt: 7, arm: 5 }, tags: ['HOVER_WATER', 'HOVER_ALL'], trait: 'Hover Cushion: ignores water, sand, oil and lava.', drawback: 'Loose grip on dry asphalt; easily shoved.' },
-  { id: 'IRONCLAD', name: 'IRONCLAD BULLDOZER', team: 'Team Forge', role: 'Heavy Rammer', shape: 'bulldozer', colors: [0xd9631e, 0x4a4f57],
-    st: { spd: 9, acc: 4, wt: 10, hnd: 4, trc: 6, mt: 4, arm: 10 }, tags: ['SMASH'], trait: 'Siege Bumper: smashes barricades and weak enemies at speed.', drawback: 'Sluggish launch, slow MT, wide turns.' },
-  { id: 'WASP', name: 'WASP ZERO', team: 'Team Hornet', role: 'Featherweight Drifter', shape: 'wasp', colors: [0xe8e017, 0x1d1d1f],
-    st: { spd: 6, acc: 9, wt: 2, hnd: 10, trc: 8, mt: 10, arm: 3 }, tags: ['NARROW'], trait: 'Apex Micro-Frame: +25% MT charge, 0.72x width.', drawback: 'Fragile hull, lowest top speed.' },
-  { id: 'DUNE', name: 'DUNE-RIPPER 4x4', team: 'Team Outland', role: 'All-Terrain Crawler', shape: 'dune', colors: [0xc8922a, 0x5d6b2f],
-    st: { spd: 6, acc: 8, wt: 7, hnd: 7, trc: 10, mt: 6, arm: 7 }, tags: ['OFFROAD'], trait: 'Knobby Torque: no off-road loss, oil-proof.', drawback: 'Lower asphalt speed, short trick air.' },
-  { id: 'GALE', name: 'GALE STRIDER', team: 'Team Zephyr', role: 'Aero Jump-Glider', shape: 'gale', colors: [0x4aa8e8, 0xd5dbe3],
-    st: { spd: 7, acc: 7, wt: 4, hnd: 8, trc: 6, mt: 8, arm: 4 }, tags: ['GLIDE'], trait: 'Aero-Wings: glides off ramps, +35% trick boost.', drawback: 'Thin armor, light frame.' },
-  { id: 'SCRAPPER', name: 'SCRAPPER GUN-RIG', team: 'Team Ordnance', role: 'Combat Chassis', shape: 'scrapper', colors: [0xa63a26, 0xc9a43b],
-    st: { spd: 7, acc: 6, wt: 7, hnd: 6, trc: 6, mt: 5, arm: 8 }, tags: ['WEAPON_LIGHT'], trait: 'Nose Pea-Shooter (F): pops enemies and bananas.', drawback: 'Drag slows MT; turret overheats in drifts.' },
-  { id: 'VOLT', name: 'VOLT RUNNER', team: 'Team Dynamo', role: 'Momentum Specialist', shape: 'volt', colors: [0xf2b705, 0x3d4652],
-    st: { spd: 8, acc: 8, wt: 5, hnd: 7, trc: 6, mt: 8, arm: 4 }, tags: [], trait: 'Capacitor Draft: 2.5x coin magnet, faster slipstream, +1 coin per SMT/UMT.', drawback: 'Drops 5 coins when hit.' },
+  { id: 'VANGUARD', name: 'SLICE RUNNER', team: 'Pronto Pies', role: 'Pizza Delivery Hatchback', shape: 'hatch', colors: [0xd62828, 0xf4f1ea],
+    st: { spd: 7, acc: 7, wt: 6, hnd: 7, trc: 7, mt: 7, arm: 6 }, tags: [], trait: '30 Minutes or Less: +1 Wildcard slot, Tier-1 mods add no mass.', drawback: 'No specialty until upgraded.' },
+  { id: 'RIPTIDE', name: 'BAYOU BLASTER', team: 'Swampside', role: 'Swamp Airboat', shape: 'airboat', colors: [0x3f8a4a, 0xe8d6a0],
+    st: { spd: 7, acc: 6, wt: 4, hnd: 6, trc: 5, mt: 7, arm: 5 }, tags: ['HOVER_WATER', 'HOVER_ALL'], trait: 'Flat Bottom: skims water, sand, oil and lava.', drawback: 'Slides on dry asphalt; easily shoved.' },
+  { id: 'IRONCLAD', name: 'LONGHAUL', team: 'Interstate', role: 'Big Rig', shape: 'rig', colors: [0x2f5fa8, 0xe2e4e2],
+    st: { spd: 9, acc: 4, wt: 10, hnd: 4, trc: 6, mt: 4, arm: 10 }, tags: ['SMASH'], trait: 'Eighteen Wheels of Momentum: flattens barricades and weak enemies at speed.', drawback: 'Slow to get rolling, wide turns.' },
+  { id: 'WASP', name: 'REDLINE', team: 'Two-Stroke', role: 'Sport Motorbike', shape: 'bike', colors: [0xe8e017, 0x1d1d1f],
+    st: { spd: 6, acc: 9, wt: 2, hnd: 10, trc: 8, mt: 10, arm: 3 }, tags: ['NARROW'], trait: 'Two Wheels: +25% MT charge, slips through any gap.', drawback: 'Fragile, lowest top speed.' },
+  { id: 'DUNE', name: 'MUDCAT', team: 'Back Forty', role: 'ATV Quad', shape: 'atv', colors: [0xc8922a, 0x5d6b2f],
+    st: { spd: 6, acc: 8, wt: 7, hnd: 7, trc: 10, mt: 6, arm: 7 }, tags: ['OFFROAD'], trait: 'Knobby Tyres: no off-road loss, oil-proof.', drawback: 'Lower asphalt speed, short trick air.' },
+  { id: 'GALE', name: 'VELOCE GT', team: 'Scuderia Ventura', role: 'Supercar', shape: 'gt', colors: [0x4aa8e8, 0xf4f1ea],
+    st: { spd: 7, acc: 7, wt: 4, hnd: 8, trc: 6, mt: 8, arm: 4 }, tags: ['GLIDE'], trait: 'Active Aero: the wing glides off ramps, +35% trick boost.', drawback: 'Thin panels, light frame.' },
+  { id: 'SCRAPPER', name: 'SHERMANATOR', team: 'Motor Pool', role: 'Light Tank', shape: 'tank', colors: [0x6b7a3a, 0xc9b98a],
+    st: { spd: 7, acc: 6, wt: 7, hnd: 6, trc: 6, mt: 5, arm: 8 }, tags: ['WEAPON_LIGHT'], trait: 'Main Gun (F): pops enemies and bananas.', drawback: 'Treads drag the mini-turbo.' },
+  { id: 'VOLT', name: 'MR. SPRINKLES', team: 'Sundae Service', role: 'Ice Cream Truck', shape: 'icecream', colors: [0xf4f1ea, 0xf06a9a],
+    st: { spd: 8, acc: 8, wt: 5, hnd: 7, trc: 6, mt: 8, arm: 4 }, tags: [], trait: 'The Jingle: 2.5x coin magnet, faster slipstream, +1 coin per SMT/UMT.', drawback: 'Drops 5 coins when hit.' },
+  { id: 'TACO', name: 'EL FUEGO', team: 'Taqueria Movil', role: 'Taco Truck', shape: 'taco', colors: [0x2f9e5a, 0xd8322a],
+    st: { spd: 7, acc: 5, wt: 8, hnd: 5, trc: 6, mt: 5, arm: 8 }, tags: [], trait: 'Two for One: every item box hands out 2 items.', drawback: 'Heavy and slow to rotate.' },
+  { id: 'MONSTER', name: 'STOMPZILLA', team: 'Arena Crush', role: 'Monster Truck', shape: 'monster', colors: [0x8a3fd1, 0x3fd16a],
+    st: { spd: 7, acc: 6, wt: 9, hnd: 5, trc: 9, mt: 5, arm: 7 }, tags: ['HIGH_JUMP'], trait: 'Crush Hop: jump-jet vault over barricades and gaps.', drawback: 'Top-heavy: longer spinouts.' },
 ];
+// a race fields 8: you plus seven drawn from the rest of the parade
+function pickField(playerDef, rng) { const r = rng || Math.random, ids = KARTS.map(k => k.id).filter(id => id !== playerDef); for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; } return (playerDef ? [playerDef] : []).concat(ids).slice(0, 8); }
 const KART_BY_ID = {}; KARTS.forEach(k => KART_BY_ID[k.id] = k);
 
 const UPGRADES = [
@@ -582,12 +588,12 @@ function computeStats(defId, upgrades) {
     if (u.tag) tags.add(u.tag); fx[id] = 1;
   }
   for (const k in st) st[k] = clamp(st[k], 1, 12);
-  const width = (defId === 'WASP' || fx.SLIM_CHASSIS_KIT) ? 0.72 : (defId === 'IRONCLAD' ? 1.12 : 1);
+  const width = (defId === 'WASP' || fx.SLIM_CHASSIS_KIT) ? 0.72 : (defId === 'IRONCLAD' ? 1.12 : defId === 'TACO' || defId === 'MONSTER' ? 1.08 : 1);
   return {
     st, tags, fx, width,
     top: 32 + (st.spd - 1) * 0.667, accel: 9 + st.acc * 1.6, turn: 1.75 + st.hnd * 0.14, grip: 0.6 + st.trc * 0.04,
     mtMul: (0.85 + st.mt * 0.03) * (defId === 'WASP' ? 1.25 : 1) * (fx.DRIFT_GYRO ? 1.2 : 1) * (defId === 'SCRAPPER' ? 0.92 : 1),
-    stunMul: (1.3 - st.arm * 0.05) * (defId === 'WASP' ? 1.25 : 1) * (fx.REINFORCED_ROLLCAGE ? 0.6 : 1) * (fx.SUPERCHARGER_BLOCK ? 0.65 : 1),
+    stunMul: (1.3 - st.arm * 0.05) * (defId === 'WASP' ? 1.25 : 1) * (fx.REINFORCED_ROLLCAGE ? 0.6 : 1) * (fx.SUPERCHARGER_BLOCK ? 0.65 : 1) * (defId === 'MONSTER' ? 1.2 : 1),
     mass: st.wt, coinCap: fx.COIN_MAGNET_ARRAY ? 15 : 10,
     magnet: fx.COIN_MAGNET_ARRAY ? 3.5 : (defId === 'VOLT' ? 2.5 : 1),
     coinDrop: fx.REINFORCED_ROLLCAGE ? 1 : (defId === 'VOLT' ? 5 : 3),
@@ -1361,7 +1367,7 @@ function rollItem(race, k, other) {
 }
 function giveBox(race, k, dbl) {
   if (k.roll || (k.items[0] && k.items[1])) return;
-  const n = (dbl || k.stats.fx.DOUBLE_HOPPER) ? (k.items[0] ? 1 : 2) : 1, res = [];
+  const n = (dbl || k.stats.fx.DOUBLE_HOPPER || k.defId === 'TACO') ? (k.items[0] ? 1 : 2) : 1, res = [];
   let other = k.items[0] ? k.items[0].type : null;
   for (let i = 0; i < n; i++) { const it = rollItem(race, k, other); res.push(it); other = it.type; }
   k.roll = { t: TUNING.rollTime, res };
@@ -1890,7 +1896,7 @@ function aiInput(race, k) {
 // ===== Elimination Grand Prix =====
 function createGP(opts) {
   const rng = mulberry32(opts.seed || 1234), bus = opts.bus || new GameBus();
-  const roster = KARTS.map((d, i) => ({
+  const roster = pickField(opts.playerDef, rng).map(id => KART_BY_ID[id]).map((d, i) => ({
     id: i, defId: d.id, name: d.name, isPlayer: opts.playerDef === d.id, upgrades: [], mounts: {}, drafted: 0, alive: true,
     skill: 0.9 + rng() * 0.09, results: [],
   }));
@@ -1965,7 +1971,7 @@ function aiDraft(gp, entry, count) {
 function trackIntel(i) { const t = getTracks()[i]; return { name: t.name, intel: t.intel, hazards: t.hazards, cuts: t.branches.map(b => ({ name: b.name, icon: b.icon, tags: b.requiredTags, gate: b.gateType })) }; }
 
 const CoreSim = { FIXED_DT, TUNING, EVENTS, GameBus, Spline, SURF, KARTS, KART_BY_ID, UPGRADES, UPG_BY_ID, SLOTS, ITEMS, ITEM_TABLES, TRAILABLE,
-  computeStats, getTracks, createRace, step, splOf, brOf, rollItem, gatePass, aiInput, hasAccessTags, routeFit, lockOpen, createGP, gpSetups, finishRace, makeOffers, equip, slotFor, aiDraft, aiDraftPick, trackIntel, mulberry32, wrapDelta };
+  computeStats, getTracks, createRace, step, splOf, brOf, rollItem, gatePass, aiInput, hasAccessTags, routeFit, lockOpen, pickField, createGP, gpSetups, finishRace, makeOffers, equip, slotFor, aiDraft, aiDraftPick, trackIntel, mulberry32, wrapDelta };
 if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; else root.CoreSim = CoreSim;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -2092,7 +2098,28 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     scrapper: { tw: 0.62, wf: [0.26, 0.26], wr: [0.3, 0.3], fz: 0.6, rz: -0.58, seat: [0.5, -0.2], hw: 0.52,
       ex: [[0.34, 0.95, -0.72], [-0.34, 0.95, -0.72]], nose: [0.38, 1.02], roof: 1.42, rear: [0.6, -0.98], core: [0.66, 0.36], side: 0.42, wild: [0.75, -0.72] },
     volt: { tw: 0.6, wf: [0.24, 0.24], wr: [0.27, 0.27], fz: 0.62, rz: -0.6, seat: [0.42, -0.15], hw: 0.5,
-      ex: [[0.18, 0.4, -1.0], [-0.18, 0.4, -1.0]], nose: [0.38, 1.02], roof: 1.34, rear: [0.58, -0.98], core: [0.6, 0.4], side: 0.42, wild: [0.7, -0.7] }
+      ex: [[0.18, 0.4, -1.0], [-0.18, 0.4, -1.0]], nose: [0.38, 1.02], roof: 1.34, rear: [0.58, -0.98], core: [0.6, 0.4], side: 0.42, wild: [0.7, -0.7] },
+    // ---- the parade: every chassis a different kind of vehicle ----
+    hatch: { tw: 0.56, wf: [0.24, 0.22], wr: [0.24, 0.22], fz: 0.62, rz: -0.62, seat: [0.3, -0.05], ds: 0.78, hw: 0.55, noSeat: 1,
+      ex: [[0.3, 0.26, -0.98]], nose: [0.36, 1.0], roof: 1.14, rear: [0.6, -0.98], core: [0.5, 0.2], side: 0.5, wild: [1.2, -0.55] },
+    airboat: { tw: 0.6, wf: null, wr: null, fz: 0.6, rz: -0.6, seat: [0.78, 0.18], hw: 0.6, noSeat: 1,
+      ex: [], nose: [0.32, 1.08], roof: 1.6, rear: [0.5, -1.05], core: [0.45, 0.45], side: 0.36, wild: [0.6, -0.35] },
+    rig: { tw: 0.58, wf: [0.3, 0.26], wr: [0.33, 0.3], fz: 0.78, rz: -0.48, seat: [0.62, 0.72], ds: 0.74, hw: 0.6, noSeat: 1, noBumper: 1, vertEx: 1,
+      ex: [[0.5, 1.9, 0.32], [-0.5, 1.9, 0.32]], nose: [0.5, 1.32], roof: 1.7, rear: [0.7, -1.34], core: [1.0, -0.4], side: 0.7, wild: [1.72, -0.5] },
+    bike: { tw: 0.02, wf: [0.3, 0.16], wr: [0.32, 0.2], fz: 0.78, rz: -0.66, seat: [0.5, -0.22], lean: 0.5, hw: 0.22, noSeat: 1, noBumper: 1,
+      ex: [[0.16, 0.34, -0.86]], nose: [0.66, 0.96], roof: 1.28, rear: [0.62, -0.86], core: [0.48, 0.2], side: 0.42, wild: [0.75, -0.6] },
+    atv: { tw: 0.56, wf: [0.33, 0.32], wr: [0.35, 0.34], fz: 0.62, rz: -0.58, seat: [0.66, -0.15], hw: 0.48, noSeat: 1, knob: [1, 1],
+      ex: [[0.24, 0.5, -0.92]], nose: [0.72, 0.98], roof: 1.7, rear: [0.82, -0.9], core: [0.62, 0.3], side: 0.6, wild: [0.95, -0.7] },
+    gt: { tw: 0.62, wf: [0.25, 0.28], wr: [0.27, 0.34], fz: 0.66, rz: -0.62, seat: [0.16, -0.12], ds: 0.82, hw: 0.56, noSeat: 1,
+      ex: [[0.22, 0.26, -1.06], [-0.22, 0.26, -1.06]], nose: [0.24, 1.08], roof: 0.92, rear: [0.5, -1.04], core: [0.38, 0.45], side: 0.32, wild: [0.98, -0.88] },
+    tank: { tw: 0.5, wf: [0.19, 0.16], wr: [0.19, 0.16], fz: 0.55, rz: -0.55, seat: [0.98, -0.12], ds: 0.8, hw: 0.66, noSeat: 1, noBumper: 1,
+      ex: [[0.4, 0.72, -1.02], [-0.4, 0.72, -1.02]], nose: [0.62, 1.1], roof: 1.62, rear: [0.6, -1.06], core: [0.6, -0.3], side: 0.66, wild: [1.25, -0.55] },
+    icecream: { tw: 0.58, wf: [0.27, 0.24], wr: [0.29, 0.28], fz: 0.66, rz: -0.6, seat: [0.42, 0.42], ds: 0.74, hw: 0.58, noSeat: 1,
+      ex: [[0.32, 0.3, -1.04]], nose: [0.4, 1.06], roof: 1.48, rear: [0.7, -1.06], core: [0.75, -0.3], side: 0.8, wild: [2.2, -0.4] },
+    taco: { tw: 0.6, wf: [0.28, 0.26], wr: [0.3, 0.3], fz: 0.74, rz: -0.66, seat: [0.42, 0.56], ds: 0.74, hw: 0.6, noSeat: 1, vertEx: 1,
+      ex: [[-0.46, 1.62, -0.9]], nose: [0.4, 1.18], roof: 1.52, rear: [0.7, -1.18], core: [0.8, -0.35], side: 0.82, wild: [2.05, -0.75] },
+    monster: { tw: 0.78, wf: [0.52, 0.42], wr: [0.52, 0.42], fz: 0.7, rz: -0.66, seat: [1.12, -0.05], ds: 0.74, hw: 0.58, noSeat: 1, knob: [1, 1],
+      ex: [[0.3, 1.0, -1.02], [-0.3, 1.0, -1.02]], nose: [1.0, 1.02], roof: 1.95, rear: [1.0, -1.0], core: [1.1, 0.2], side: 1.0, wild: [2.0, -0.6] }
   };
 
   // ---------- body builders ----------
@@ -2199,6 +2226,138 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     }
   };
 
+  // glass helper and a few common parts for the parade bodies
+  function glass() { return mat(0x9ec9e6, { op: 0.42, r: 0.1, m: 0.2 }); }
+  function lamp(c) { return mat(c || 0xfff1c8, { e: c || 0xfff1c8, ei: 1.4 }); }
+  Object.assign(BODY, {
+    hatch: function (b, p, s) { // pizza delivery hatchback
+      b.add(M(prism('hatch', [[-0.98, 0.16], [0.98, 0.16], [1.0, 0.46], [0.6, 0.56], [0.28, 1.0], [-0.86, 1.02], [-0.98, 0.9]], 1.1), mat(p)));
+      b.add(M(prism('hatchwin', [[0.56, 0.58], [0.26, 0.98], [-0.8, 0.99], [-0.9, 0.62]], 1.14), glass()));
+      b.add(M(box(), mat(C.dark), 0, 0.22, 0, 0, 0, 0, 1.16, 0.12, 1.7));
+      b.add(M(box(), mat(s), 0, 0.42, 0, 0, 0, 0, 1.14, 0.08, 1.4));                  // racing stripe band
+      for (var i = -1; i <= 1; i += 2) b.add(M(box(), lamp(), i * 0.36, 0.44, 0.99, 0, 0, 0, 0.22, 0.12, 0.04));
+      b.add(M(box(), mat(C.white), 0, 1.1, -0.2, 0, 0, 0, 0.82, 0.16, 0.82));        // pizza box on the roof
+      b.add(M(cyl(14), mat(0xf2b44a), 0, 1.2, -0.2, 0, 0, 0, 0.7, 0.05, 0.7));
+      for (i = 0; i < 5; i++) { var a = i * 1.26; b.add(M(cyl(8), mat(0xc8322a), Math.cos(a) * 0.2, 1.235, -0.2 + Math.sin(a) * 0.2, 0, 0, 0, 0.12, 0.02, 0.12)); }
+      b.add(M(prism('hatchsign', [[0, 0], [0.2, 0], [0.1, 0.34]], 0.04), mat(p), 0, 1.18, 0.2));
+    },
+    airboat: function (b, p, s) { // swamp airboat: flat hull, tall chair, caged fan
+      b.add(M(prism('airhull', [[-1.02, 0.12], [0.86, 0.12], [1.14, 0.32], [1.0, 0.4], [-1.02, 0.44]], 1.16), mat(p)));
+      b.add(M(box(), mat(s), 0, 0.45, 0.1, 0, 0, 0, 1.18, 0.06, 2.0));
+      b.add(M(cyl(12), mat(C.black, { op: 0.5 }), 0, 0.08, 0, 0, 0, 0, 1.2, 0.03, 2.0));
+      for (var i = -1; i <= 1; i += 2) { b.add(M(cyl(6), mat(C.steel), i * 0.22, 0.62, 0.2, 0, 0, 0, 0.05, 0.36, 0.05)); }
+      b.add(M(box(), mat(C.dark), 0, 0.8, 0.18, 0, 0, 0, 0.56, 0.06, 0.5));
+      b.add(M(box(), mat(C.dark), 0, 1.06, -0.04, -0.2, 0, 0, 0.56, 0.5, 0.06));
+      var fan = G(0, 1.02, -0.78); b.add(fan);
+      fan.add(M(torus(0.58, 0.05, 5, 18), mat(C.steel)));
+      for (i = 0; i < 6; i++) fan.add(M(box(), mat(C.steel), 0, 0, -0.06, 0, 0, i * PI / 6, 1.16, 0.03, 0.02));
+      b.add(M(cylZ(10), mat(C.dark), 0, 1.02, -0.6, 0, 0, 0, 0.36, 0.36, 0.3));         // engine
+      var bl = new T.Group(); bl.position.set(0, 1.02, -0.74);
+      for (i = 0; i < 2; i++) bl.add(M(box(), mat(0x8a5a33), 0, 0, 0, 0, 0, i * HP, 1.0, 0.12, 0.03));
+      b.add(bl); b.userData.fan = bl;
+      for (i = -1; i <= 1; i += 2) b.add(M(box(), mat(s), i * 0.2, 1.0, -1.08, 0, 0, 0, 0.04, 0.6, 0.26));
+    },
+    rig: function (b, p, s) { // cab-over big rig with a stubby trailer
+      b.add(M(box(), mat(p), 0, 0.98, 0.84, 0, 0, 0, 1.18, 1.18, 0.9));
+      b.add(M(box(), glass(), 0, 1.24, 1.3, 0, 0, 0, 1.06, 0.48, 0.04));
+      b.add(M(box(), mat(C.chrome, { m: 0.7, r: 0.25 }), 0, 0.62, 1.31, 0, 0, 0, 0.86, 0.36, 0.04));
+      for (var i = 0; i < 6; i++) b.add(M(box(), mat(C.dark), -0.36 + i * 0.144, 0.62, 1.33, 0, 0, 0, 0.05, 0.3, 0.02));
+      b.add(M(box(), mat(C.chrome, { m: 0.7 }), 0, 0.34, 1.32, 0, 0, 0, 1.24, 0.14, 0.12));
+      for (i = -1; i <= 1; i += 2) { b.add(M(box(), lamp(), i * 0.46, 0.56, 1.33, 0, 0, 0, 0.16, 0.16, 0.03)); b.add(M(box(), lamp(0xffb02e), i * 0.4, 1.6, 1.29, 0, 0, 0, 0.1, 0.06, 0.04)); }
+      b.add(M(box(), mat(s), 0, 1.6, 0.84, 0, 0, 0, 1.2, 0.06, 0.92));                // roof fairing lip
+      b.add(M(prism('rigfair', [[0.38, 1.6], [1.28, 1.6], [0.6, 1.86], [0.38, 1.86]], 1.1), mat(p)));
+      b.add(M(box(), mat(C.dark), 0, 0.42, -0.4, 0, 0, 0, 0.7, 0.18, 1.8));            // frame rails
+      b.add(M(box(), mat(s), 0, 1.06, -0.62, 0, 0, 0, 1.14, 1.1, 1.36));              // trailer box
+      b.add(M(box(), mat(p), 0, 1.06, -0.62, 0, 0, 0, 1.16, 0.16, 1.38));
+      b.add(M(box(), mat(C.dark), 0, 0.5, -1.3, 0, 0, 0, 1.18, 0.1, 0.04));
+      for (i = -1; i <= 1; i += 2) { b.add(M(cylX(10), mat(C.tire), i * 0.62, 0.33, -0.98, 0, 0, 0, 0.3, 0.66, 0.66)); b.add(M(cylX(8), mat(C.hub, { m: 0.3 }), i * 0.78, 0.33, -0.98, 0, 0, 0, 0.02, 0.36, 0.36)); }
+      for (i = -1; i <= 1; i += 2) b.add(M(cyl(10), mat(C.chrome, { m: 0.6 }), i * 0.5, 1.0, 0.32, 0, 0, 0, 0.14, 1.8, 0.14));
+    },
+    bike: function (b, p, s) { // sport bike
+      b.add(M(prism('bikebody', [[-0.66, 0.42], [0.62, 0.42], [0.82, 0.66], [0.7, 0.86], [0.26, 0.82], [-0.18, 0.72], [-0.72, 0.68]], 0.34), mat(p)));
+      b.add(M(prism('bikeshield', [[0.6, 0.84], [0.76, 0.86], [0.52, 1.04]], 0.3), glass()));
+      b.add(M(box(), mat(C.dark), 0, 0.72, -0.4, 0, 0, 0, 0.3, 0.08, 0.5));
+      b.add(M(box(), mat(s), 0, 0.6, 0.1, 0, 0, 0, 0.36, 0.06, 0.9));
+      for (var i = -1; i <= 1; i += 2) b.add(M(cyl(6), mat(C.chrome, { m: 0.5 }), i * 0.1, 0.56, 0.78, -0.35, 0, 0, 0.05, 0.62, 0.05));
+      b.add(M(box(), mat(C.dark), 0, 0.92, 0.6, 0, 0, 0, 0.62, 0.04, 0.04));           // bars
+      b.add(M(box(), lamp(), 0, 0.72, 0.86, 0, 0, 0, 0.16, 0.1, 0.04));
+      b.add(M(box(), mat(C.dark), 0, 0.42, -0.5, 0.25, 0, 0, 0.08, 0.06, 0.4));         // swingarm
+    },
+    atv: function (b, p, s) { // quad bike
+      b.add(M(box(), mat(C.dark), 0, 0.46, 0, 0, 0, 0, 0.5, 0.18, 1.5));
+      b.add(M(prism('atvnose', [[0.3, 0.5], [0.98, 0.5], [0.92, 0.7], [0.4, 0.84]], 0.62), mat(p)));
+      b.add(M(prism('atvtail', [[-0.92, 0.52], [-0.4, 0.52], [-0.3, 0.8], [-0.9, 0.76]], 0.62), mat(p)));
+      for (var i = -1; i <= 1; i += 2) for (var j = -1; j <= 1; j += 2) b.add(M(box(), mat(p), i * 0.6, 0.78, j * 0.6, 0, 0, 0, 0.42, 0.06, 0.58));  // fenders
+      b.add(M(box(), mat(C.black), 0, 0.82, -0.1, 0, 0, 0, 0.36, 0.14, 0.62));         // saddle
+      b.add(M(box(), mat(C.dark), 0, 1.04, 0.42, 0, 0, 0, 0.78, 0.05, 0.05));
+      b.add(M(cyl(6), mat(C.dark), 0, 0.92, 0.42, 0, 0, 0, 0.05, 0.24, 0.05));
+      var rk = mat(C.steel, { m: 0.4 });
+      b.add(M(box(), rk, 0, 0.88, 0.8, 0, 0, 0, 0.7, 0.04, 0.34)); b.add(M(box(), rk, 0, 0.92, -0.72, 0, 0, 0, 0.7, 0.04, 0.38));
+      b.add(M(box(), mat(s), 0, 1.0, -0.72, 0, 0, 0, 0.5, 0.18, 0.3));                  // strapped crate
+      for (i = -1; i <= 1; i += 2) b.add(M(box(), lamp(), i * 0.18, 0.72, 0.99, 0, 0, 0, 0.12, 0.08, 0.03));
+    },
+    gt: function (b, p, s) { // low wedge supercar
+      b.add(M(prism('gt', [[-1.06, 0.14], [1.12, 0.12], [1.12, 0.22], [0.5, 0.34], [0.08, 0.6], [-0.5, 0.6], [-1.06, 0.44]], 1.16), mat(p)));
+      b.add(M(prism('gtglass', [[0.46, 0.36], [0.08, 0.6], [-0.46, 0.6], [-0.6, 0.48]], 0.9), glass()));
+      b.add(M(box(), mat(C.carbon), 0, 0.16, 1.1, 0, 0, 0, 1.2, 0.04, 0.2));
+      for (var i = -1; i <= 1; i += 2) { b.add(M(prism('gtint', [[0.2, 0.22], [-0.3, 0.22], [-0.3, 0.42]], 0.04), mat(C.black), i * 0.59, 0, 0)); b.add(M(box(), lamp(), i * 0.4, 0.24, 1.11, 0, 0, 0, 0.24, 0.05, 0.03)); b.add(M(box(), lamp(0xff3b2f), i * 0.4, 0.38, -1.07, 0, 0, 0, 0.3, 0.05, 0.03)); }
+      for (i = -1; i <= 1; i += 2) b.add(M(box(), mat(C.carbon), i * 0.36, 0.62, -0.92, 0, 0, 0, 0.05, 0.3, 0.1));
+      b.add(M(box(), mat(s), 0, 0.8, -0.95, -0.08, 0, 0, 1.3, 0.05, 0.3));              // big rear wing
+      for (i = -1; i <= 1; i += 2) b.add(M(box(), mat(s), i * 0.66, 0.74, -0.95, 0, 0, 0, 0.03, 0.18, 0.34));
+      b.add(M(box(), mat(s), 0, 0.345, 0.55, -0.22, 0, 0, 0.18, 0.01, 0.9));
+    },
+    tank: function (b, p, s) { // treaded tank; the cannon is the pea-shooter
+      b.add(M(prism('tankhull', [[-1.02, 0.3], [0.86, 0.3], [1.08, 0.54], [0.86, 0.72], [-1.02, 0.72]], 1.0), mat(p)));
+      var tr = mat(C.tire), tl = mat(0x3a3a40);
+      for (var i = -1; i <= 1; i += 2) {
+        b.add(M(box(), tr, i * 0.6, 0.24, 0, 0, 0, 0, 0.3, 0.42, 1.8)); b.add(M(cylX(10), tr, i * 0.6, 0.24, 0.9, 0, 0, 0, 0.3, 0.42, 0.42)); b.add(M(cylX(10), tr, i * 0.6, 0.24, -0.9, 0, 0, 0, 0.3, 0.42, 0.42));
+        for (var j = 0; j < 9; j++) b.add(M(box(), tl, i * 0.6, 0.46, -0.8 + j * 0.2, 0, 0, 0, 0.31, 0.02, 0.06));
+        b.add(M(box(), mat(s), i * 0.6, 0.5, 0, 0, 0, 0, 0.36, 0.06, 1.9));             // track guards
+      }
+      var tu = G(0, 0.72, -0.1); b.add(tu);
+      tu.add(M(cyl(10), mat(p), 0, 0.18, 0, 0, 0, 0, 0.96, 0.34, 1.0)); tu.add(M(cyl(10), mat(s), 0, 0.36, 0, 0, 0, 0, 0.6, 0.06, 0.62));
+      var ps = G(0, 0.92, 0.36); ps.name = 'peashooter'; b.add(ps);
+      ps.add(M(cylZ(8), mat(C.dark, { m: 0.4 }), 0, 0, 0.45, 0, 0, 0, 0.14, 0.14, 1.0)); ps.add(M(cylZ(8), mat(C.dark), 0, 0, 0.98, 0, 0, 0, 0.2, 0.2, 0.14));
+      b.userData.peaTip = new T.Vector3(0, 0.92, 1.42);
+    },
+    icecream: function (b, p, s) { // ice-cream van with a giant cone
+      b.add(M(prism('ice', [[-1.04, 0.24], [0.98, 0.24], [1.02, 0.58], [0.74, 0.68], [0.48, 1.2], [-1.04, 1.26]], 1.14), mat(p)));
+      b.add(M(prism('icewin', [[0.72, 0.7], [0.48, 1.16], [0.3, 1.16], [0.3, 0.7]], 1.16), glass()));
+      b.add(M(box(), mat(s), 0, 0.44, 0, 0, 0, 0, 1.16, 0.12, 2.04));
+      for (var i = -1; i <= 1; i += 2) { b.add(M(box(), mat(C.dark), i * 0.575, 0.86, -0.36, 0, 0, 0, 0.02, 0.34, 0.66)); b.add(M(box(), mat(s), i * 0.66, 1.06, -0.36, 0, 0, i * 0.5, 0.2, 0.03, 0.74)); b.add(M(box(), lamp(), i * 0.36, 0.42, 1.0, 0, 0, 0, 0.16, 0.12, 0.03)); }
+      b.add(M(cone(10), mat(0xd9a45a), 0, 1.54, -0.3, PI, 0, 0, 0.5, 0.62, 0.5));      // cone points down onto the roof
+      b.add(M(sph(10, 8), mat(0xf6a6c0), 0, 1.92, -0.3, 0, 0, 0, 0.56, 0.48, 0.56));
+      b.add(M(sph(10, 8), mat(0xa8e6cf), 0, 2.2, -0.3, 0, 0, 0, 0.42, 0.36, 0.42));
+      b.add(M(sph(6, 4), mat(C.red), 0, 2.42, -0.3, 0, 0, 0, 0.12, 0.12, 0.12));
+      b.add(M(cyl(6), mat(C.chrome, { m: 0.5 }), 0.4, 1.36, 0.3, 0, 0, 0, 0.12, 0.2, 0.12)); // chime horn
+    },
+    taco: function (b, p, s) { // taco truck: hooded step van, striped awning, a taco on top
+      b.add(M(prism('taco', [[-1.18, 0.24], [1.18, 0.24], [1.2, 0.58], [0.82, 0.66], [0.6, 0.66], [0.5, 1.26], [-1.18, 1.3]], 1.18), mat(p)));
+      b.add(M(prism('tacowin', [[0.6, 0.68], [0.5, 1.22], [0.34, 1.22], [0.34, 0.68]], 1.2), glass()));
+      for (var i = -1; i <= 1; i += 2) {
+        b.add(M(box(), mat(C.dark), i * 0.595, 0.9, -0.36, 0, 0, 0, 0.02, 0.4, 1.0));
+        for (var j = 0; j < 5; j++) b.add(M(box(), mat(j % 2 ? C.white : s), i * 0.72, 1.14, -0.76 + j * 0.2, 0, 0, i * 0.6, 0.3, 0.03, 0.2)); // striped awning
+        b.add(M(box(), lamp(), i * 0.4, 0.44, 1.19, 0, 0, 0, 0.18, 0.12, 0.03));
+      }
+      b.add(M(box(), mat(C.chrome, { m: 0.6 }), 0, 0.3, 1.2, 0, 0, 0, 1.22, 0.12, 0.1));
+      var taco = G(0, 1.62, -0.3); b.add(taco);
+      var sh = geo('tacoshell', function () { var g = new T.CylinderGeometry(0.5, 0.5, 1, 14, 1, true, 0, PI); g.rotateX(HP); g.rotateZ(HP); return g; });
+      taco.add(M(sh, mat(0xf2c14e, { ds: true }), 0, 0, 0, 0, 0, 0, 1, 0.9, 0.9)); taco.rotation.z = PI;
+      taco.add(M(box(), mat(0x5fae4a), 0, -0.36, 0, 0, 0, 0, 0.9, 0.12, 0.82)); taco.add(M(box(), mat(0xc8322a), 0, -0.3, 0, 0, 0, 0, 0.8, 0.1, 0.7));
+      b.add(M(box(), mat(C.white), 0, 1.34, 0.36, 0, 0, 0, 1.0, 0.14, 0.04));          // menu board
+    },
+    monster: function (b, p, s) { // pickup body on stilts and giant tyres
+      b.add(M(prism('mon', [[-0.98, 0.9], [1.0, 0.9], [1.04, 1.18], [0.42, 1.24], [0.26, 1.62], [-0.32, 1.64], [-0.4, 1.24], [-0.98, 1.24]], 1.1), mat(p)));
+      b.add(M(prism('monwin', [[0.4, 1.26], [0.25, 1.6], [-0.3, 1.6], [-0.36, 1.26]], 1.12), glass()));
+      b.add(M(box(), mat(C.dark), 0, 0.62, 0, 0, 0, 0, 0.5, 0.2, 1.7));
+      for (var i = -1; i <= 1; i += 2) for (var j = -1; j <= 1; j += 2) { b.add(M(cyl(6), mat(s, { m: 0.4 }), i * 0.32, 0.72, j * 0.66, 0, 0, i * 0.5, 0.07, 0.64, 0.07)); b.add(M(cyl(6), mat(C.chrome, { m: 0.6 }), i * 0.3, 0.68, j * 0.5, 0, 0, i * 0.45, 0.1, 0.42, 0.1)); }
+      b.add(M(box(), mat(C.chrome, { m: 0.6 }), 0, 0.98, 1.04, 0, 0, 0, 1.1, 0.14, 0.1));
+      for (i = 0; i < 4; i++) b.add(M(cylZ(8), lamp(), -0.33 + i * 0.22, 1.72, 0.2, 0, 0, 0, 0.14, 0.14, 0.06));
+      b.add(M(box(), mat(C.dark), 0, 1.7, 0.2, 0, 0, 0, 0.92, 0.06, 0.06));
+      b.add(M(box(), mat(s), 0, 1.25, -0.7, 0, 0, 0, 1.12, 0.04, 0.56));
+    }
+  });
+
   function toHex(c) { if (typeof c === 'string') return parseInt(c.replace('#', ''), 16); return c; }
 
   function buildKart(def) {
@@ -2211,10 +2370,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     var body = new T.Group(); body.name = 'body'; g.add(body);
     BODY[shape](body, p, s);
 
-    var drv = driver(p, s); drv.position.set(0, cf.seat[0], cf.seat[1]); body.add(drv);
-    if (shape !== 'volt' && shape !== 'wasp') body.add(M(box(), mat(C.dark), 0, cf.seat[0] + 0.2, cf.seat[1] - 0.28, -0.15, 0, 0, 0.5, 0.5, 0.08));
+    var drv = driver(p, s); drv.position.set(0, cf.seat[0], cf.seat[1]); if (cf.ds) drv.scale.setScalar(cf.ds); if (cf.lean) drv.rotation.x = cf.lean; body.add(drv);
+    if (shape !== 'volt' && shape !== 'wasp' && !cf.noSeat) body.add(M(box(), mat(C.dark), 0, cf.seat[0] + 0.2, cf.seat[1] - 0.28, -0.15, 0, 0, 0.5, 0.5, 0.08));
     var exs = [], i;
-    var vert = shape === 'bulldozer' || shape === 'scrapper';
+    var vert = shape === 'bulldozer' || shape === 'scrapper' || !!cf.vertEx;
     for (i = 0; i < cf.ex.length; i++) {
       var e = cf.ex[i];
       if (vert) {
@@ -2225,12 +2384,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       }
       var tip = new T.Object3D(); tip.position.set(e[0], e[1], e[2]); tip.userData.dir = vert ? 'y' : '-z'; body.add(tip); exs.push(tip);
     }
-    if (shape !== 'wasp') body.add(M(box(), mat(C.dark), 0, cf.rear[0] * 0.42, cf.rear[1] - 0.05, 0, 0, 0, cf.hw * 2.1, 0.12, 0.1));
-    else body.add(M(box(), mat(C.dark), 0, 0.22, -1.0, 0, 0, 0, 0.7, 0.08, 0.06));
+    if (shape !== 'wasp' && !cf.noBumper) body.add(M(box(), mat(C.dark), 0, cf.rear[0] * 0.42, cf.rear[1] - 0.05, 0, 0, 0, cf.hw * 2.1, 0.12, 0.1));
+    else if (shape === 'wasp') body.add(M(box(), mat(C.dark), 0, 0.22, -1.0, 0, 0, 0, 0.7, 0.08, 0.06));
 
     var wheels = [], rearPos;
     if (cf.wf) {
-      var gold = shape === 'volt' ? C.gold : null, kf = shape === 'dune', kr = shape === 'dune' || shape === 'bulldozer';
+      var gold = shape === 'volt' ? C.gold : null, kf = shape === 'dune' || !!(cf.knob && cf.knob[0]), kr = shape === 'dune' || shape === 'bulldozer' || !!(cf.knob && cf.knob[1]);
       var fl = wheel(cf.wf[0], cf.wf[1], kf, gold), fr = wheel(cf.wf[0], cf.wf[1], kf, gold);
       var rl = wheel(cf.wr[0], cf.wr[1], kr, gold), rr = wheel(cf.wr[0], cf.wr[1], kr, gold);
       var tf = cf.tw + cf.wf[1] / 2 - 0.1, tr = cf.tw + cf.wr[1] / 2 - 0.1;
@@ -4472,6 +4631,26 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     const c = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1); c.width = c.height = size * dpr; c.style.width = c.style.height = size + 'px';
     const g = c.getContext('2d'); g.scale(dpr * size / 64, dpr * size / 64); g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = '#2e4257';
     const rr = (x, y, w, h2, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h2, r); g.arcTo(x + w, y + h2, x, y + h2, r); g.arcTo(x, y + h2, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    // side-on silhouette, facing right: every chassis reads as a different vehicle at a glance
+    const SIL = {
+      hatch: { b: [[8, 42], [56, 42], [57, 32], [44, 29], [36, 18], [12, 18], [8, 26]], w: [[18, 44, 7], [46, 44, 7]], x: g2 => { g2.fillStyle = '#ffffff'; g2.fillRect(18, 12, 18, 5); } },
+      airboat: { b: [[6, 46], [52, 46], [60, 40], [6, 38]], w: [], x: g2 => { g2.beginPath(); g2.arc(14, 26, 11, 0, 7); g2.stroke(); g2.fillRect(28, 26, 3, 12); g2.fillRect(24, 24, 10, 3); } },
+      rig: { b: [[4, 44], [60, 44], [60, 16], [42, 14], [42, 24], [4, 24]], w: [[12, 47, 6], [26, 47, 6], [50, 47, 6]], x: g2 => { g2.fillStyle = '#ffffff'; g2.fillRect(50, 18, 7, 8); } },
+      bike: { b: [[16, 38], [46, 38], [52, 28], [40, 26], [30, 30], [18, 30]], w: [[16, 44, 8], [50, 44, 8]], x: g2 => { g2.beginPath(); g2.arc(32, 18, 6, 0, 7); g2.fill(); g2.stroke(); } },
+      atv: { b: [[10, 38], [54, 38], [56, 30], [40, 26], [24, 28], [10, 30]], w: [[16, 44, 9], [48, 44, 9]], x: g2 => { g2.beginPath(); g2.arc(32, 18, 6, 0, 7); g2.fill(); g2.stroke(); } },
+      gt: { b: [[4, 44], [60, 44], [60, 38], [42, 34], [32, 26], [18, 26], [4, 34]], w: [[16, 45, 6], [48, 45, 6]], x: g2 => { g2.fillRect(4, 20, 12, 3); g2.fillRect(8, 22, 3, 8); } },
+      tank: { b: [[8, 36], [58, 36], [60, 30], [8, 30]], w: [[14, 44, 5], [24, 44, 5], [34, 44, 5], [44, 44, 5], [54, 44, 5]], x: g2 => { g2.beginPath(); g2.arc(30, 28, 9, Math.PI, 0); g2.fill(); g2.stroke(); g2.fillRect(36, 22, 26, 4); } },
+      icecream: { b: [[4, 44], [60, 44], [60, 34], [52, 32], [46, 16], [4, 16]], w: [[14, 46, 6], [48, 46, 6]], x: g2 => { g2.fillStyle = '#d9a45a'; g2.beginPath(); g2.moveTo(18, 16); g2.lineTo(30, 16); g2.lineTo(24, 4); g2.closePath(); g2.fill(); g2.fillStyle = '#f6a6c0'; g2.beginPath(); g2.arc(24, 6, 6, 0, 7); g2.fill(); } },
+      taco: { b: [[2, 44], [62, 44], [62, 34], [50, 32], [46, 16], [2, 16]], w: [[12, 46, 6], [50, 46, 6]], x: g2 => { g2.fillStyle = '#f2c14e'; g2.beginPath(); g2.arc(24, 14, 9, Math.PI, 0); g2.fill(); g2.stroke(); g2.fillStyle = '#5fae4a'; g2.fillRect(16, 12, 16, 3); } },
+      monster: { b: [[8, 30], [56, 30], [56, 22], [42, 20], [38, 10], [22, 10], [20, 20], [8, 20]], w: [[17, 44, 12], [47, 44, 12]], x: () => {} },
+    };
+    const sv = SIL[def.shape];
+    if (sv) {
+      g.fillStyle = hex(def.colors[0]); g.beginPath(); sv.b.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = hex(def.colors[1]); g.strokeStyle = '#2e4257'; sv.x(g);
+      for (const [x, y, r] of sv.w) { g.fillStyle = '#2e4257'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#d9dbd8'; g.beginPath(); g.arc(x, y, r * 0.42, 0, 7); g.fill(); }
+      return c;
+    }
     const wide = def.id === 'IRONCLAD' ? 1.15 : def.id === 'WASP' ? 0.8 : 1, bw = 26 * wide;
     g.fillStyle = '#2e4257'; for (const [x, y] of [[32 - bw / 2 - 7, 14], [32 + bw / 2 - 1, 14], [32 - bw / 2 - 8, 40], [32 + bw / 2, 40]]) { rr(x, y, 8, 13, 3); g.fill(); }
     g.fillStyle = hex(def.colors[0]); rr(32 - bw / 2, 8, bw, 48, 9); g.fill(); g.stroke();
@@ -4496,7 +4675,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
     const pick = () => { G.playerDef = C.KARTS[G.kSel].id; mode === 'gp' ? startGP() : goTrack(); };
     const items = C.KARTS.map((d, i) => { const t = h('div', 'tile'); t.appendChild(kartBadge(d, matchMedia('(max-width: 720px)').matches ? 48 : 64)); grid.appendChild(t); return tileItem(t, pick, () => draw(i)); });
     botbar(L, 'Pick', 'Back', goTitle);
-    setMenu(items, goTitle, G.kSel, phone() ? 4 : 8);
+    setMenu(items, goTitle, Math.min(G.kSel, items.length - 1), phone() ? 5 : 10);
     showLayer('select');
   }
   function trackThumb(ti, w, hh) {
@@ -4572,8 +4751,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
   const kname = id => { const k = G.race.karts.find(q => q.id === id); return k ? k.def.name.split(' ')[0] : '?'; };
 
   function startGP() { G.gp = C.createGP({ playerDef: G.playerDef, seed: (Date.now() & 0xffff) + 1 }); G.gp.bus = newBus(); G.bus = G.gp.bus; startRace(); }
-  function startSingle() { G.gp = null; const bus = newBus(); G.bus = bus; const setups = C.KARTS.map((k, i) => ({ id: i, defId: k.id, upgrades: [], isPlayer: k.id === G.playerDef, skill: 0.9 + Math.random() * 0.09 })); const p = setups.splice(setups.findIndex(s => s.isPlayer), 1)[0]; setups.splice(4, 0, p); beginRace(G.tSel, setups, bus); }
-  function startSpectate() { G.gp = null; G.spectate = true; const bus = newBus(); G.bus = bus; const setups = C.KARTS.map((k, i) => ({ id: i, defId: k.id, upgrades: [], skill: 0.93 + Math.random() * 0.06 })); beginRace(Math.floor(Math.random() * 4), setups, bus); }
+  function startSingle() { G.gp = null; const bus = newBus(); G.bus = bus; const setups = C.pickField(G.playerDef).map((id, i) => ({ id: i, defId: id, upgrades: [], isPlayer: id === G.playerDef, skill: 0.9 + Math.random() * 0.09 })); const p = setups.splice(setups.findIndex(s => s.isPlayer), 1)[0]; setups.splice(4, 0, p); beginRace(G.tSel, setups, bus); }
+  function startSpectate() { G.gp = null; G.spectate = true; const bus = newBus(); G.bus = bus; const setups = C.pickField(null).map((id, i) => ({ id: i, defId: id, upgrades: [], skill: 0.93 + Math.random() * 0.06 })); beginRace(Math.floor(Math.random() * C.getTracks().length), setups, bus); }
   function startRace() { const gp = G.gp; beginRace(gp.raceIdx, C.gpSetups(gp), gp.bus); }
   function beginRace(ti, setups, bus) {
     R.endShowroom();
