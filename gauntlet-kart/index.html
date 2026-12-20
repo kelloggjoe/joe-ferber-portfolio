@@ -4237,10 +4237,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CoreSim; e
       if (n === 'ITEM_USE' && p.type === 'LIGHTNING') sfx('lightning');
       if (n === 'WEAPON_FIRE' && mine) sfx(p.w === 'PLASMA_MORTAR' ? 'mortar' : p.w === 'HORN' ? 'horn' : 'cannon');
       if (n === 'SPINOUT_START' && mine) { sfx(p.kind === 'burnout' ? 'burnout' : 'hit'); hudHit(); }
-      if (n === 'ITEM_BLOCK' && mine) feed(p.nanos ? 'Nanos absorbed hit' : p.dodge ? 'Blue dodged' : 'Blocked');
-      if (n === 'ITEM_HIT' && p.owner === G.player && p.k !== G.player) feed(`Hit <span class="x">${kname(p.k)}</span>`);
-      if (n === 'ENEMY_DESTROYED' && mine) feed(p.gate ? '<span class="p">Gate down</span>' : `<span class="p">${(p.type || '').toLowerCase()}</span> wrecked`);
-      if (n === 'SHORTCUT_ENTER' && mine) { feed(`<span class="p">${p.name}</span>`); hintDone('cut'); }
+      if (n === 'SHORTCUT_ENTER' && mine) hintDone('cut');
       if (n === 'SHORTCUT_DENIED' && mine) { banner(p.gate === 'NARROW' ? 'TOO WIDE' : 'LOCKED', true, 900); }
       if (n === 'LAP_COMPLETE' && mine) { banner(p.final ? 'Final Lap' : 'LAP ' + p.lap, p.final ? true : false, 1400);
         const lt = G.race.t - (G.lapT0 || 0); G.lapT0 = G.race.t; const best = G.bestLap == null || lt < G.bestLap; if (best) G.bestLap = lt;
