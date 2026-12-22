@@ -1,5 +1,5 @@
 // Keeps the last few seconds of play so a goal can be shown again from another angle.
-const N = 220, PF = ['x', 'z', 'vx', 'vz', 'face', 'state', 'T', 'move', 'trick', 'kickT', 'kickP', 'stagger', 'clash', 'poked', 'saveT', 'saveS', 'high', 'charge', 'buff', 'star', 'turbo', 'wallN'], BF = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'trail'];
+const N = 220, PF = ['x', 'z', 'vx', 'vz', 'face', 'state', 'T', 'move', 'trick', 'kickT', 'kickP', 'stagger', 'clash', 'poked', 'saveT', 'h', 'airT', 'saveS', 'high', 'charge', 'buff', 'star', 'turbo', 'wallN'], BF = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'trail'];
 const slot = () => ({ dt: 0, players: Array.from({ length: 10 }, () => ({})), ball: {}, owner: -1, sup: -1, green: false, meter: -1, mt: 0, fire: undefined });
 export class Replay {
   constructor() { this.ring = Array.from({ length: N }, slot); this.n = 0; this.head = 0; this.on = false; }

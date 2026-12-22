@@ -77,7 +77,6 @@ h1{font:400 clamp(44px,7vw,88px)/.95 var(--big);margin:0 0 14px;text-wrap:balanc
 .it{display:flex;align-items:center;gap:8px}.it svg{width:28px;height:28px}
 .end table{border-collapse:collapse;margin-bottom:10px;font-size:18px}.end td,.end th{padding:5px 26px 5px 0;text-align:left;font-variant-numeric:tabular-nums}.end th{color:var(--soft);font-weight:500}
 .back{display:inline-block;margin-top:22px;color:var(--soft);padding:8px 0}
-.hint{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgb(18 36 46/.86);border-radius:8px;padding:8px 14px;font-weight:700;white-space:nowrap}
 .pad{position:fixed;inset:auto 0 0;height:min(100vh - 58px,max(62vh,272px),420px);touch-action:none;pointer-events:none}.zl,.zr{position:absolute;inset:0 50% 0 0;touch-action:none;pointer-events:auto}.zr{inset:0 0 0 50%}
 .stick{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;background:rgb(18 36 46/.4);display:grid;place-items:center;pointer-events:none}.stick.on{background:rgb(18 36 46/.6)}
 .stick i{width:62px;height:62px;border-radius:50%;background:var(--ink);opacity:.9}.stick i.fast{background:var(--hot)}
@@ -88,7 +87,7 @@ h1{font:400 clamp(44px,7vw,88px)/.95 var(--big);margin:0 0 14px;text-wrap:balanc
 @media (max-width:400px) and (orientation:portrait){.zl{right:60%}.zr{left:40%}}
 @media (max-width:380px){.stick{left:6px;width:116px;height:116px}.pad .q{width:76px;height:76px}}
 @media (max-height:480px){.meter{bottom:10%}h1{font-size:40px}.drill{top:62px}#squadBox{display:none}#setup{align-items:start;background:linear-gradient(90deg,rgb(14 28 36/.95) 50%,rgb(14 28 36/.15) 80%)}.pad .i{right:calc(var(--r) + 184px);bottom:calc(var(--b) + 6px)}}
-@media (pointer:coarse){.hint{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 100px)}.tag{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 100px)}}
+@media (pointer:coarse){.tag{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 100px)}}
 @media (prefers-reduced-motion:reduce){.items .it,.menu,.board span.up{animation:none}.list button{transition:none}.list button:hover,.list button:focus-visible{transform:none}.call.on{animation-timing-function:step-end}}
 </style>
 </head>
@@ -97,10 +96,9 @@ h1{font:400 clamp(44px,7vw,88px)/.95 var(--big);margin:0 0 14px;text-wrap:balanc
 <div id="hud" hidden>
   <div class="board" aria-live="off"><div class="r"><small>RAC</small><span id="s0">0</span></div><time id="clock">3:00</time><div class="p"><small>PIG</small><span id="s1">0</span></div></div>
   <div class="items a" id="i0"></div><div class="items b" id="i1"></div>
-  <div class="meter" id="meter" hidden><div class="bar"><i class="y" id="y2"></i><i class="g" id="g2"></i><i class="y" id="y1"></i><i class="g" id="g1"></i><i class="mk" id="mk" hidden></i><i class="n" id="needle"></i></div><span id="meterText"></span></div>
+  <div class="meter" id="meter" hidden><div class="bar"><i class="y" id="y2"></i><i class="g" id="g2"></i><i class="y" id="y1"></i><i class="g" id="g1"></i><i class="mk" id="mk" hidden></i><i class="n" id="needle"></i></div></div>
   <div class="drill" id="drill" hidden><b id="drillN"></b><span id="drillS"></span><em id="drillC"></em></div>
-  <div class="tag" id="tag" hidden>Replay<span id="tagS"></span></div>
-  <div class="hint" id="hint" hidden></div>
+  <div class="tag" id="tag" hidden>Replay</div>
   <div class="pad" id="pad" hidden><div class="zl"><div class="stick"><i></i></div></div><div class="zr"><button class="q" id="padPass" data-k="pass">Pass</button><button class="s" id="padShoot" data-k="shoot">Shoot</button><button class="h" id="padAct" data-k="act">Hit</button><button class="l" data-k="lob">Lob</button><button class="i" id="padItem" data-k="item">Item</button></div></div>
 </div>
 <div class="call" id="call" role="status"></div>
@@ -147,7 +145,7 @@ h1{font:400 clamp(44px,7vw,88px)/.95 var(--big);margin:0 0 14px;text-wrap:balanc
     <li><b>Bend it.</b> Steer up or down while you hold shoot. The longer you hold, the more it curls.</li>
     <li><b>One-touch.</b> Press pass or shoot while a pass is on its way. Pass as the ring closes and turns green, and the ball leaves a green trail.</li>
     <li><b>Green pass, then shoot.</b> Time slows until you strike it, and the keeper dives the wrong way.</li>
-    <li><b>Out of the air.</b> Hold lob and pass, then press shoot before it lands for a scissor kick, header or overhead.</li>
+    <li><b>Out of the air.</b> A lob sends the catcher up to meet it, and nobody can touch them until they land. Shoot from up there, pass down to a team mate, or land and carry on.</li>
     <li><b>Tricks.</b> With the ball, the trick button spins on the spot. Hold a direction to hop that way instead. Time it and a tackle misses.</li>
     <li><b>Skyline Shot.</b> In the other half, hold shoot with your captain past a full charge. Stop the needle on the left green, then on the right green that appears, and it counts for two goals. Your captain stays on the ground until the kick, so a hit during the windup ends it. Defenders can mash hit to rattle the needle.</li>
     <li><b>Keeper.</b> When yours catches it, you control them. Move, throw with pass, or boot it with shoot.</li>
@@ -161,6 +159,6 @@ h1{font:400 clamp(44px,7vw,88px)/.95 var(--big);margin:0 0 14px;text-wrap:balanc
 <section class="veil solid" id="paused" hidden><div class="menu"><h2>Paused</h2><button class="go" id="resume">Resume</button><button class="alt" id="pauseHow">How to play</button> <button class="alt" id="pauseSet">Settings</button> <button class="alt" id="quit">End match</button></div></section>
 <section class="veil" id="over" hidden><div class="menu end"><h2 id="overH"></h2><p id="overP" hidden></p><p id="scorers"></p><table id="overT"></table><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Main menu</button></div></section>
 <section class="veil solid" id="nogl" hidden><div class="menu"><h2>This needs WebGL</h2><p>Your browser couldn't start 3D graphics. Try turning on hardware acceleration, or open the page in another browser.</p><a class="back" href="/">Back to joeferber.com</a></div></section>
-<script type="module" src="app.js?v=9"></script>
+<script type="module" src="app.js?v=10"></script>
 </body>
 </html>

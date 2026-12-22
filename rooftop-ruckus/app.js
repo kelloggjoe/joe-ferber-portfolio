@@ -1,10 +1,10 @@
-import { Match, METER, TEAMS } from './lib/sim.js?v=9';
-import { View } from './lib/view.js?v=9';
-import { Replay } from './lib/replay.js?v=9';
-import { Practice, DRILLS } from './lib/practice.js?v=9';
-import { icon } from './lib/icons.js?v=9';
-import * as input from './lib/input.js?v=9';
-import * as audio from './lib/audio.js?v=9';
+import { Match, METER, TEAMS } from './lib/sim.js?v=10';
+import { View } from './lib/view.js?v=10';
+import { Replay } from './lib/replay.js?v=10';
+import { Practice, DRILLS } from './lib/practice.js?v=10';
+import { icon } from './lib/icons.js?v=10';
+import * as input from './lib/input.js?v=10';
+import * as audio from './lib/audio.js?v=10';
 
 const $ = id => document.getElementById(id), KEY = 'rooftop-ruckus', STEP = 1 / 120, SCREENS = ['title', 'setup', 'how', 'settings', 'paused', 'over'];
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -13,7 +13,7 @@ try { Object.assign(opt, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(opt)); } catch { /* same */ } };
 const CUP = [{ level: 'easy', roof: 'dusk', at: 'Dusk' }, { level: 'normal', roof: 'rain', at: 'Night rain' }, { level: 'hard', roof: 'dawn', at: 'Sunrise' }];
 
-let view, M, state = 'title', kind = 'match', acc = 0, last = performance.now(), hints = [], hintT = 0, startWas = false, backTo = 'title', drills = null, intro = 0, overT = 0, wasPress = false;
+let view, M, state = 'title', kind = 'match', acc = 0, last = performance.now(), startWas = false, backTo = 'title', drills = null, intro = 0, overT = 0, wasPress = false;
 const tape = new Replay(), two = () => kind === 'match' && opt.mode === '2', me = () => +(opt.mode === '1');
 const demo = () => new Match({ level: 'normal', humans: [false, false], minutes: 5 });
 const inGame = s => s === 'play' || s === 'paused' || (backTo === 'paused' && (s === 'how' || s === 'settings'));
@@ -38,8 +38,7 @@ function begin() {
   audio.start(); volumes(); call(''); const cup = kind === 'cup' ? CUP[opt.cup] : null, prac = kind === 'practice';
   M = new Match({ minutes: cup || prac ? 3 : +opt.minutes, level: cup ? cup.level : prac ? 'easy' : opt.level, humans: two() ? [true, true] : [me() === 0, me() === 1], practice: prac, items: !prac });
   view.cam3.side = two() ? 0 : me() ? -1 : 1; view.stage.theme(cup ? cup.roof : prac ? 'dawn' : opt.roof); audio.rain(view.stage.name === 'rain'); audio.place(view.stage.name); view.clear(); tape.clear(); $('tag').hidden = true; $('pad').style.opacity = ''; drills = prac ? new Practice(M, me()) : null; intro = prac ? 0 : 3.1; M.phaseT = Math.max(M.phaseT, prac ? 0 : 3.4);
-  const k = input.label; hints = two() || prac || opt.played > 2 ? [] : [coarse ? 'Push the stick past its edge to sprint' : 'WASD to move, Shift to sprint', `${k('pass')} passes, hold ${k('shoot')} to shoot`, ...(coarse ? [] : [`Without the ball: ${k('pass')} switches, ${k('shoot')} slides, ${k('act')} hits`]), `Press ${k('pass')} or ${k('shoot')} as a pass arrives for a one-touch`];
-  hintT = 0; acc = 0; overT = 0; for (const k in shown) delete shown[k]; $('drill').hidden = !prac; show('play'); if (intro) call('Raccoons v Pigeons', 1, cup ? `Rooftop Cup, round ${opt.cup + 1}` : ''); mark();
+  acc = 0; overT = 0; for (const k in shown) delete shown[k]; $('drill').hidden = !prac; show('play'); if (intro) call('Raccoons v Pigeons', 1, cup ? `Rooftop Cup, round ${opt.cup + 1}` : ''); mark();
 }
 let callT;
 function call(text, small, sub) { const c = $('call'); c.className = 'call' + (small ? ' small' : ''); c.replaceChildren(text, ...(sub ? [Object.assign(document.createElement('span'), { textContent: sub })] : [])); if (text) { void c.offsetWidth; c.classList.add('on'); clearTimeout(callT); callT = setTimeout(() => c.classList.remove('on'), 1500); } }
@@ -77,10 +76,8 @@ function hud(dt) {
     const zone = (id, z, w) => { $(id).style.left = (1 - z - w) * 100 + '%'; $(id).style.width = w * 200 + '%'; }, second = m.first !== null || m.t > METER.out;
     zone('y1', METER.z1, METER.yellow); zone('g1', METER.z1, METER.green); $('y2').hidden = $('g2').hidden = !second; if (second) { zone('y2', METER.z2, m.g2 + METER.yellow - METER.green); zone('g2', METER.z2, m.g2); }
     $('needle').style.left = (1 - m.u) * 100 + '%'; $('mk').hidden = m.first === null; if (m.first !== null && !m.mk) m.mk = 1 - m.u; if (m.mk) $('mk').style.left = m.mk * 100 + '%';
-    text('meterText', mine(m.p.team) ? (second ? 'Now the right green' : 'Press shoot on the left green') : 'Hit their captain, or mash hit to rattle the needle');
   }
   if (drills) { const D = drills.drill; text('drillN', D.name); text('drillS', drills.wait > 0 ? 'Got it' : (me() && D.alt || D.say)(input.label, view.cam3.upright)); text('drillC', D.need > 1 ? `${Math.min(drills.done, D.need)} of ${D.need}` : ''); }
-  if (hints.length && M.phase === 'play') { hintT += dt; if (hintT > 5) { hintT = 0; hints.shift(); } } const keeper = M.ball.owner?.keeper && mine(M.ball.owner.team) && !two(), hint = keeper ? `${input.label('pass')} throws, ${input.label('shoot')} boots it clear` : hints[0]; hide('hint', !hint || !!m || tape.on); if (hint) text('hint', hint);
 }
 // The engine runs at a fixed 120 steps a second. Drawing between the last two steps keeps motion even on any display.
 const from = new Float32Array(33), real = new Float32Array(33);
@@ -113,7 +110,7 @@ function frame(now) {
     const ev = M.drain(); for (const e of ev) onEvent(e);
     if (live && drills) { const r = drills.events(ev); if (r === 'done') { call('Nice', 1); audio.play({ type: 'award' }); } if (drills.step(dt)) { call(''); finishPractice(); } }
     if (live) { if (intro > 0) intro -= dt; if (overT > 0 && (overT -= dt) <= 0) over(); }
-    if (live && !drills && opt.replays === 'on') { if (M.phase === 'play' || M.phase === 'goal' && M.phaseT > 2.3) tape.add(M, dt); else if (M.phase === 'goal' && M.phaseT < 1.7 && tape.n && tape.start(M, 3.3)) { hide('tag', false); text('tagS', input.label('pass') === 'Pass' ? 'Tap to skip' : `Press ${input.label('pass')} to skip`); $('pad').style.opacity = 0; view.cut(); } }
+    if (live && !drills && opt.replays === 'on') { if (M.phase === 'play' || M.phase === 'goal' && M.phaseT > 2.3) tape.add(M, dt); else if (M.phase === 'goal' && M.phaseT < 1.7 && tape.n && tape.start(M, 3.3)) { hide('tag', false); $('pad').style.opacity = 0; view.cut(); } }
     if (state === 'title' && M.phase === 'end') M = demo();
   }
   if (live) { hud(dt); audio.crowdAt(Math.abs(M.ball.x) / 26, M.phase === 'play'); } const go = live || idle; between(go ? acc / STEP : 1, () => view.render(M, go ? dt : 0, !live && idle && state !== 'over', now / 1000, intro > 0 && live ? 'intro' : null));

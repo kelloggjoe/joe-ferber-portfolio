@@ -1,5 +1,5 @@
 // All camera work lives here: play, the Skyline Shot, goals, replays, the walk-on and the menus.
-import { T } from './kit.js?v=9';
+import { T } from './kit.js?v=10';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 export class Camera {
   constructor(calm) { this.calm = calm; this.cam = new T.PerspectiveCamera(36, 1, .5, 260); this.look = new T.Vector3(); this.pos = new T.Vector3(0, 16, 24); this.P = new T.Vector3(); this.K = new T.Vector3(); this.shake = 0; this.lead = 0; this.shot = null; this.st = 0; this.snap = true; this.wide = 0; this.side = 0; }
@@ -29,7 +29,8 @@ export class Camera {
     else if (this.side && M.phase === 'play' && !own?.keeper) { // keep the player you control on screen, by sliding over and pulling back
       const q = M.players[M.active[this.side > 0 ? 0 : 1]], gap = q.x - x, room = tall ? 5 : 9, over = Math.sign(gap) * Math.max(0, Math.abs(gap) - room); this.wide += (Math.min(1, Math.abs(over) / 7) - this.wide) * (1 - Math.exp(-dt * 3)); const s = clamp(over * .55, -5.5, 5.5); P.x += s; K.x += s; P.y += this.wide * 3; P.z += this.wide * 4.2; }
     if (b.y > 4) { K.y += (b.y - 4) * .35; } k += Math.max(0, Math.abs(b.x - this.look.x) - (tall ? 4 : 8)) * 1.3; // hurry after long balls
-    if (M.meter) { const p = M.meter.p, d = M.dir(p.team); k = 4.5;
+    // The view stays put while a captain winds up, so you can see to line up a hit. It goes in for your own shot as the needle nears the first green, or once a rival has left the ground.
+    if (M.meter && (M.meter.fire !== undefined || M.cine > 0 || this.side && M.dir(M.meter.p.team) === this.side && M.meter.t > .5)) { const p = M.meter.p, d = M.dir(p.team); k = 4.5;
       if (M.cine > 0) { const u = 1 - M.cine / 1.1, a = (d > 0 ? Math.PI : 0) + .5 + (this.calm ? 0 : ease(u) * Math.PI * 2); P.set(p.x + Math.cos(a) * 6, 2.6, p.z + Math.sin(a) * 6); K.set(p.x, 2.7, p.z); cut = true; fov = this.base + 6; }
       else { const u = Math.min(1, M.meter.t / 1.7); P.set(p.x - d * (8.5 - u * 1.6), 4.9 - u * .9, p.z + 7.6 - u * 1.2); K.set(p.x + d * 4, 1.7, p.z * .7); } }
     else if (b.shot && b.shot.super && M.phase === 'play') { const s = Math.sign(b.vx) || 1; k = 7; P.set(b.x - s * 9, 5.2, b.z * .8 + 8); K.set(b.x + s * 5, 1.4, b.z); }

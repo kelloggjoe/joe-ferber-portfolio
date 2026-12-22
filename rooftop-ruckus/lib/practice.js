@@ -5,7 +5,7 @@ export const DRILLS = [
   { name: 'Shooting', need: 1, say: k => `Hold ${k('shoot')} to charge, let go to shoot. Score one`, hit: e => e.type === 'goal' },
   { name: 'Bending it', need: 1, say: (k, upright) => `Hold ${k('shoot')} and push ${upright ? 'left or right' : 'up or down'} the whole time, then let go`, hit: e => e.type === 'shot' && e.bend > .3 },
   { name: 'Tricks', need: 2, say: k => `${k('trick')} spins on the spot. Hold a direction to hop that way`, hit: e => e.type === 'deke' },
-  { name: 'Out of the air', need: 1, say: k => `${k('lob') === 'Lob' ? 'Tap Lob' : `Hold ${k('lob')} and press ${k('pass')}`}, then ${k('shoot')} before it lands`, hit: e => e.type === 'shot' && e.trick },
+  { name: 'Out of the air', need: 1, say: k => `${k('lob') === 'Lob' ? 'Tap Lob' : `Hold ${k('lob')} and press ${k('pass')}`}, then ${k('shoot')} while they're up there`, hit: e => e.type === 'shot' && e.trick },
   { name: 'The rail', need: 1, foe: true, say: k => `Run at the pigeon by the rail and press ${k('act')}`, alt: k => `Run at the raccoon by the rail and press ${k('act')}`, hit: e => e.type === 'zap' },
   { name: 'Skyline Shot', need: 1, cap: true, say: k => `Hold ${k('shoot')} until the meter opens. Press on the left green, then on the right one`, hit: e => e.type === 'super' && e.grade >= 2 },
 ];

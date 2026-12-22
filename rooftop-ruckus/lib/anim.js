@@ -17,7 +17,7 @@ export function setup(a, i) { for (const m of [...a.arms, ...a.legs]) m.up.rotat
 
 export function pose(a, p, M, dt, t, calm) {
   const v = Math.hypot(p.vx, p.vz), b = M.ball, st = p.state, has = b.owner === p, id = a.id;
-  if (a.was !== st) { a.t0 = 0; a.T0 = Math.max(p.T, .01); if ((a.was === 'deke' || a.was === 'volley' || a.was === 'leap') && st === 'run') a.landT = .18; a.was = st; a.fresh = true; } if (a.landT > 0) a.landT -= dt; a.t0 += dt;
+  if (a.was !== st) { a.t0 = 0; a.T0 = Math.max(p.T, .01); if ((a.was === 'deke' || a.was === 'volley' || a.was === 'air' || a.was === 'leap') && st === 'run') a.landT = .18; a.was = st; a.fresh = true; } if (a.landT > 0) a.landT -= dt; a.t0 += dt;
   if (st === 'ice') { a.root.position.set(p.x + (p.T < .6 ? sin(t * 70) * .04 : 0), 0, p.z); return; } // frozen exactly as they were
   if (a.face === null) a.face = p.face; const df = wrap(p.face - a.face); a.face = p.face; if (dt > 0) { a.turn += (clamp(df / dt, -9, 9) - a.turn) * (1 - Math.exp(-dt * 9)); a.acc += (clamp((v - a.v) / dt, -40, 40) - a.acc) * (1 - Math.exp(-dt * 8)); a.v = v; }
   const fwd = p.vx * cos(p.face) + p.vz * sin(p.face), side = p.vz * cos(p.face) - p.vx * sin(p.face), gait = Math.min(1, v / 5.5), fast = clamp((v - 7) / 3, 0, 1);
@@ -56,7 +56,9 @@ export function pose(a, p, M, dt, t, calm) {
     if (p.move === 'spin') { const u = 1 - p.T / .42; set({ ty: -smooth(u) * PI * 2, y: sin(u * PI) * .16, tx: .22 * sin(u * PI), a0: .4, a1: .4, a0x: -1.25, a1x: 1.25, e0: .3, e1: .3, l0: .25, k0: -.6, l1: -.35 + u * .7, k1: -.7, hy: .5 * sin(u * PI * 2), sq: -.05 }); k = 34; }
     else { const u = 1 - p.T / .36, s = Math.sign(side) || 1, up = sin(u * PI); set({ y: up * .85, tx: s * (.4 * cos(u * PI)), l0: .9 * up, l1: .7 * up, k0: -1.7 * up - .2, k1: -1.5 * up - .2, l0x: -.35 * up, l1x: .35 * up, a0: .7, a1: .7, a0x: -1.5 * up - .2, a1x: 1.5 * up + .2, e0: .4, e1: .4, sx: -s * .2 * up, hz: -.15, sq: u < .15 || u > .85 ? -.1 : .06 }); k = 30; }
   }
-  if (st === 'volley') volley(a, p, side);
+  if (st === 'air') { const u = p.airT, up = Math.min(1, u / .44), dn = smooth((u - .74) / .36), s = sin(t * 9 + id), bird = p.team;
+    set({ y: p.h, tz: .12 * (1 - up) - .16 * up * (1 - dn), sz: -.12, l0: .75 * up - .35 * dn, k0: -1.35 * up + .8 * dn, l1: -.3 * up + .5 * dn, k1: -.95 * up + .55 * dn, a0: bird ? 1.5 + sin(t * 26) * .55 : 2.3 - 1.1 * up + .3 * dn, a1: bird ? 1.5 + sin(t * 26) * .55 : 2.3 - 1.1 * up + .3 * dn, a0x: -1.05 + s * .08, a1x: 1.05 + s * .08, e0: .25, e1: .25, hz: has ? .3 : -.45, hy: 0, lid: 0, sq: .09 * (1 - up) }); k = 26; }
+  if (st === 'volley') { volley(a, p, side); P.y += p.h || 0; }
   if (st === 'wind') { // over the ball, feet planted, building up. Nothing leaves the ground until the kick.
     const u = M.meter ? Math.min(1, M.meter.t / 1.7) : 0, j = calm ? 0 : sin(t * 55) * (.012 + .035 * u);
     set({ y: -.05 - .05 * u, tz: -.16 - .1 * u, tx: j, sz: -.1 + j, sy: -.4 - .3 * u + j, l0: .5, k0: -.75 - .2 * u, l1: -.55 - .3 * u, k1: -.85 - .3 * u, l0x: -.2, l1x: .2, a0: .9, a0x: -.8 - .3 * u, e0: 1, a1: -1.2 - .5 * u, a1x: .55, e1: .9, hz: -.05, hy: .35 + .2 * u, lid: .45, sq: -.05 - .05 * u + j }); k = 12;
@@ -79,10 +81,10 @@ export function pose(a, p, M, dt, t, calm) {
   mood(a, p, M, t, id, set); if (P.mood) { k = 14; P.mood = 0; }
 
   // ---- ease the skeleton to the pose
-  const c = a.cur, vel = a.vel, W = k * 1.5, exact = st === 'volley' || st === 'deke' || st === 'leap';
+  const c = a.cur, vel = a.vel, W = k * 1.5, exact = st === 'volley' || st === 'air' || st === 'deke' || st === 'leap';
   if (Math.abs(c[I.ty]) > .01 && P.ty === 0) c[I.ty] = wrap(c[I.ty]); if (P.tz === 0 || Math.abs(c[I.tz]) > 3.2 && st !== 'volley') c[I.tz] = wrap(c[I.tz]);
   if (dt > 0) for (let i = 0; i < N; i++) {
-    const to = P[CH[i]]; if (exact && (i === I.ty || (i === I.tz || i === I.y) && st === 'volley')) { vel[i] = 0; c[i] = to; continue; }
+    const to = P[CH[i]]; if (exact && (i === I.ty || (i === I.tz || i === I.y) && (st === 'volley' || st === 'air' && i === I.y))) { vel[i] = 0; c[i] = to; continue; }
     spring(c, vel, i, to, i === I.y ? Math.max(W, 36) : i === I.sq ? Math.max(W, 26) : W, ZETA[i], dt); } if (c[I.lid] < 0) c[I.lid] = 0; for (const j of [I.k0, I.k1]) if (c[j] > .06) c[j] = .06; for (const j of [I.e0, I.e1]) if (c[j] < 0) c[j] = 0; // knees and elbows don't bend backward
   const r = (j, x, y, z) => j.rotation.set(x, y, z), sq = c[I.sq];
   a.root.position.set(p.x, 0, p.z); a.root.rotation.y = -(st === 'volley' && p.trick === 'overhead' ? (p.team ? 0 : PI) : p.face) + c[I.ty];
