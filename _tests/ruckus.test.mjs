@@ -59,3 +59,19 @@ test("shooting a lob out of the air leaves the ground, and only a green pass slo
   for (const green of [false, true]) { const m = open(); park(m); const a = wake(m.players[1], 2, 0), b = wake(m.players[2], 13, 2); m.give(a); m.pass(a, b, true, green); let slow = 0, ev = []; for (let i = 0; i < 500 && !has(ev, "shot"); i++) { m.input[0].shoot = Math.hypot(m.ball.x - b.x, m.ball.z - b.z) < 5; m.step(DT); slow += m.timeScale < 1; ev.push(...m.drain()); } const s = ev.find(e => e.type === "shot"); assert.ok(s.trick, "airborne"); assert.equal(b.state, "volley"); assert.equal(slow > 0, green); m.step(DT); assert.equal(m.timeScale, 1); }
 });
 test("shots off target rebound and stay in play", () => { const m = open(); park(m); m.release(m.players[0]); Object.assign(m.ball, { owner: null, x: 15, z: 5, vx: 35, vz: 3, vy: 0 }); run(m, 1); assert.deepEqual(m.score, [0, 0]); assert.ok(GOAL_W < 5); });
+
+test("the windup stays on the ground until the kick, and the captain can be hit for all of it", () => {
+  const m = open(); park(m); const p = wake(m.players[0], 10, 0); m.give(p); m.input[0].shoot = true; run(m, 1.3); assert.equal(p.state, "wind"); m.input[0].shoot = false; run(m, .6); assert.equal(p.state, "wind"); assert.ok(m.ball.y < .5, "ball at the captain's feet");
+  assert.ok(m.knock(p, 1, 0, 9, 1), "still hittable late in the windup");
+});
+test("mashing hit rattles the other side's needle", () => { const m = open(); park(m); m.give(wake(m.players[0], 10, 0)); m.input[0].shoot = true; run(m, 1.3); for (let i = 0; i < 12; i++) { m.input[1].act = i % 2 === 0; m.step(DT); } assert.ok(m.meter.shake > .03); });
+test("a keeper holding the ball answers to the stick and throws to a free team mate", () => {
+  const m = open(); park(m); const k = m.keeper(0), a = wake(m.players[1], -12, 6), foe = wake(m.players[6], -14, -6), b = wake(m.players[2], -12, -6); m.give(k); const z = k.z; m.input[0].z = 1; run(m, .5); assert.ok(k.z > z + 1, "keeper moves"); assert.ok(Math.abs(k.z) <= 5); m.input[0].z = 0; m.input[0].pass = true; m.step(DT); assert.equal(m.ball.pass.to, a, "picks the open one"); m.input[0].pass = false; const ev = run(m, 1.5); assert.ok(!ev.some(e => e.type === "trap" && e.steal)); assert.equal(m.ball.owner, a);
+});
+test("nobody can pick the keeper's pocket or freeze the match by standing there", () => { const m = open(); park(m); const k = m.keeper(0); wake(m.players[1], -10, 5); wake(m.players[6], -22, 0); m.give(k); run(m, 7); assert.notEqual(m.ball.owner, k, "throws it out on its own in the end"); });
+test("slushie freezes, glitter ball shrugs off hits, sweeper knocks down", () => {
+  let m = open(); park(m); let a = wake(m.players[1], 0, 0), v = wake(m.players[6], 5, 0); m.give(v); a.face = 0; m.active[0] = 1; m.items[0] = ["slush"]; m.useItem(0); run(m, .5); assert.equal(v.state, "ice"); assert.equal(m.ball.owner, null); run(m, 2.3); assert.equal(v.state, "run");
+  m = open(); park(m); a = wake(m.players[1], 0, 0); m.active[0] = 1; m.items[0] = ["glitter"]; m.useItem(0); assert.equal(m.knock(a, 1, 0, 9, 1), false);
+  m = open(); park(m); a = wake(m.players[1], 0, 0); a.face = 0; v = wake(m.players[6], 6, 3); m.active[0] = 1; m.items[0] = ["sweeper"]; m.useItem(0); assert.ok(has(run(m, 2), "bighit"));
+});
+test("a hit pressed a moment early still comes out", () => { const m = open(); park(m); const p = wake(m.players[1], 0, 0); m.active[0] = 1; m.ball.owner = null; m.ball.x = 20; p.state = "recover"; p.T = .1; m.input[0].act = true; m.step(DT); m.input[0].act = false; assert.ok(has(run(m, .2), "hit")); });

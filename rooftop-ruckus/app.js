@@ -1,7 +1,7 @@
-import { Match, ITEM_NAMES, METER, TEAMS } from './lib/sim.js?v=4';
-import { View } from './lib/view.js?v=4';
-import * as input from './lib/input.js?v=4';
-import * as audio from './lib/audio.js?v=4';
+import { Match, ITEM_NAMES, METER, TEAMS } from './lib/sim.js?v=5';
+import { View } from './lib/view.js?v=5';
+import * as input from './lib/input.js?v=5';
+import * as audio from './lib/audio.js?v=5';
 
 const $ = id => document.getElementById(id), KEY = 'rooftop-ruckus', STEP = 1 / 120;
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -45,33 +45,41 @@ function over() {
   $('overT').innerHTML = '<tr><th></th><th>Raccoons</th><th>Pigeons</th></tr>' + rows.map(([n, k]) => `<tr><th>${n}</th><td>${M.stats[0][k]}</td><td>${M.stats[1][k]}</td></tr>`).join('');
   show('over');
 }
-const itemsKey = ['', ''];
+const itemsKey = ['', ''], shown = {}, text = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } };
 function hud(dt) {
-  $('s0').textContent = M.score[0]; $('s1').textContent = M.score[1];
-  const c = Math.ceil(M.clock), k = $('clock'); k.textContent = M.overtime ? 'Extra' : `${c / 60 | 0}:${String(c % 60).padStart(2, '0')}`; k.className = M.overtime ? 'ot' : '';
+  text('s0', M.score[0]); text('s1', M.score[1]);
+  const c = Math.ceil(M.clock), k = $('clock'); text('clock', M.overtime ? 'Extra' : `${c / 60 | 0}:${String(c % 60).padStart(2, '0')}`); k.classList.toggle('ot', M.overtime);
   for (const t of [0, 1]) { const s = M.items[t].join(); if (s !== itemsKey[t]) { itemsKey[t] = s; $('i' + t).replaceChildren(...M.items[t].map(i => Object.assign(document.createElement('div'), { textContent: ITEM_NAMES[i] }))); } }
-  const m = M.meter; $('meter').hidden = !m;
-  if (m) {
-    const zone = (id, z, w) => { $(id).style.left = (z - w) * 100 + '%'; $(id).style.width = w * 200 + '%'; };
-    zone('y1', METER.z1, METER.yellow); zone('g1', METER.z1, METER.green); zone('y2', METER.z2, m.g2 + METER.yellow - METER.green); zone('g2', METER.z2, m.g2);
-    $('needle').style.left = m.u * 100 + '%'; $('mk').hidden = m.first === null; if (m.first !== null && !m.mk) m.mk = m.u; if (m.mk) $('mk').style.left = m.mk * 100 + '%';
-    $('meterText').textContent = mine(m.p.team) ? (m.t < METER.out ? 'Press shoot on the right green' : 'Now the left green') : 'Hit their captain!';
+  const m = M.meter && M.meter.fire === undefined ? M.meter : null; if ($('meter').hidden !== !m) $('meter').hidden = !m;
+  if (m) { // the needle starts on the right, runs out to the left green, then comes home to a second green on the right
+    const zone = (id, z, w) => { $(id).style.left = (1 - z - w) * 100 + '%'; $(id).style.width = w * 200 + '%'; }, second = m.first !== null || m.t > METER.out;
+    zone('y1', METER.z1, METER.yellow); zone('g1', METER.z1, METER.green); $('y2').hidden = $('g2').hidden = !second; if (second) { zone('y2', METER.z2, m.g2 + METER.yellow - METER.green); zone('g2', METER.z2, m.g2); }
+    $('needle').style.left = (1 - m.u) * 100 + '%'; $('mk').hidden = m.first === null; if (m.first !== null && !m.mk) m.mk = 1 - m.u; if (m.mk) $('mk').style.left = m.mk * 100 + '%';
+    text('meterText', mine(m.p.team) ? (second ? 'Now the right green' : 'Press shoot on the left green') : 'Hit their captain, or mash hit to rattle the needle');
   }
   const h = $('hint'); if (hints.length && M.phase === 'play') { hintT += dt; if (hintT > 5) { hintT = 0; hints.shift(); } } h.hidden = !hints.length || !!m; if (hints[0]) h.textContent = hints[0];
 }
+// The engine runs at a fixed 120 steps a second. Drawing between the last two steps keeps motion even on any display.
+const from = new Float32Array(33), real = new Float32Array(33);
+const bodies = f => { M.players.forEach((p, i) => f(p, i * 3)); f(M.ball, 30); };
+function mark() { bodies((o, i) => { from[i] = o.x; from[i + 1] = o.z; from[i + 2] = o.y || 0; }); }
+function between(u, draw) {
+  bodies((o, i) => { real[i] = o.x; real[i + 1] = o.z; real[i + 2] = o.y || 0; if (Math.abs(o.x - from[i]) + Math.abs(o.z - from[i + 1]) < 1.5) { o.x = from[i] + (o.x - from[i]) * u; o.z = from[i + 1] + (o.z - from[i + 1]) * u; if (i === 30) o.y = from[32] + (o.y - from[32]) * u; } });
+  draw(); bodies((o, i) => { o.x = real[i]; o.z = real[i + 1]; if (i === 30) o.y = real[32]; });
+}
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const dt = Math.min(.05, (now - last) / 1000); view.pace(now - last); last = now;
   const st = input.startPressed(); if (st && !startWas) state === 'play' ? pause() : state === 'paused' ? resume() : state === 'title' || state === 'over' ? begin() : 0; startWas = st;
   const live = state === 'play', demoing = state === 'title' || (state === 'how' && howFrom === 'title');
   if (live || demoing || state === 'over') {
     if (live) { const [a, b] = input.read(two()); if (two()) { M.input[0] = a; M.input[1] = b; } else M.input[+opt.mode] = a; }
-    acc += dt; while (acc >= STEP) { M.step(STEP); acc -= STEP; }
+    acc += dt; while (acc >= STEP) { if (acc < STEP * 2) mark(); M.step(STEP); acc -= STEP; }
     for (const e of M.drain()) onEvent(e);
     if (demoing && M.phase === 'end') M = demo();
   }
   if (live) hud(dt);
-  view.render(M, live || demoing || state === 'over' ? dt : 0, demoing);
+  between(live || demoing || state === 'over' ? acc / STEP : 1, () => view.render(M, live || demoing || state === 'over' ? dt : 0, demoing));
 }
 function pause() { if (state === 'play') { show('paused'); audio.pause(true); } }
 function resume() { audio.pause(false); show('play'); }
