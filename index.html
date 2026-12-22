@@ -575,7 +575,6 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 @media (min-width:701px){.v-gk .chip{display:none}}
 @media (max-width:700px){.v-gk .gp{width:min(64%,210px)}.v-gk .gr:nth-of-type(3){display:none}}
 .rr-c{--g1:#ff9dab;--g2:#635bff;--g3:#c5c0ff}
-.pgrid .pc.rr-c.rr-c.rr-c{grid-column:1/-1}
 .v-rr .roof{position:absolute;left:0;bottom:0;width:100%;height:100%;z-index:1;overflow:visible}
 .v-rr polygon,.v-rr path{stroke-linejoin:round;stroke-linecap:round}
 .v-rr .bd .t{fill:#f6f5ff;stroke:#d9d8f8}.v-rr .bd .l{fill:#e6e8ff;stroke:#d3d5fb}.v-rr .bd .r{fill:#c3c5fb;stroke:#b7b9f7}
@@ -609,9 +608,10 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 .live .v-rr .mt i{left:20%}
 .v-rr .chip{left:4%;bottom:8%}
 .pd-vis .v-rr .roof{width:116%;left:-6%}.pd-vis .v-rr .rrs{left:20px;top:20px;width:min(44%,216px)}.pd-vis .v-rr .sm{right:20px;top:20px;bottom:auto;width:min(44%,250px)}.pd-vis .v-rr .chip{display:none}
-@media (max-width:1000px){.pgrid .v-rr .roof{bottom:12%}.v-rr .sm{width:min(34%,250px);bottom:4%}.v-rr .chip{display:none}}
-@media (max-width:700px){.v-rr .sm,.pd-vis .v-rr .sm{display:none}.pgrid .v-rr .roof{width:174%;left:-37%;bottom:3%}.pd-vis .v-rr .roof{width:160%;left:-30%}.v-rr .rrs{width:206px}}
-/* The games stay together: Rooftop Ruckus on top, then two rows of three, or three rows of two on a tablet */
+.pgrid .v-rr .roof{width:174%;left:-37%;bottom:3%}
+.pgrid .v-rr .sm,.pgrid .v-rr .chip{display:none}
+.pgrid .v-rr .rrs{width:206px}
+@media (max-width:700px){.pd-vis .v-rr .sm{display:none}.pd-vis .v-rr .roof{width:160%;left:-30%}.v-rr .rrs{width:206px}}
 @media (min-width:1001px){.pgrid .v-rp .sw{display:none}.pgrid .v-rp .rsb{left:6%;top:4%}.pgrid .v-op .cmb{display:none}}
 .pd-vis .v-rp .sw{display:none}.pd-vis .v-rp .park{left:auto;right:0;width:66%}.pd-vis .v-rp .rsb{left:20px;top:20px;width:226px}.pd-vis .v-rp .chip{right:20px;bottom:20px}
 @media (min-width:701px){.v-rp .park{left:-2%;width:104%;height:96%}.v-rp .rsb{left:5%;top:4%;width:212px;padding:12px 14px 10px}.v-rp .rtr{padding:5px 0}.v-rp .sw{right:5%;top:auto;bottom:7%;width:214px;padding:12px 14px 6px}.v-rp .sw .st4:nth-of-type(n+5){display:none}.v-rp .chip{display:none}}
@@ -703,6 +703,36 @@ html:has(.pd[open]){overflow:hidden}
   .pd-lede{font-size:17px}
   .pd-show{grid-template-columns:1fr;margin-top:36px}
   .pd-vis{height:360px}
+}
+/* Games and simulations */
+.games{grid-column:1/-1;min-width:0;overflow:clip;padding:14px 0}
+.game-row{display:grid;place-items:center;isolation:isolate;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;padding:28px 0 42px}
+.game-row .pc{grid-area:1/1;width:min(490px,80vw);will-change:transform;box-shadow:0 12px 32px -10px #18255338,0 3px 9px #1825530c}
+.game-row .pc[aria-hidden=true]{cursor:grab}
+.game-row .pc[aria-hidden=true] .pc-open{pointer-events:none}
+.game-row.dragging,.game-row.dragging *{cursor:grabbing}
+.game-nav{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--ink-deep)}
+.game-nav span{width:min(230px,48vw);text-align:center;font-size:17px;font-weight:500}
+.game-nav button{display:grid;place-items:center;width:44px;height:44px;border:none;border-radius:50%;background:#efeeff;color:var(--accent-strong);cursor:pointer;transition:background .2s,color .2s}
+.game-nav button:hover{background:var(--accent-strong);color:white}
+.game-nav svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.game-steps{display:flex;justify-content:center;margin-top:10px}
+.game-steps button{display:grid;place-items:center;width:34px;height:30px;cursor:pointer;border:0;background:none;padding:0}
+.game-steps button::before{content:"";width:28px;height:5px;background:var(--rule);border-radius:6px;transition:background .2s}
+.game-steps button:hover::before,.game-steps button[aria-current=true]::before{background:var(--accent)}
+.game-row .v-op .stage{top:auto}
+@media(min-width:701px){
+  .game-row .v-op .cmb{display:block}
+  .game-row .v-op .stage{height:60%}
+}
+@media(max-width:700px){
+  .games{margin-inline:-20px}
+  .game-row .v-op .stage{bottom:17%}
+  .game-row{padding:16px 0 32px}
+  .game-row .pc{width:min(440px,80vw)}
+  .game-row .pc-head{padding:22px 62px 0 20px}
+  .game-row .xp{top:16px;right:14px;width:34px;height:34px}
+  .game-row .pc h3{font-size:clamp(18px,5vw,22px)}
 }
 /* With a filter on, card widths change so every row still fills. "All" keeps the usual layout. */
 @media (min-width:1001px){
@@ -1061,7 +1091,9 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           <div class="chip pop">Rebuilt from a video tour</div>
         </div>
       </article>
-      <article class="pc rr-c reveal" data-p="rooftop-ruckus" data-g="games">
+      <div class="games reveal" role="region" aria-roledescription="carousel" aria-label="Games and simulations">
+        <div class="game-row" id="game-row">
+      <article class="pc rr-c" data-p="rooftop-ruckus" data-g="games">
         <div class="pc-head"><p class="k">Rooftop Ruckus</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Arcade soccer with raccoons, pigeons and no referee</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
         <div class="vis v-rr" aria-hidden="true"><div class="field"></div>
@@ -1073,7 +1105,7 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           <div class="chip pop" data-alt="Double goal">The keepers are vending machines</div>
         </div>
       </article>
-      <article class="pc snack-c reveal" data-p="snack-league" data-g="games">
+      <article class="pc snack-c" data-p="snack-league" data-g="games">
         <div class="pc-head"><p class="k">Snack League</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Eleven-on-eleven football where every player is a snack</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
         <div class="vis v-sn" aria-hidden="true"><div class="field"></div>
@@ -1098,7 +1130,7 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           <div class="chip pop">Big hit, toppings off</div>
         </div>
       </article>
-      <article class="pc rp-c reveal" data-p="rally-park" data-g="games">
+      <article class="pc rp-c" data-p="rally-park" data-g="games">
         <div class="pc-head"><p class="k">Rally Park</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Arcade baseball with knitted players</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
         <div class="vis v-rp" aria-hidden="true"><div class="field"></div>
@@ -1118,7 +1150,7 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           <div class="chip pop" data-alt="Home run">Batter up</div>
         </div>
       </article>
-      <article class="pc gk-c reveal" data-p="gauntlet-kart" data-g="games">
+      <article class="pc gk-c" data-p="gauntlet-kart" data-g="games">
         <div class="pc-head"><p class="k">Gauntlet Kart GP</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Kart racing where last place goes home</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
         <div class="vis v-gk" aria-hidden="true"><div class="field"></div>
@@ -1143,7 +1175,7 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           <div class="chip pop">Ironclad eliminated</div>
         </div>
       </article>
-      <article class="pc op-c reveal" data-p="open-palm" data-g="games">
+      <article class="pc op-c" data-p="open-palm" data-g="games">
         <div class="pc-head"><p class="k">Open Palm</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">A kung fu fight in the browser</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
         <div class="vis v-op" aria-hidden="true"><div class="field"></div>
@@ -1163,7 +1195,7 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           <div class="chip pop">Iron Gate, structure broken</div>
         </div>
       </article>
-      <article class="pc pl-c reveal" data-p="planet" data-g="games">
+      <article class="pc pl-c" data-p="planet" data-g="games">
         <div class="pc-head"><p class="k">Planet Sandbox</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Throw asteroids, comets and moons at a planet</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
         <div class="vis v-pl" aria-hidden="true"><div class="field"></div>
@@ -1186,7 +1218,7 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           </div>
         </div>
       </article>
-      <article class="pc fish-c reveal" data-p="fish-tank" data-g="games">
+      <article class="pc fish-c" data-p="fish-tank" data-g="games">
         <div class="pc-head"><p class="k">Fish Tank</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Machine learning in a pixel aquarium, where fish evolve brains that find food</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
         <div class="vis v-fish" aria-hidden="true"><div class="field"></div>
@@ -1201,6 +1233,14 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           <div class="chip pop">Nobody trained these brains</div>
         </div>
       </article>
+        </div>
+        <div class="game-nav">
+          <button type="button" aria-controls="game-row" aria-label="Previous game"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+          <span aria-live="polite" aria-atomic="true"></span>
+          <button type="button" aria-controls="game-row" aria-label="Next game"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+        </div>
+        <div class="game-steps" role="group" aria-label="Choose a game"></div>
+      </div>
     </div>
   </div>
 </section>
@@ -1635,12 +1675,134 @@ document.querySelectorAll('svg.cm-plan').forEach(svg=>{
   svg.innerHTML=o+wires+bulbs;
 });
 const cards=[...document.querySelectorAll('.pc')];
-cards.forEach(c=>{c.style.viewTransitionName='card-'+c.dataset.p});
+const games=document.querySelector('.games');
+const row=games.querySelector('.game-row');
+{
+  const slides=[...row.children], total=slides.length;
+  const [prev,next]=games.querySelectorAll('.game-nav button');
+  const title=games.querySelector('.game-nav span');
+  const names=slides.map(c=>c.querySelector('.k').textContent);
+  const steps=names.map((name,i)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.setAttribute('aria-label','Show '+name);
+    button.onclick=()=>goTo(target+distance(i,target));
+    games.querySelector('.game-steps').append(button);
+    return button;
+  });
+  let position=0,target=0,active=-1,animation=0,drag=null;
+  // Wrap each card behind the stack, following the shortest path around it.
+  function distance(i,center){
+    const d=i-center;
+    return d-total*Math.round(d/total);
+  }
+  function draw(value){
+    position=value;
+    const current=((Math.round(value)%total)+total)%total;
+    slides.forEach((card,i)=>{
+      const d=distance(i,value), depth=Math.abs(d);
+      const side=Math.sign(d), tilt=Math.min(1,depth);
+      const x=side*(59*tilt+14*Math.sin(Math.PI*tilt)+34*Math.max(0,depth-1));
+      const scale=1-.105*tilt-.075*Math.max(0,depth-1);
+      card.style.transform=`translateX(${x}%) perspective(1100px) rotateY(${-side*tilt*24}deg) scale(${scale})`;
+      card.style.zIndex=100-Math.round(depth*20);
+      card.style.opacity=Math.min(1,(total/2-depth)*2);
+      if(active!==current){
+        if(i!==current&&card.contains(document.activeElement))document.activeElement.blur();
+        card.setAttribute('aria-hidden',i!==current);
+        card.querySelector('.pc-open').tabIndex=i===current?0:-1;
+        steps[i].setAttribute('aria-current',i===current);
+      }
+    });
+    if(active!==current){
+      active=current;
+      title.textContent=names[current];
+    }
+  }
+  function goTo(index){
+    cancelAnimationFrame(animation);
+    clearTimeout(wheelEnd);
+    target=index;
+    const from=position, start=performance.now();
+    const duration=320+Math.min(3,Math.abs(target-from))*120;
+    function tick(now){
+      const t=Math.min(1,Math.max(0,(now-start)/duration));
+      draw(from+(target-from)*(1-(1-t)**3));
+      if(t<1)animation=requestAnimationFrame(tick);
+    }
+    if(reduce)draw(target);
+    else animation=requestAnimationFrame(tick);
+  }
+  prev.onclick=()=>goTo(target-1);
+  next.onclick=()=>goTo(target+1);
+  games.addEventListener('keydown',e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();
+    const dir=e.key==='ArrowLeft'?-1:1;
+    if(row.contains(e.target))(dir>0?next:prev).focus({preventScroll:true});
+    goTo(target+dir);
+  });
+  row.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    clearTimeout(wheelEnd);
+    drag={id:e.pointerId,x:e.clientX,step:slides[0].offsetWidth*.59};
+  });
+  row.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x;
+    if(!drag.moving){
+      if(Math.abs(dx)<6)return;
+      cancelAnimationFrame(animation);
+      drag.moving=true;
+      drag.from=position;
+      row.setPointerCapture(e.pointerId);
+      row.classList.add('dragging');
+    }
+    draw(drag.from-dx/drag.step);
+  });
+  function release(e){
+    if(!drag||drag.id!==e.pointerId)return;
+    if(drag.moving){
+      const delta=position-drag.from;
+      const snap=Math.round(position);
+      const flick=Math.abs(delta)>.16&&snap===Math.round(drag.from);
+      goTo(flick?snap+Math.sign(delta):snap);
+      row.classList.remove('dragging');
+    }
+    drag=null;
+  }
+  row.addEventListener('pointerup',release);
+  row.addEventListener('pointercancel',release);
+  // Touch starts with implicit capture on the child that was tapped.
+  row.addEventListener('lostpointercapture',e=>{if(e.target===row)release(e)});
+  let wheelEnd;
+  row.addEventListener('wheel',e=>{
+    if(drag||e.ctrlKey||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
+    e.preventDefault();
+    cancelAnimationFrame(animation);
+    draw(position+e.deltaX/(slides[0].offsetWidth*.59));
+    clearTimeout(wheelEnd);
+    wheelEnd=setTimeout(()=>goTo(Math.round(position)),120);
+  },{passive:false});
+  row.addEventListener('click',e=>{
+    const card=e.target.closest('.pc');
+    if(!card)return;
+    const i=slides.indexOf(card);
+    if(i===active)return;
+    e.stopPropagation();
+    goTo(target+distance(i,target));
+  },true);
+  draw(0);
+}
+
+cards.forEach(c=>{if(c.dataset.g!=='games')c.style.viewTransitionName='card-'+c.dataset.p});
 document.querySelector('.filt').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.getAttribute('aria-pressed')==='true')return;
   const go=()=>{
     b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
     document.querySelector('.pgrid').dataset.f=b.dataset.g;
+    games.hidden=!!b.dataset.g&&b.dataset.g!=='games';
+    games.classList.add('in');
     cards.forEach(c=>{c.classList.add('in');c.hidden=!!b.dataset.g&&c.dataset.g!==b.dataset.g})};
   if(reduce||!document.startViewTransition)return go();
   // A quick second click skips the first animation, which is fine.
