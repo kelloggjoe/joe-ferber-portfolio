@@ -44,7 +44,7 @@ export function pose(a, p, M, dt, t, calm) {
   if (p.keeper && has) set({ a0: 1.15, a1: 1.15, a0x: .22, a1x: -.22, e0: .75, e1: .75 });
 
   // ---- actions
-  if (st === 'run' && p.charge >= 0) { const c = Math.min(1, p.charge), j = c > .8 && !calm ? sin(t * 60) * .03 : 0; set({ l1: -.5 - .95 * c, k1: -.7 - 1.25 * c, l0: .2 + .1 * c, k0: -.3 - .25 * c, sy: -.65 * c, sz: .16 * c + j, tz: -.05 - .16 * c, y: -.05 * c, hy: .5 * c, a0: 1.1 * c + .3, a0x: -.7 * c, a1: -1.1 * c, a1x: .5, e0: .5, e1: .4, lid: .3 * c }); if (p.team) set({ tz: -.1 - .3 * c, a0: -.5 * c, a0x: -.4 - .8 * c, a1x: .4 + .8 * c, l1: -.6 - 1.05 * c, st: .35 * c }); k = 20; }
+  if (st === 'run' && p.charge >= 0) { const c = Math.min(1, p.charge), j = c > .8 && !calm ? sin(t * 60) * .03 : 0; set({ l1: -.5 - .95 * c, k1: -.7 - 1.25 * c, l0: .2 + .1 * c, k0: -.3 - .25 * c, sy: -.65 * c, sz: .16 * c + j, tz: -.05 - .16 * c, y: -.05 * c, hy: .5 * c, a0: 1.1 * c + .3, a0x: -.7 * c, a1: -1.1 * c, a1x: .5, e0: .5, e1: .4, lid: .3 * c }); if (a.bird) set({ tz: -.1 - .3 * c, a0: -.5 * c, a0x: -.4 - .8 * c, a1x: .4 + .8 * c, l1: -.6 - 1.05 * c, st: .35 * c }); k = 20; }
   if (st === 'run' && a.landT > 0 && !(p.kickT > 0)) { const u = a.landT / .18; P.sq = -.16 * u; P.y -= .1 * u; P.k0 -= .5 * u; P.k1 -= .5 * u; P.l0 += .25 * u; P.l1 += .2 * u; P.a0x -= .5 * u; P.a1x += .5 * u; k = 26; } // knees take the landing
   if (st === 'run' && a.dizzy > 0) { a.dizzy -= dt; P.hx += sin(t * 26) * .3 * a.dizzy / .5; P.lid = .4; }
   if (st === 'down') a.dizzy = .5;
@@ -60,7 +60,7 @@ export function pose(a, p, M, dt, t, calm) {
     if (p.move === 'spin') { const u = 1 - p.T / .42; set({ ty: -smooth(u) * PI * 2, y: sin(u * PI) * .16, tx: .22 * sin(u * PI), a0: .4, a1: .4, a0x: -1.25, a1x: 1.25, e0: .3, e1: .3, l0: .25, k0: -.6, l1: -.35 + u * .7, k1: -.7, hy: .5 * sin(u * PI * 2), sq: -.05 }); k = 34; }
     else { const u = 1 - p.T / .36, s = Math.sign(side) || 1, up = sin(u * PI); set({ y: up * .85, tx: s * (.4 * cos(u * PI)), l0: .9 * up, l1: .7 * up, k0: -1.7 * up - .2, k1: -1.5 * up - .2, l0x: -.35 * up, l1x: .35 * up, a0: .7, a1: .7, a0x: -1.5 * up - .2, a1x: 1.5 * up + .2, e0: .4, e1: .4, sx: -s * .2 * up, hz: -.15, sq: u < .15 || u > .85 ? -.1 : .06 }); k = 30; }
   }
-  if (st === 'air') { const u = p.airT, up = Math.min(1, u / .44), dn = smooth((u - .74) / .36), s = sin(t * 9 + id), bird = p.team;
+  if (st === 'air') { const u = p.airT, up = Math.min(1, u / .44), dn = smooth((u - .74) / .36), s = sin(t * 9 + id), bird = a.bird;
     set({ y: p.h, tz: .12 * (1 - up) - .16 * up * (1 - dn), sz: -.12, l0: .75 * up - .35 * dn, k0: -1.35 * up + .8 * dn, l1: -.3 * up + .5 * dn, k1: -.95 * up + .55 * dn, a0: bird ? 1.5 + sin(t * 26) * .55 : 2.3 - 1.1 * up + .3 * dn, a1: bird ? 1.5 + sin(t * 26) * .55 : 2.3 - 1.1 * up + .3 * dn, a0x: -1.05 + s * .08, a1x: 1.05 + s * .08, e0: .25, e1: .25, hz: has ? .3 : -.45, hy: 0, lid: 0, sq: .09 * (1 - up) }); k = 26;
     const f = M.t - (p.flickT ?? -9); if (f < .34) { const q = f / .34, n = q < .25 ? q * 4 : 1 - (q - .25) / .75; set({ sz: -.5 * n, hz: -.75 * n + .1, tz: P.tz - .3 * n, l0: -.6 * n, l1: -.8 * n, k0: -1.1, k1: -1.3, a0: -.7 * n, a1: -.7 * n, e0: .8, e1: .8 }); k = 44; } } // nods it on
   if (st === 'volley') { volley(a, p, side); P.y += p.h || 0; }
@@ -72,7 +72,7 @@ export function pose(a, p, M, dt, t, calm) {
   if (p.kickT > 0 && st === 'run') {
     if (p.keeper) { const u = 1 - p.kickT / .28; set({ a0: 2.7 - u * 2.4, a1: 2.7 - u * 2.4, a0x: -.1, a1x: .1, e0: .5 - u * .4, e1: .5 - u * .4, tz: .15 - u * .4 }); k = 32; }
     else { // through the ball, up, then back under control. Pigeons have short legs, so they throw the whole body and both wings into it.
-      const w = p.kickP ?? .5, len = w > .44 ? .34 : .22, u = clamp(1 - p.kickT / len, 0, 1), up = back(Math.min(1, u * 1.9)), off = smooth((u - .55) / .45), bird = p.team ? 1 : 0;
+      const w = p.kickP ?? .5, len = w > .44 ? .34 : .22, u = clamp(1 - p.kickT / len, 0, 1), up = back(Math.min(1, u * 1.9)), off = smooth((u - .55) / .45), bird = a.bird ? 1 : 0;
       set({ l1: (1 + w * .75 + bird * .25) * up * (1 - off * .55), k1: -.9 * (1 - u) ** 2 - off * .5, l0: -.15 - w * .35, k0: -.25 - w * .2, tz: (.05 + w * (.24 + bird * .22)) * up * (1 - off * .8), sz: .1 + w * .2, sy: (.35 + w * .4) * u, a0: bird ? 1.1 : -.7 - w * .6, a0x: bird ? -.7 - w * .9 : -.6 - w * .3, a1: bird ? .6 : .8 + w * .5, a1x: bird ? .7 + w * .9 : .7, e0: .3, e1: .4, y: P.y + (.06 + w * (.14 + bird * .16)) * sin(u * PI), hz: -.05 - w * .12, lid: w > .8 ? .4 : 0, st: (.12 + w * (.2 + bird * .55)) * sin(Math.min(1, u * 1.35) * PI) }); k = 40; }
   }
   if (st === 'run' && !(p.kickT > 0) && a.cur[I.y] > .55 && !p.keeper) set({ l0: .5, l1: 1.1, k0: -1.1, k1: -.4, a0: 1.6, a1: 1.6, a0x: -.9, a1x: .9 }); // still coming down
@@ -122,9 +122,9 @@ function down(a, p, v, t) {
 }
 function volley(a, p, side) {
   const u = clamp(1 - p.T / .5, 0, 1), up = sin(Math.min(1, u * 1.12) * PI), snap = smooth((u - .02) / .22);
-  if (p.trick === 'overhead') { const r = (1 - (1 - u) ** 1.7) * PI * 2; Object.assign(P, { ty: 0, tz: r, y: up * .85 + (1 - cos(r)) * 1.18, tx: 0, sz: .25, sy: 0, l1: 1.75 * snap, k1: -.1, st: p.team ? .5 * snap : .15 * snap, l0: .9 - 1.2 * snap, k0: -1.4, a0: 1.2, a1: 1.2, a0x: -1.3, a1x: 1.3, e0: .3, e1: .3, hz: .35, hy: 0, lid: 0 }); }
+  if (p.trick === 'overhead') { const r = (1 - (1 - u) ** 1.7) * PI * 2; Object.assign(P, { ty: 0, tz: r, y: up * .85 + (1 - cos(r)) * 1.18, tx: 0, sz: .25, sy: 0, l1: 1.75 * snap, k1: -.1, st: a.bird ? .5 * snap : .15 * snap, l0: .9 - 1.2 * snap, k0: -1.4, a0: 1.2, a1: 1.2, a0x: -1.3, a1x: 1.3, e0: .3, e1: .3, hz: .35, hy: 0, lid: 0 }); }
   else if (p.trick === 'header') Object.assign(P, { ty: 0, tz: u < .12 ? .3 : -.55 * up, y: 1.05 * up, tx: 0, sz: u < .12 ? .4 : -.35, l0: -.7, l1: -.5, k0: -1.3, k1: -1.1, a0: -1, a1: -1, a0x: -.6, a1x: .6, e0: .9, e1: .9, hz: u < .12 ? .5 : -.45, hy: 0, lid: u < .3 ? .7 : 0 });
-  else Object.assign(P, { ty: -up * .75, tz: .1, tx: -up * 1.2, y: 1.2 * up, sz: .1, sy: .5 * snap, l1: 1.7 * snap - .3, k1: -.1 - .9 * (1 - snap), st: p.team ? .6 * snap : .15 * snap, l0: -.9 * snap + .5, k0: -.6, l1x: .3, a0: 1.5, a1: -.8, a0x: -1.4, a1x: 1, e0: .2, e1: .2, hz: .1, hy: 0, lid: .2 });
+  else Object.assign(P, { ty: -up * .75, tz: .1, tx: -up * 1.2, y: 1.2 * up, sz: .1, sy: .5 * snap, l1: 1.7 * snap - .3, k1: -.1 - .9 * (1 - snap), st: a.bird ? .6 * snap : .15 * snap, l0: -.9 * snap + .5, k0: -.6, l1x: .3, a0: 1.5, a1: -.8, a0x: -1.4, a1x: 1, e0: .2, e1: .2, hz: .1, hy: 0, lid: .2 });
 }
 // goal celebrations, and the other side feeling it
 function mood(a, p, M, t, id, set) {

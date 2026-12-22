@@ -14,7 +14,8 @@ const C = [[45, 0, 45, 0, 45, 0, 48, 0, 0, 45, 0, 43, 0, 0, 40, 0], [41, 0, 41, 
 const CCH = [[57, 60, 64, 67], [57, 60, 65, 69], [59, 62, 67, 71], [59, 62, 64, 68]];
 const RIFF = [[69, 0, 72, 0, 76, 0, 0, 74, 0, 72, 0, 69, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 77, 0, 76, 0, 72, 0, 69, 0, 72, 0], [71, 0, 74, 0, 79, 0, 0, 78, 0, 74, 0, 71, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 80, 0, 76, 0, 74, 0, 71, 0, 68, 0]];
 // Each rooftop plays the match piece its own way: key, speed, drums and the order of its sections.
-const ROOF = { dusk: { k: 0, bpm: 132, form: 'AAABBCA-', kit: 0 }, rain: { k: -3, bpm: 122, form: 'AABACB-A', kit: 1 }, dawn: { k: 2, bpm: 138, form: 'CAABCCB-', kit: 2 } };
+const ROOF = { dusk: { k: 0, bpm: 132, form: 'AAABBCA-', kit: 0 }, rain: { k: -3, bpm: 122, form: 'AABACB-A', kit: 1 }, dawn: { k: 2, bpm: 138, form: 'CAABCCB-', kit: 2 },
+  boiler: { k: -2, bpm: 136, form: 'BABCAAB-', kit: 0 }, laundry: { k: 3, bpm: 134, form: 'ACABCCA-', kit: 2 }, lily: { k: -4, bpm: 124, form: 'BAACBAB-', kit: 1 }, harbor: { k: 1, bpm: 140, form: 'CCABCAB-', kit: 2 }, clock: { k: -5, bpm: 142, form: 'BBACBCA-', kit: 0 } };
 export class Music {
   constructor(ac, bus, noise) {
     this.ac = ac; this.noise = noise; this.scene = 'menu'; this.hot = false; this.roof = ROOF.dusk; this.step = 0; this.next = 0; this.bus = bus;

@@ -1,7 +1,18 @@
 // Shared drawing parts: materials, primitive shapes, and the merger that turns many shapes into one draw call.
 import * as T from '../../apartment/vendor/three/three.module.min.js';
 export { T };
-export const COLORS = [0xf52232, 0x175cff];
+// Every team's colours, in the engine's order. ui is the one used for the scoreboard, goals and markers, glow the one for light effects.
+export const LOOK = [
+  { ui: 0xf52232, deep: 0xb3101f, shorts: 0x14171f, court: '#9c1a2b' },
+  { ui: 0x175cff, deep: 0x0d3fc0, shorts: 0x101d45, court: '#1744b8', bird: true },
+  { ui: 0x2fb648, deep: 0x1c7a30, shorts: 0x292d35, court: '#1f7a35', glow: 0x39d353 },
+  { ui: 0xf2f5fa, deep: 0x9fabc0, shorts: 0x292d35, court: '#8d98ad', ink: '#14171f', dark: true },
+  { ui: 0x00b8dd, deep: 0x007fa3, shorts: 0x101d45, court: '#087b98', glow: 0x00d8ff },
+  { ui: 0x26407c, deep: 0x16264f, shorts: 0xe9eef7, court: '#1b2f63', glow: 0x5f93ff, bird: true },
+  { ui: 0x171a24, deep: 0x00b8dd, shorts: 0x090b10, court: '#0b5f7c', glow: 0x00d8ff, bird: true },
+];
+// The two teams on the pitch. View.cast() changes these before a match.
+export const COLORS = [LOOK[0].ui, LOOK[1].ui];
 // Light falls off in three soft-edged bands rather than hard steps.
 const ramp = (() => { const n = 64, a = new Uint8Array(n * 4), st = (u, e) => { u = Math.max(0, Math.min(1, (u - e) / .05 + .5)); return u * u * (3 - 2 * u); }; for (let i = 0; i < n; i++) { const u = i / (n - 1), v = 104 + 74 * st(u, .4) + 77 * st(u, .7); a.set([v, v, v, 255], i * 4); } const t = new T.DataTexture(a, n, 1); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; })();
 const cache = {};
