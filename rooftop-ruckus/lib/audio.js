@@ -1,5 +1,5 @@
 // Sound effects are synthesised here, the music lives in music.js. No audio files.
-import { Music } from './music.js?v=11';
+import { Music } from './music.js?v=12';
 let ac, out, song, bus, fx, crowd, wet, wetOn = false, noiseBuf, dst, pans, on = true, vm = 2, vf = 2, scene_ = 'menu', roof_ = 'dusk', vary = 1, seen = {}, calmT = 0, calm = 0;
 const LV = [0, .45, .75, 1.1], hz = n => 440 * 2 ** ((n - 69) / 12);
 export function start() {
@@ -45,6 +45,7 @@ export function play(e, M) {
     case 'super': tone(300, 35, .8, 'sawtooth', .5); hiss(500, .7, .8); roar(.2, 1); break;
     case 'meter': tone(110, 440, .8, 'sawtooth', .16); break;
     case 'tick': tone([150, 620, 990][e.grade], [110, 640, 1320][e.grade], .16, 'square', .16); break;
+    case 'charge': tone(110, 330, .6, 'sawtooth', .05); break;
     case 'focus': tone(900, 260, .35, 'sine', .3); break;
     case 'slide': case 'hit': case 'deke': hiss(1300, .16, .18); break;
     case 'tackle': hiss(500, .14, .6); tone(140, 60, .12, 'sine', .6); break;

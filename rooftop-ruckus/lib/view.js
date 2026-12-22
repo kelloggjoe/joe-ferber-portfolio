@@ -1,13 +1,13 @@
 // Draws a Match with three.js. Reads the engine's state and never changes it.
-import { L, W } from './sim.js?v=11';
-import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=11';
-import { Stage } from './stage.js?v=11';
-import { makePlayer } from './models.js?v=11';
-import { setup, pose } from './anim.js?v=11';
-import { Camera } from './camera.js?v=11';
+import { L, W } from './sim.js?v=12';
+import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=12';
+import { Stage } from './stage.js?v=12';
+import { makePlayer } from './models.js?v=12';
+import { setup, pose } from './anim.js?v=12';
+import { Camera } from './camera.js?v=12';
 export { COLORS };
-const HX = L / 2, N = 420, TRAIL = 30, WIDTH = [0, .24, .42, .5, 1.05], ALPHA = [0, .35, .7, .85, .95];
-const TC = [0xffffff, 0xffffff, 0xffb35c, 0x6dff9c].map(c => new T.Color(c)), TEAM = COLORS.map(c => new T.Color(c)), RAINBOW = [0xff7b9c, 0xffe27a, 0x7dffa6, 0x7fd4ff];
+const HX = L / 2, N = 420, TRAIL = 30, WIDTH = [0, .24, .66, .56, 1.05], ALPHA = [0, .4, .95, .9, .95];
+const TC = [0xffffff, 0xffffff, 0xffc04d, 0x6dff9c].map(c => new T.Color(c)), TEAM = COLORS.map(c => new T.Color(c)), RAINBOW = [0xff7b9c, 0xffe27a, 0x7dffa6, 0x7fd4ff];
 const colors = {}, col = c => c.isColor ? c : colors[c] ||= new T.Color(c);
 
 export class View {
@@ -52,8 +52,8 @@ export class View {
     const s = this.s, ring = (a, b, c) => { const m = new T.Mesh(new T.RingGeometry(a, b, 36), new T.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; s.add(m); return m; };
     this.rings = COLORS.map(c => ring(.75, .95, c)); this.catchRing = ring(.92, 1, 0xffffff); this.spotRing = ring(.3, .42, 0xffffff);
     this.arrows = COLORS.map(c => { const m = new T.Mesh(new T.ConeGeometry(.22, .34, 4), new T.MeshBasicMaterial({ color: c })); m.rotation.x = Math.PI; s.add(m); return m; });
-    this.waves = [0, 1, 2, 3].map(() => { const m = ring(.86, 1, 0xffffff); m.visible = false; m.life = 0; return m; });
-    this.charge = new T.Group(); this.chBg = new T.Mesh(geo.b, glow(0x1a1f26)); this.chBg.scale.set(1.7, .24, .02); this.chFg = new T.Mesh(geo.b, glow(0xffffff)); this.charge.add(this.chBg, this.chFg); s.add(this.charge);
+    this.waves = [0, 1, 2, 3, 4, 5, 6, 7].map(() => { const m = ring(.86, 1, 0xffffff); m.visible = false; m.life = 0; return m; });
+    this.charges = [0, 1, 2].map(() => ring(.8, 1, 0xff5a5a)); this.chGlow = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: softDot, color: 0xff2440, transparent: true, depthWrite: false })); s.add(this.chGlow); this.heat = 0;
     const G = new T.BufferGeometry(), ix = []; G.setAttribute('position', new T.BufferAttribute(new Float32Array(TRAIL * 9), 3)); G.setAttribute('color', new T.BufferAttribute(new Float32Array(TRAIL * 12), 4)); for (let i = 0; i < TRAIL - 1; i++) for (const k of [0, 1]) ix.push(i * 3 + k, i * 3 + k + 1, i * 3 + k + 3, i * 3 + k + 1, i * 3 + k + 4, i * 3 + k + 3); G.setIndex(ix);
     this.ribbon = new T.Mesh(G, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide })); this.ribbon.frustumCulled = false; s.add(this.ribbon); this.hist = Array.from({ length: TRAIL }, () => new Float32Array(4));
     this.ballGlow = halo(0, 0, 0, 3, 0xffffff, .8); this.aura = halo(0, 0, 0, 6, 0xffffff, .6); s.add(this.ballGlow, this.aura);
@@ -73,7 +73,7 @@ export class View {
   }
   put(x, y, z, vx, vy, vz, t, c, s, slow) { const p = this.free.pop(); if (!p) return; p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.t = t; p.c = col(c); p.s = s; p.slow = slow; this.parts.push(p); }
   burst(x, y, z, c, n, sp, up = 5, size = .16) { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = sp * (.3 + Math.random()); this.put(x, y, z, Math.cos(a) * v, up * Math.random() + 1, Math.sin(a) * v, .4 + Math.random() * .6, Array.isArray(c) ? c[i % c.length] : c, size * (.6 + Math.random())); } }
-  wave(x, z, c, size, y = .07) { const w = this.waves.reduce((a, b) => a.life < b.life ? a : b); w.life = 1; w.size = size; w.position.set(x, y, z); w.material.color.set(c); w.visible = true; }
+  wave(x, z, c, size, y = .07, wait = 0) { const w = this.waves.reduce((a, b) => a.life < b.life ? a : b); w.life = 1 + wait; w.size = size; w.position.set(x, y, z); w.material.color.set(c); w.visible = true; }
   jolt(v) { if (!this.calm && !this.noShake) this.cam3.shake = Math.max(this.cam3.shake, v); }
   cut() { this.cam3.snap = true; this.hist.forEach(h => { h[3] = 0; }); for (const a of this.act) a.face = null; }
   clear() { this.cut(); while (this.parts.length) this.free.push(this.parts.pop()); this.pool.count = 0; for (const w of this.waves) { w.life = 0; w.visible = false; } this.confetti = this.cheer = this.flash = 0; }
@@ -83,12 +83,15 @@ export class View {
     if (t === 'shot' && e.trick) this.burst(p.x, .2, p.z, 0xe0b9a4, 10, 4, 2);
     if (t === 'tackle') { this.burst(e.v.x, .3, e.v.z, 0xe0b9a4, 10, 5, 3); this.jolt(.15); }
     if (t === 'zap') { this.burst(p.x, 1, p.z, [0xff7b4a, 0xffe27a, 0xffffff], 26, 8, 8); this.jolt(.4); this.flash = 1; }
-    if (t === 'shot') { this.burst(b.x, .5, b.z, e.perfect ? 0x8dffb0 : 0xffffff, 6 + e.power * 14, 5); if (e.power > .7) { this.jolt(.2); this.wave(b.x, b.z, e.perfect ? 0x7dffa6 : 0xffffff, 2.2); } }
+    if (t === 'shot') { this.burst(b.x, .5, b.z, e.perfect ? 0x8dffb0 : 0xffffff, 6 + e.power * 14, 5);
+      if (e.hold > .3) { const h = e.hold; this.wave(p.x, p.z, 0xff2f45, 2.2 + 2 * h); this.wave(p.x, p.z, 0xffc2c8, 1.2 + 1.2 * h, .08, .12); this.burst(p.x, .15, p.z, [0x4a4550, 0x6c6470, 0x35313c], 8 + 12 * h | 0, 5, 6, .2); this.jolt(.14 + .2 * h); } // the held shot breaks the floor up
+      else if (e.power > .7) { this.jolt(.2); this.wave(b.x, b.z, e.perfect ? 0x7dffa6 : 0xffffff, 2.2); } }
     if (t === 'pass' && e.perfect) this.wave(p.x, p.z, 0x7dffa6, 2.4);
     if (t === 'jump') { this.burst(p.x, .1, p.z, 0xe0b9a4, 8, 4, 2); }
     if (t === 'land') this.burst(p.x, .1, p.z, 0xe0b9a4, 6, 3, 1.5);
     if (t === 'leap') { this.burst(p.x, .1, p.z, [0xffffff, COLORS[p.team]], 18, 6, 3); this.wave(p.x, p.z, COLORS[p.team], 4); }
     if (t === 'super') { this.burst(b.x, 1.6, b.z, [0xffffff, COLORS[p.team]], 60, 12, 9, .22); this.wave(p.x, p.z, 0xffffff, 6); this.jolt(.7); }
+    if (t === 'save') { const c = e.style === 'hold' ? 0xffffff : 0xff5a50; for (let i = 0; i < 3; i++) this.wave(b.x, b.z, c, 1 + i * .75, Math.max(.3, b.y), i * .16); this.wave(b.x, b.z, c, 2.4); } // rings in the air where he gets to it
     if (t === 'save' || t === 'swat' || t === 'beaten' || t === 'blown') { this.burst(b.x, b.y, b.z, 0xffffff, 14, 6); this.jolt(t === 'blown' ? .6 : .2); }
     if (t === 'boom') { this.burst(e.x, .8, e.z, [0xff7b4a, 0xffe27a, 0xf4efe2], 60, 13, 9, .28); this.wave(e.x, e.z, 0xffe27a, 5.5); this.jolt(.6); }
     if (t === 'freeze' || t === 'shatter' || t === 'splash') { const q = p || e; this.burst(q.x, 1, q.z, [0x9fe6ff, 0xffffff, 0x6fd3f2], t === 'shatter' ? 34 : 18, 7, 6, .2); if (t === 'shatter') this.jolt(.3); }
@@ -127,20 +130,20 @@ export class View {
     const mt = M.meter, au = mt && mt.p; this.aura.visible = !!au; if (au) { const s = 3 + Math.min(1, mt.t) * 2.4 + Math.sin(t * 30) * .3; this.aura.position.set(b.x, b.y + .1, b.z); this.aura.scale.setScalar(s); this.aura.material.color.copy(TEAM[au.team]).lerp(TC[0], .35); }
     this.dim = (this.dim || 0) + ((mt || b.shot?.super && M.phase === 'play' ? 1 : 0) - (this.dim || 0)) * Math.min(1, dt * 6); this.stage.dim(this.dim);
     this.particles(wdt, dt, b); this.flash = Math.max(0, this.flash - dt * 3); this.cheer = Math.max(0, this.cheer - dt * .3);
-    for (const w of this.waves) if (w.visible) { w.life -= dt * 2.6; if (w.life <= 0) { w.visible = false; continue; } const u = 1 - w.life; w.scale.setScalar(.3 + w.size * (1 - (1 - u) ** 3)); w.material.opacity = w.life * .8; }
+    for (const w of this.waves) if (w.visible) { w.life -= dt * 2.6; if (w.life <= 0) { w.visible = false; continue; } const u = Math.max(0, 1 - w.life); w.scale.setScalar(.3 + w.size * (1 - (1 - u) ** 3)); w.material.opacity = w.life > 1 ? 0 : w.life * .9; }
     this.stage.tick(t, dt, this.calm ? 0 : this.cheer, this.flash); if (menu) this.cam3.menu(t, this.cam.aspect); else this.cam3.update(M, dt, t, shot); this.stage.follow(this.cam3.look.x); this.r.render(this.s, this.cam);
   }
   // Puts a page element over a spot on the court.
   spot(x, z, el) { const v = this.v.set(x, 0, z).project(this.cam), w = innerWidth, h = innerHeight; el.style.transform = `translate(${Math.max(80, Math.min(w - 80, (v.x + 1) / 2 * w))}px,${Math.max(90, Math.min(h - 70, (1 - v.y) / 2 * h))}px) translate(-50%,-34%)`; }
   trail(b, wdt) {
-    const H = this.hist; if (wdt > 0) { const h = H.pop(); h[0] = b.x; h[1] = b.y; h[2] = b.z; h[3] = b.owner ? 0 : b.trail; H.unshift(h); }
-    const lvl = b.owner ? 0 : b.pass && b.pass.perfect ? 3 : b.trail; this.ribbon.visible = lvl > 0; this.ballGlow.visible = lvl > 1; if (!lvl) return;
-    const tc = lvl === 4 ? TEAM[b.shot ? b.shot.team : 0] : TC[lvl], P = this.ribbon.geometry.attributes.position, C = this.ribbon.geometry.attributes.color, side = this.v, eye = this.e;
+    const H = this.hist; if (wdt > 0) { const h = H.pop(); h[0] = b.x; h[1] = b.y; h[2] = b.z; h[3] = b.owner ? 0 : b.pass && b.pass.perfect ? 3 : b.trail; H.unshift(h); }
+    const lvl = b.owner ? 0 : b.pass && b.pass.perfect ? 3 : b.trail; if (lvl === 4 && b.shot) this.superBy = b.shot.team; const live = H.some(h => h[3]); this.ribbon.visible = live; this.ballGlow.visible = lvl > 1; if (!live) return; // the streak hangs in the air a moment after the ball has gone
+    const tint = l => l === 4 ? TEAM[this.superBy || 0] : TC[l] || TC[1], P = this.ribbon.geometry.attributes.position, C = this.ribbon.geometry.attributes.color, side = this.v, eye = this.e;
     for (let i = 0; i < TRAIL; i++) {
-      const h = H[i], g = H[Math.min(i + 1, TRAIL - 1)], f = 1 - i / (TRAIL - 1), on = h[3] && i < TRAIL - 1 && Math.hypot(h[0] - g[0], h[2] - g[2]) < 4.5; side.set(h[0] - g[0], h[1] - g[1], h[2] - g[2]); eye.set(h[0], h[1], h[2]).sub(this.cam.position); side.cross(eye); if (side.lengthSq() < 1e-6) side.set(0, 1, 0); side.setLength(WIDTH[lvl] * f);
-      for (let k = -1; k < 2; k++) { const j = i * 3 + k + 1, mid = k === 0, w = mid ? .45 : 0; P.setXYZ(j, h[0] + side.x * k, h[1] + side.y * k, h[2] + side.z * k); C.setXYZW(j, tc.r + (1 - tc.r) * w * f, tc.g + (1 - tc.g) * w * f, tc.b + (1 - tc.b) * w * f, on && mid ? f * ALPHA[lvl] : 0); }
+      const h = H[i], g = H[Math.min(i + 1, TRAIL - 1)], f = 1 - i / (TRAIL - 1), at = h[3] || 1, tc = tint(at), core = at === 2 ? .8 : .45, on = h[3] && i < TRAIL - 1 && Math.hypot(h[0] - g[0], h[2] - g[2]) < 4.5; side.set(h[0] - g[0], h[1] - g[1], h[2] - g[2]); eye.set(h[0], h[1], h[2]).sub(this.cam.position); side.cross(eye); if (side.lengthSq() < 1e-6) side.set(0, 1, 0); side.setLength(WIDTH[at] * f);
+      for (let k = -1; k < 2; k++) { const j = i * 3 + k + 1, mid = k === 0, w = mid ? core : 0; P.setXYZ(j, h[0] + side.x * k, h[1] + side.y * k, h[2] + side.z * k); C.setXYZW(j, tc.r + (1 - tc.r) * w * f, tc.g + (1 - tc.g) * w * f, tc.b + (1 - tc.b) * w * f, on && mid ? f * ALPHA[at] : 0); }
     }
-    P.needsUpdate = C.needsUpdate = true; this.ballGlow.position.copy(this.ball.position); this.ballGlow.material.color.copy(tc); this.ballGlow.scale.setScalar(lvl === 4 ? 5 : 2.6);
+    P.needsUpdate = C.needsUpdate = true; this.ballGlow.position.copy(this.ball.position); this.ballGlow.material.color.copy(tint(lvl)); this.ballGlow.scale.setScalar(lvl === 4 ? 5 : 2.6);
   }
   // sparks between the rail and anyone it is holding
   lightning(M) {
@@ -153,10 +156,11 @@ export class View {
     for (let tm = 0; tm < 2; tm++) { const kp = M.players[tm * 5 + 4], p = b.owner === kp ? kp : M.players[M.active[tm]], on = !menu && !this.shot && M.humans[tm] && !(M.cine > 0 && M.meter); this.rings[tm].visible = this.arrows[tm].visible = on; this.rings[tm].position.set(p.x, .05, p.z); this.rings[tm].scale.setScalar(p.keeper ? 1.3 : 1); this.arrows[tm].position.set(p.x, (p.keeper ? 3.3 : 2.85) + (p.captain ? .55 : 0) + Math.sin(t * 5) * .08 + this.act[p.id].air, p.z);
       if (on) { const a = this.arrows[tm].position; a.project(this.cam); if (a.z > 1) { a.x *= -1; a.y = -9; a.z = .9; } a.x = Math.max(-.95, Math.min(.95, a.x)); a.y = Math.max(this.cam3.upright ? -.3 : -.92, Math.min(.86, a.y)); a.unproject(this.cam); } } // stays on the edge of the screen, pointing out where you are
     const show = ps && !b.owner && M.humans[ps.to.team] && !menu; this.catchRing.visible = !!show;
-    if (show) { const eta = Math.hypot(ps.to.x - b.x, ps.to.z - b.z) / (Math.hypot(b.vx, b.vz) + .1); this.catchRing.position.set(ps.to.x, .06, ps.to.z); this.catchRing.scale.setScalar(1 + Math.min(3, eta * 4.5)); this.catchRing.material.color.set(eta < .28 ? 0x7dffa6 : 0xffffff); }
+    if (show) { const eta = Math.hypot(ps.to.x - b.x, ps.to.z - b.z) / (Math.hypot(b.vx, b.vz) + .1); this.catchRing.position.set(ps.to.x, .06, ps.to.z); this.catchRing.scale.setScalar(1 + Math.min(3, eta * 4.5)); this.catchRing.material.color.set(ps.to.want === 'shoot' ? 0xc58bff : eta < .28 ? 0x7dffa6 : 0xffffff); }
     this.spotRing.visible = !b.owner && b.y > 1.2; if (this.spotRing.visible) { const T1 = (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 40 * Math.max(0, b.y - .35)))) / 20; this.spotRing.position.set(b.x + b.vx * T1, .06, b.z + b.vz * T1); }
-    let c = null; for (const p of M.players) if (p.charge >= 0 && M.isHuman(p)) c = p; this.charge.visible = !!c;
-    if (c) { const v = Math.min(1, c.charge); this.charge.position.set(c.x, c.captain ? 3.2 : 2.7, c.z); this.charge.quaternion.copy(this.cam.quaternion); this.chFg.scale.set(1.6 * v + .01, .16, .03); this.chFg.position.set(-.8 + .8 * v, 0, .02); this.chFg.material.color.set(c.charge > 1 && c.captain ? 0x7dffa6 : v > .75 ? 0xffb35c : 0xffffff); }
+    // Holding a shot: red rings beat outwards from the ball, wider and hotter the longer it's held.
+    let c = null; if (!menu) for (const p of M.players) if (p.charge > .12 && b.owner === p) c = p; this.chGlow.visible = !!c; this.charges.forEach(r => { r.visible = !!c; });
+    if (c) { const v = Math.min(1, c.charge), hot = c.captain && c.charge > .95; this.charges.forEach((r, i) => { const u = (t * (1.6 + v) + i / 3) % 1; r.position.set(b.x, .06 + i * .004, b.z); r.scale.setScalar((.35 + u * 1.25) * (.55 + .75 * v)); r.material.opacity = Math.min(1, (1 - u) * (.8 + .9 * v)); r.material.color.set(hot ? 0xffe27a : v < .3 ? 0xffffff : 0xffb3bd); }); this.chGlow.position.set(b.x, .05, b.z); this.chGlow.scale.setScalar(1.5 + 2.6 * v); this.chGlow.material.opacity = .4 + .6 * v; }
   }
   items(M, wdt, t) {
     for (const k in this.props) { const L = this.props[k]; let n = 0; for (const q of M.props) if (q.kind === k && n < L.length) { const g = L[n++]; g.visible = true; g.position.set(q.x, k === 'alarm' ? Math.abs(Math.sin(q.T * 9)) * .6 : 0, q.z);

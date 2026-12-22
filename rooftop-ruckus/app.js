@@ -1,10 +1,10 @@
-import { Match, METER, TEAMS } from './lib/sim.js?v=11';
-import { View } from './lib/view.js?v=11';
-import { Replay } from './lib/replay.js?v=11';
-import { Practice, DRILLS } from './lib/practice.js?v=11';
-import { icon } from './lib/icons.js?v=11';
-import * as input from './lib/input.js?v=11';
-import * as audio from './lib/audio.js?v=11';
+import { Match, METER, TEAMS } from './lib/sim.js?v=12';
+import { View } from './lib/view.js?v=12';
+import { Replay } from './lib/replay.js?v=12';
+import { Practice, DRILLS } from './lib/practice.js?v=12';
+import { icon } from './lib/icons.js?v=12';
+import * as input from './lib/input.js?v=12';
+import * as audio from './lib/audio.js?v=12';
 
 const $ = id => document.getElementById(id), KEY = 'rooftop-ruckus', STEP = 1 / 120, SCREENS = ['title', 'setup', 'how', 'settings', 'paused', 'over'];
 const coarse = matchMedia('(pointer: coarse)').matches;
