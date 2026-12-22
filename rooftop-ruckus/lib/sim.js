@@ -54,7 +54,7 @@ export class Match {
     this.players = [];
     for (let tm = 0; tm < 2; tm++) for (let i = 0; i < 5; i++) {
       const keeper = i === 4, st = keeper ? { speed: 5.6, shot: .7, pass: 1, hit: 1 } : i === 0 ? TEAMS[tm].cap : TEAMS[tm].side[i - 1];
-      this.players.push({ id: this.players.length, team: tm, idx: i, keeper, captain: i === 0, name: TEAMS[tm].names[i], st, x: 0, z: 0, vx: 0, vz: 0,
+      this.players.push({ id: this.players.length, team: tm, idx: i, keeper, captain: i === 0, name: TEAMS[tm].names[i], goals: 0, st, x: 0, z: 0, vx: 0, vz: 0,
         face: tm ? Math.PI : 0, state: 'run', T: 0, cool: 0, charge: -1, buff: 0, star: 0, want: null, wantT: -9, ai: { t: this.r() * .3, x: 0, z: 0 }, hitSet: null });
     }
     this.active = [0, 5];
@@ -194,7 +194,7 @@ export class Match {
     if (this.meter && this.meter.p === v) { this.meter = null; this.emit('denied', { p: v }); }
     if (had) { this.release(v); Object.assign(this.ball, { vx: nx * 5 + this.noise() * 3, vz: nz * 5 + this.noise() * 3, vy: 5, pass: null, shot: null }); }
     v.state = 'down'; v.T = T; v.vx = nx * force; v.vz = nz * force; v.zapped = false; v.charge = -1; v.want = null;
-    if (by && !had && by.team !== v.team) this.award(v.team);
+    if (by && !had && by.team !== v.team && this.t - (this.lastFoul?.[v.team] ?? -9) > 5) { (this.lastFoul ||= [])[v.team] = this.t; this.award(v.team); }
     return true;
   }
   award(tm) {
@@ -355,7 +355,8 @@ export class Match {
   }
 
   // ---------- computer players ----------
-  steer(p, tx, tz, turbo) { const dx = tx - p.x, dz = tz - p.z, m = hyp(dx, dz), s = Math.min(1, m / 1.2); p.mx = m < .3 ? 0 : dx / m * s; p.mz = m < .3 ? 0 : dz / m * s; p.turbo = turbo && m > 3; }
+  steer(p, tx, tz, turbo) { const dx = tx - p.x, dz = tz - p.z, m = hyp(dx, dz), s = Math.min(1, m / 1.2); p.mx = m < .3 ? 0 : dx / m * s; p.mz = m < .3 ? 0 : dz / m * s; p.turbo = turbo && m > 3; if (!this.isHuman(p)) this.dodgeSpills(p); }
+  dodgeSpills(p) { for (const q of this.props) if (q.kind === 'puddle' && q.team !== p.team) { const dx = q.x - p.x, dz = q.z - p.z, d = hyp(dx, dz); if (d < 3.4 && dx * p.mx + dz * p.mz > 0) { const s = Math.sign(p.mx * dz - p.mz * dx) || 1, w = (3.4 - d) / 3.4 * 1.4 * (this.humans[p.team] ? 1 : this.level.volley), x = p.mx; p.mx += p.mz * s * w; p.mz -= x * s * w; } } }
 
   fieldAI(p, dt) {
     const b = this.ball, tm = p.team, d = this.dir(tm), cpu = !this.humans[tm], lv = this.level;
@@ -432,7 +433,7 @@ export class Match {
     // drive at goal, bending away from whoever is ahead
     let ax = HX * d - p.x, az = -p.z * .7; const m = hyp(ax, az) || 1; ax /= m; az /= m;
     for (const o of this.mates(1 - tm)) { const q = dist(o, p); if (q < 5 && o.state !== 'down') { const w = (5 - q) / 4; ax -= (o.x - p.x) / q * w * .7; az -= (o.z - p.z) / q * w * 1.1; } }
-    const n = hyp(ax, az) || 1; p.mx = ax / n; p.mz = az / n; p.turbo = nd > 4;
+    const n = hyp(ax, az) || 1; p.mx = ax / n; p.mz = az / n; p.turbo = nd > 4; this.dodgeSpills(p);
   }
 
   keeperAI(k, dt) {
@@ -584,7 +585,7 @@ export class Match {
   }
   goal(tm) {
     const s = this.ball.shot, pts = s?.super && s.team === tm ? 2 : 1, by = s && s.team === tm ? s.by : this.ball.last && this.ball.last.team === tm ? this.ball.last : null;
-    this.score[tm] += pts; this.phase = 'goal'; this.phaseT = 3.2; this.conceded = 1 - tm; this.meter = null; this.scorer = by; this.scoredBy = tm;
+    this.score[tm] += pts; this.phase = 'goal'; this.phaseT = 3.2; this.conceded = 1 - tm; this.meter = null; this.scorer = by; this.scoredBy = tm; if (by) by.goals += pts;
     this.award(tm); this.emit('goal', { team: tm, pts, by });
   }
   moveProps(dt) {

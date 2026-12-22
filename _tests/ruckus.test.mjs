@@ -75,3 +75,16 @@ test("slushie freezes, glitter ball shrugs off hits, sweeper knocks down", () =>
   m = open(); park(m); a = wake(m.players[1], 0, 0); a.face = 0; v = wake(m.players[6], 6, 3); m.active[0] = 1; m.items[0] = ["sweeper"]; m.useItem(0); assert.ok(has(run(m, 2), "bighit"));
 });
 test("a hit pressed a moment early still comes out", () => { const m = open(); park(m); const p = wake(m.players[1], 0, 0); m.active[0] = 1; m.ball.owner = null; m.ball.x = 20; p.state = "recover"; p.T = .1; m.input[0].act = true; m.step(DT); m.input[0].act = false; assert.ok(has(run(m, .2), "hit")); });
+
+test("fouls hand out items, but not in a flood", () => { const m = open(); park(m); const v = wake(m.players[6], 0, 0), by = m.players[1]; for (let i = 0; i < 6; i++) { v.state = "run"; v.safe = 0; m.knock(v, 1, 0, 9, .1, by); run(m, .2); } assert.equal(m.items[1].length, 1); });
+test("a goal replay shows the goal again and leaves the match alone", async () => {
+  const { Replay } = await import("../rooftop-ruckus/lib/replay.js"); const m = open(), tape = new Replay(); for (let i = 0; i < 300; i++) { m.step(DT); m.step(DT); tape.add(m, 1 / 60); } const before = JSON.stringify(m.players.map(p => [p.x, p.z, p.state])), end = [m.ball.x, m.ball.z];
+  assert.ok(tape.start(m, 3)); let t = 0, last; while (tape.on && t < 9) { last = [tape.M.ball.x, tape.M.ball.z]; tape.step(1 / 60); t += 1 / 60; } assert.ok(Math.abs(t - 3) < .1, `ran ${t}`); assert.deepEqual(last, end); assert.equal(JSON.stringify(m.players.map(p => [p.x, p.z, p.state])), before);
+});
+test("every practice drill sets up cleanly for both teams and finishes", async () => {
+  const { Practice, DRILLS } = await import("../rooftop-ruckus/lib/practice.js");
+  for (const me of [0, 1]) { const m = new Match({ practice: true, humans: [me === 0, me === 1], items: false, seed: 2 }), d = new Practice(m, me), p = () => m.mates(me)[0], us = { p: p() }; let over = false;
+    m.input[me].pass = true; m.step(DT); m.input[me].pass = false; assert.equal(d.events(m.drain()), "one", "a real pass counts"); d.set();
+    const fake = [{ type: "pass", ...us }, { type: "pass", perfect: true, ...us }, { type: "goal", team: me, by: p() }, { type: "shot", bend: .5, ...us }, { type: "deke", ...us }, { type: "shot", trick: "header", ...us }, { type: "zap", p: m.mates(1 - me)[0] }, { type: "super", grade: 3, ...us }];
+    DRILLS.forEach((D, i) => { assert.equal(d.i, i); if (D.foe) { const v = m.mates(1 - me)[1]; assert.ok(Math.abs(v.z) > 11); } else assert.equal(m.ball.owner, p()); let n = 0; while (d.events([fake[i]]) !== "done") assert.ok(n++ < 5); for (let k = 0; k < 200; k++) { m.step(DT); m.drain(); over = d.step(DT); if (over || d.i > i) break; } }); assert.ok(over); }
+});
