@@ -3,10 +3,17 @@
 const sin = Math.sin, cos = Math.cos, PI = Math.PI, clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(sin(a), cos(a));
 const smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, back = u => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2;
 // channels: y lift, tz/tx whole-body tilt, ty extra turn, spine and head (z nod, y turn, x lean), then shoulders, elbows, hips, knees for each side
-const CH = ['y', 'tz', 'tx', 'ty', 'sz', 'sy', 'sx', 'hz', 'hy', 'hx', 'a0', 'a0x', 'e0', 'a1', 'a1x', 'e1', 'l0', 'l0x', 'k0', 'l1', 'l1x', 'k1', 'lid', 'sq'], N = CH.length, I = Object.fromEntries(CH.map((c, i) => [c, i]));
+const CH = ['y', 'tz', 'tx', 'ty', 'sz', 'sy', 'sx', 'hz', 'hy', 'hx', 'a0', 'a0x', 'e0', 'a1', 'a1x', 'e1', 'l0', 'l0x', 'k0', 'l1', 'l1x', 'k1', 'lid', 'sq', 'st'], N = CH.length, I = Object.fromEntries(CH.map((c, i) => [c, i]));
+// How springy each joint is. 1 settles without overshoot, lower swings past and comes back: loose arms and head, firm hips and legs.
+const ZETA = CH.map(c => /^(a|e)[01]/.test(c) ? .62 : c === 'hz' || c === 'hx' ? .6 : c === 'sz' || c === 'sy' || c === 'sx' ? .72 : c === 'sq' ? .45 : c === 'st' || c === 'lid' || c === 'hy' || c === 'y' ? 1 : .86);
+// Moves x toward to like a damped spring, exactly, so it's stable at any frame rate.
+function spring(X, V, i, to, w, z, dt) {
+  const d = X[i] - to, v = V[i]; if (z >= 1) { const q = (v + w * d) * dt, e = Math.exp(-w * dt); X[i] = to + (d + q) * e; V[i] = (v - w * q) * e; return; }
+  const e = Math.exp(-z * w * dt), wd = w * Math.sqrt(1 - z * z), c = cos(wd * dt), s = sin(wd * dt), B = (v + z * w * d) / wd; X[i] = to + e * (d * c + B * s); V[i] = e * (v * c - (z * v + w * d) * w / wd * s);
+}
 const P = {}, zero = () => { for (const c of CH) P[c] = 0; }, set = o => { for (const k in o) P[k] = o[k]; };
 // Limbs spread outward first and swing second, so 'outward' still means outward with the arms overhead.
-export function setup(a, i) { for (const m of [...a.arms, ...a.legs]) m.up.rotation.order = 'ZYX'; a.cur = new Float32Array(N); a.id = i; a.run = i; a.face = null; a.turn = 0; a.was = ''; a.t0 = 0; a.v = 0; a.acc = 0; a.look = 0; }
+export function setup(a, i) { for (const m of [...a.arms, ...a.legs]) m.up.rotation.order = 'ZYX'; a.cur = new Float32Array(N); a.vel = new Float32Array(N); a.id = i; a.run = i; a.face = null; a.turn = 0; a.was = ''; a.t0 = 0; a.v = 0; a.acc = 0; a.look = 0; }
 
 export function pose(a, p, M, dt, t, calm) {
   const v = Math.hypot(p.vx, p.vz), b = M.ball, st = p.state, has = b.owner === p, id = a.id;
@@ -28,16 +35,18 @@ export function pose(a, p, M, dt, t, calm) {
   // eyes on the ball
   const rel = wrap(Math.atan2(b.z - p.z, b.x - p.x) - p.face); a.look += ((has ? 0 : clamp(rel, -1.15, 1.15)) - a.look) * (1 - Math.exp(-dt * 7)); P.hy = -a.look - P.sy; P.hz += clamp((b.y - 1.6) * .12, -.12, .45);
   const bl = (t * .31 + id * .37) % 1; if (bl < .035) P.lid = 1;
-  if (has && !p.keeper && gait > .3) { P.sz -= .06; P.hz -= .1; }
+  if (has && !p.keeper && gait > .3) { P.sz -= .06; P.hz -= .1; const tap = Math.max(0, S) ** 3 * gait; P.l0 += .3 * tap; P.k0 += .35 * tap; P.a0x -= .2; P.a1x += .2; } // taps it on every other stride
   if (p.keeper && !has && st === 'run') set({ a0: .75, a1: .75, a0x: -.55, a1x: .55, e0: .7, e1: .7, y: P.y - .05, tz: -.1 + P.tz * .4 });
   if (p.keeper && has) set({ a0: 1.15, a1: 1.15, a0x: .22, a1x: -.22, e0: .75, e1: .75 });
 
   // ---- actions
-  if (st === 'run' && p.charge >= 0) { const c = Math.min(1, p.charge), j = c > .8 && !calm ? sin(t * 60) * .03 : 0; set({ l1: -.5 - .95 * c, k1: -.7 - 1.25 * c, l0: .2 + .1 * c, k0: -.3 - .25 * c, sy: -.65 * c, sz: .16 * c + j, tz: -.05 - .16 * c, y: -.05 * c, hy: .5 * c, a0: 1.1 * c + .3, a0x: -.7 * c, a1: -1.1 * c, a1x: .5, e0: .5, e1: .4, lid: .3 * c }); k = 20; }
+  if (st === 'run' && p.charge >= 0) { const c = Math.min(1, p.charge), j = c > .8 && !calm ? sin(t * 60) * .03 : 0; set({ l1: -.5 - .95 * c, k1: -.7 - 1.25 * c, l0: .2 + .1 * c, k0: -.3 - .25 * c, sy: -.65 * c, sz: .16 * c + j, tz: -.05 - .16 * c, y: -.05 * c, hy: .5 * c, a0: 1.1 * c + .3, a0x: -.7 * c, a1: -1.1 * c, a1x: .5, e0: .5, e1: .4, lid: .3 * c }); if (p.team) set({ tz: -.1 - .3 * c, a0: -.5 * c, a0x: -.4 - .8 * c, a1x: .4 + .8 * c, l1: -.6 - 1.05 * c, st: .35 * c }); k = 20; }
   if (st === 'run' && a.landT > 0 && !(p.kickT > 0)) { const u = a.landT / .18; P.sq = -.16 * u; P.y -= .1 * u; P.k0 -= .5 * u; P.k1 -= .5 * u; P.l0 += .25 * u; P.l1 += .2 * u; P.a0x -= .5 * u; P.a1x += .5 * u; k = 26; } // knees take the landing
   if (st === 'run' && a.dizzy > 0) { a.dizzy -= dt; P.hx += sin(t * 26) * .3 * a.dizzy / .5; P.lid = .4; }
   if (st === 'down') a.dizzy = .5;
-  if (st === 'recover') { const u = a.t0 / a.T0; set({ tz: -.35 * (1 - u), sz: -.25 * (1 - u), a0: sin(t * 22) * 1.1 + .6, a1: cos(t * 22) * 1.1 + .6, a0x: -.8, a1x: .8, hz: .3, lid: .4 }); }
+  if (st === 'recover' && M.t - (p.clash ?? -9) < .45) { const u = clamp((M.t - p.clash) / .4, 0, 1), q = 1 - u; set({ tz: .5 * q, sz: .3 * q, y: .1 * sin(u * PI), l0: .7 * q, k0: -.9 * q, l1: -.3 * q, k1: -.5, a0: 1.5 * q, a1: 1.5 * q, a0x: -1 * q, a1x: 1 * q, e0: .4, e1: .4, hz: .5 * q, hx: sin(t * 24) * .2 * q, lid: .5 }); k = 30; } // bounced off each other
+  else if (st === 'recover' && M.t - (p.stagger ?? -9) < .6) { const u = clamp((M.t - p.stagger) / .55, 0, 1), q = 1 - u, w = sin(u * 15); set({ tz: .38 * q, tx: w * .3 * q, sx: -w * .3 * q, y: Math.abs(w) * .06, l0: .3 + w * .8 * q, k0: -.4 - Math.max(0, w) * .8, l1: .1 - w * .8 * q, k1: -.4 - Math.max(0, -w) * .8, a0: 1 + w * .9 * q, a1: 1 - w * .9 * q, a0x: -1.1 * q, a1x: 1.1 * q, e0: .4, e1: .4, hz: .25 * q, hx: w * .2, lid: .2 }); k = 26; } // windmilling to stay up
+  else if (st === 'recover') { const u = a.t0 / a.T0; set({ tz: -.35 * (1 - u), sz: -.25 * (1 - u), a0: sin(t * 22) * 1.1 + .6, a1: cos(t * 22) * 1.1 + .6, a0x: -.8, a1x: .8, hz: .3, lid: .4 }); }
   if (st === 'slide') { const u = Math.min(1, a.t0 / .09); set({ tz: 1.02 * u, y: -.02, l1: .55, k1: -.03, l1x: .12, l0: .75, k0: -1.75, a0: -1.25, a0x: -.6, a1: .5, a1x: 1.2, e0: .15, e1: .4, sz: -.32, sy: .2, hz: -.42, hy: 0, lid: .25 }); k = 30; }
   if (st === 'hit') { const u = clamp(a.t0 / .14, 0, 1); set({ tz: -.42 - .3 * u, y: .12 * sin(u * PI), l0: .8, k0: -.9, l1: -.95, k1: -.35, a0: .6, a0x: -.5, e0: 1.6, a1: .5 + u * .7, a1x: .5, e1: 1.9 - u * .4, sy: .75 * u, sz: -.18, hz: .5, hy: -.4, lid: .35 }); k = 30; }
   if (st === 'down') down(a, p, v, t);
@@ -54,7 +63,9 @@ export function pose(a, p, M, dt, t, calm) {
   if (st === 'leap') { const m = M.meter, u = m && m.fire !== undefined ? clamp(1 - m.fire / .46, 0, 1) : 1, w = clamp((u - .55) / .45, 0, 1); set({ y: 1.95 * back(Math.min(1, u * 1.4)), ty: -PI * 2 * smooth(u * 1.35), tz: .35, sz: .2, sy: -.7 + w * .4, l1: -1.5 - .2 * w, k1: -1.7, l0: .6, k0: -1.1, a0: 1.8, a0x: -1, e0: .3, a1: -1.4, a1x: 1, e1: .3, hz: -.2, lid: .3, sq: .07 }); k = 26; }
   if (p.kickT > 0 && st === 'run') {
     if (p.keeper) { const u = 1 - p.kickT / .28; set({ a0: 2.7 - u * 2.4, a1: 2.7 - u * 2.4, a0x: -.1, a1x: .1, e0: .5 - u * .4, e1: .5 - u * .4, tz: .15 - u * .4 }); k = 32; }
-    else { const u = clamp(1 - p.kickT / .28, 0, 1); set({ l1: (1.35 + (p.kickBig ? .35 : 0)) * back(Math.min(1, u * 1.7)), k1: -.9 * (1 - u) ** 2, l0: -.2, k0: -.25, sz: .2, sy: .5 * u, a0: -.9, a0x: -.7, a1: 1, a1x: .8, e0: .3, e1: .4, tz: .06, y: P.y + .1 * sin(u * PI), hz: -.05 }); k = 38; }
+    else { // through the ball, up, then back under control. Pigeons have short legs, so they throw the whole body and both wings into it.
+      const w = p.kickP ?? .5, len = w > .44 ? .34 : .22, u = clamp(1 - p.kickT / len, 0, 1), up = back(Math.min(1, u * 1.9)), off = smooth((u - .55) / .45), bird = p.team ? 1 : 0;
+      set({ l1: (1 + w * .75 + bird * .25) * up * (1 - off * .55), k1: -.9 * (1 - u) ** 2 - off * .5, l0: -.15 - w * .35, k0: -.25 - w * .2, tz: (.05 + w * (.24 + bird * .22)) * up * (1 - off * .8), sz: .1 + w * .2, sy: (.35 + w * .4) * u, a0: bird ? 1.1 : -.7 - w * .6, a0x: bird ? -.7 - w * .9 : -.6 - w * .3, a1: bird ? .6 : .8 + w * .5, a1x: bird ? .7 + w * .9 : .7, e0: .3, e1: .4, y: P.y + (.06 + w * (.14 + bird * .16)) * sin(u * PI), hz: -.05 - w * .12, lid: w > .8 ? .4 : 0, st: (.12 + w * (.2 + bird * .55)) * sin(Math.min(1, u * 1.35) * PI) }); k = 40; }
   }
   if (st === 'run' && !(p.kickT > 0) && a.cur[I.y] > .55 && !p.keeper) set({ l0: .5, l1: 1.1, k0: -1.1, k1: -.4, a0: 1.6, a1: 1.6, a0x: -.9, a1x: .9 }); // still coming down
   if (st === 'dive') { const s = Math.sign(side) || 1, u = clamp(a.t0 / .5, 0, 1); set({ tx: s * 1.25 * Math.min(1, u * 3), y: .3 + sin(Math.min(1, u * 1.2) * PI) * .55, a0: 2.75, a1: 2.75, a0x: 0, a1x: 0, e0: .05, e1: .05, l0: .25, l1: -.25, k0: -.5, k1: -.3, hx: -s * .35, lid: 0 }); k = 30; }
@@ -63,15 +74,17 @@ export function pose(a, p, M, dt, t, calm) {
   mood(a, p, M, t, id, set); if (P.mood) { k = 14; P.mood = 0; }
 
   // ---- ease the skeleton to the pose
-  const c = a.cur, e = 1 - Math.exp(-Math.max(dt, 0) * k), ey = 1 - Math.exp(-Math.max(dt, 0) * (p.y === undefined ? Math.max(k, 22) : 40)), exact = st === 'volley' || st === 'deke' || st === 'leap';
+  const c = a.cur, vel = a.vel, W = k * 1.5, exact = st === 'volley' || st === 'deke' || st === 'leap';
   if (Math.abs(c[I.ty]) > .01 && P.ty === 0) c[I.ty] = wrap(c[I.ty]); if (P.tz === 0 || Math.abs(c[I.tz]) > 3.2 && st !== 'volley') c[I.tz] = wrap(c[I.tz]);
-  for (let i = 0; i < N; i++) c[i] += (P[CH[i]] - c[i]) * (exact && (i === I.ty || (i === I.tz || i === I.y) && st === 'volley') ? 1 : i === I.y ? ey : e);
+  if (dt > 0) for (let i = 0; i < N; i++) {
+    const to = P[CH[i]]; if (exact && (i === I.ty || (i === I.tz || i === I.y) && st === 'volley')) { vel[i] = 0; c[i] = to; continue; }
+    spring(c, vel, i, to, i === I.y ? Math.max(W, 36) : i === I.sq ? Math.max(W, 26) : W, ZETA[i], dt); } if (c[I.lid] < 0) c[I.lid] = 0; for (const j of [I.k0, I.k1]) if (c[j] > .06) c[j] = .06; for (const j of [I.e0, I.e1]) if (c[j] < 0) c[j] = 0; // knees and elbows don't bend backward
   const r = (j, x, y, z) => j.rotation.set(x, y, z), sq = c[I.sq];
   a.root.position.set(p.x, 0, p.z); a.root.rotation.y = -(st === 'volley' && p.trick === 'overhead' ? (p.team ? 0 : PI) : p.face) + c[I.ty];
   a.tilt.position.y = c[I.y]; r(a.tilt, c[I.tx], 0, c[I.tz]);
   r(a.spine, c[I.sx], c[I.sy], c[I.sz]); r(a.head, c[I.hx], c[I.hy], c[I.hz]); a.lids.scale.y = Math.max(.02, c[I.lid]);
   a.arms.forEach((m, i) => { const n = i ? I.a1 : I.a0; r(m.up, c[n + 1] * -1, 0, c[n]); m.lo.rotation.z = c[n + 2]; });
-  a.legs.forEach((m, i) => { const n = i ? I.l1 : I.l0; r(m.up, c[n + 1] * -1, 0, c[n]); m.lo.rotation.z = c[n + 2]; });
+  a.legs.forEach((m, i) => { const n = i ? I.l1 : I.l0; r(m.up, c[n + 1] * -1, 0, c[n]); m.lo.rotation.z = c[n + 2]; m.up.scale.y = i ? 1 + Math.max(0, c[I.st]) : 1; });
   if (a.tail) { const w = sin(t * (3 + gait * 5) + id), l = clamp(-a.turn * .09, -.7, .7); r(a.tail[0], 0, w * (.18 + .1 * gait) + l, -gait * .25 + c[I.y] * -.3); r(a.tail[1], 0, sin(t * (3 + gait * 5) + id - .9) * .3 + l, gait * .2); }
   a.g.scale.set(a.k * (1 - sq * .5), a.k * (1 + sq), a.k * (1 - sq * .5)); a.air = c[I.y];
 }
@@ -84,16 +97,19 @@ function extras(a, p, M, t, v, fwd, gait, idle, id, set) {
 }
 // knocked over: thrown back, a bounce, a moment on the floor, then up
 function down(a, p, v, t) {
-  a.landT = 0; const el = a.t0, left = p.T, fly = clamp(el / .42, 0, 1), heavy = v > 6 || a.big; if (a.fresh) { a.big = v > 7; a.fresh = false; }
+  a.landT = 0; const el = a.t0, left = p.T, fly = clamp(el / .42, 0, 1), heavy = v > 6 || a.big; if (a.fresh) { a.big = v > 7; a.fresh = false; const into = v > .5 ? (p.vx * cos(p.face) + p.vz * sin(p.face)) / v : -1, across = v > .5 ? (p.vz * cos(p.face) - p.vx * sin(p.face)) / v : 0; a.fall = into > .35 ? -1 : 1; a.roll = Math.abs(into) < .6 ? Math.sign(across) || 1 : 0; } // shoved from behind lands on the face, from the side rolls over
   const arc = sin(fly * PI) * (a.big ? .95 : .4) + (el > .42 && el < .62 ? sin((el - .42) / .2 * PI) * .16 : 0), up = clamp(1 - left / .34, 0, 1);
   Object.assign(P, { tz: 1.45 * smooth(fly * 1.8), y: .3 + arc, a0: 1.6 + sin(t * 16) * .5 * (1 - fly), a1: 1.4 + cos(t * 16) * .5 * (1 - fly), a0x: -1.1, a1x: 1.1, e0: .3, e1: .3, l0: .5 + .6 * (1 - fly), l1: .2 + .7 * (1 - fly), k0: -.6, k1: -.9, sz: -.15, hz: -.2 + (1 - fly) * .5, hx: el > .5 ? sin(t * 7) * .22 : 0, hy: 0, lid: el > .4 ? .8 : 0, sy: 0, sx: 0, tx: 0, sq: el > .4 && el < .5 ? -.12 : 0 });
-  if (up > 0) { const u = smooth(up); Object.assign(P, { tz: 1.45 * (1 - u) - .25 * sin(u * PI), y: .3 * (1 - u) - .12 * sin(u * PI), l0: .5 + .7 * sin(u * PI), k0: -.6 - 1.2 * sin(u * PI), l1: .2, k1: -.9 * (1 - u) - .9 * sin(u * PI), a0: -.6, a1: -.4, a0x: -.4, a1x: .4, lid: .5, hx: 0 }); }
+  if (a.roll) { P.tx = a.roll * 1.3 * smooth(fly * 1.8) * (1 - smooth(up)); P.tz *= .3; P.y += .12; P.sx = -a.roll * .2; }
+  else if (a.fall < 0) Object.assign(P, { tz: -1.42 * smooth(fly * 1.8), y: .34 + arc, a0: 2.5 + sin(t * 16) * .4 * (1 - fly), a1: 2.3 + cos(t * 16) * .4 * (1 - fly), a0x: -.5, a1x: .5, l0: -.25 - .5 * (1 - fly), l1: .1, k0: -.5 - .7 * (1 - fly), k1: -.3, sz: .12, hz: .35 - .2 * fly });
+  if (up > 0 && (a.roll || a.fall < 0)) { const u = smooth(up), h = sin(u * PI); if (!a.roll) P.tz = -1.42 * (1 - u); P.y = .34 * (1 - u); Object.assign(P, { l0: 1.1 * h, k0: -1.6 * h - .1, l1: .5 * h, k1: -1.3 * h, a0: 1 * (1 - u) + .4 * h, a1: 1 * (1 - u) + .4 * h, a0x: -.4, a1x: .4, sz: -.35 * h, hz: .1, lid: .5, hx: 0 }); }
+  else if (up > 0) { const u = smooth(up); Object.assign(P, { tz: 1.45 * (1 - u) - .25 * sin(u * PI), y: .3 * (1 - u) - .12 * sin(u * PI), l0: .5 + .7 * sin(u * PI), k0: -.6 - 1.2 * sin(u * PI), l1: .2, k1: -.9 * (1 - u) - .9 * sin(u * PI), a0: -.6, a1: -.4, a0x: -.4, a1x: .4, lid: .5, hx: 0 }); }
 }
 function volley(a, p, side) {
   const u = clamp(1 - p.T / .5, 0, 1), up = sin(Math.min(1, u * 1.12) * PI), snap = smooth((u - .02) / .22);
-  if (p.trick === 'overhead') { const r = (1 - (1 - u) ** 1.7) * PI * 2; Object.assign(P, { ty: 0, tz: r, y: up * .85 + (1 - cos(r)) * 1.18, tx: 0, sz: .25, sy: 0, l1: 1.75 * snap, k1: -.1, l0: .9 - 1.2 * snap, k0: -1.4, a0: 1.2, a1: 1.2, a0x: -1.3, a1x: 1.3, e0: .3, e1: .3, hz: .35, hy: 0, lid: 0 }); }
+  if (p.trick === 'overhead') { const r = (1 - (1 - u) ** 1.7) * PI * 2; Object.assign(P, { ty: 0, tz: r, y: up * .85 + (1 - cos(r)) * 1.18, tx: 0, sz: .25, sy: 0, l1: 1.75 * snap, k1: -.1, st: p.team ? .5 * snap : .15 * snap, l0: .9 - 1.2 * snap, k0: -1.4, a0: 1.2, a1: 1.2, a0x: -1.3, a1x: 1.3, e0: .3, e1: .3, hz: .35, hy: 0, lid: 0 }); }
   else if (p.trick === 'header') Object.assign(P, { ty: 0, tz: u < .12 ? .3 : -.55 * up, y: 1.05 * up, tx: 0, sz: u < .12 ? .4 : -.35, l0: -.7, l1: -.5, k0: -1.3, k1: -1.1, a0: -1, a1: -1, a0x: -.6, a1x: .6, e0: .9, e1: .9, hz: u < .12 ? .5 : -.45, hy: 0, lid: u < .3 ? .7 : 0 });
-  else Object.assign(P, { ty: -up * .75, tz: .1, tx: -up * 1.2, y: 1.2 * up, sz: .1, sy: .5 * snap, l1: 1.7 * snap - .3, k1: -.1 - .9 * (1 - snap), l0: -.9 * snap + .5, k0: -.6, l1x: .3, a0: 1.5, a1: -.8, a0x: -1.4, a1x: 1, e0: .2, e1: .2, hz: .1, hy: 0, lid: .2 });
+  else Object.assign(P, { ty: -up * .75, tz: .1, tx: -up * 1.2, y: 1.2 * up, sz: .1, sy: .5 * snap, l1: 1.7 * snap - .3, k1: -.1 - .9 * (1 - snap), st: p.team ? .6 * snap : .15 * snap, l0: -.9 * snap + .5, k0: -.6, l1x: .3, a0: 1.5, a1: -.8, a0x: -1.4, a1x: 1, e0: .2, e1: .2, hz: .1, hy: 0, lid: .2 });
 }
 // goal celebrations, and the other side feeling it
 function mood(a, p, M, t, id, set) {
@@ -102,7 +118,7 @@ function mood(a, p, M, t, id, set) {
   const win = goal ? p.team === M.scoredBy : M.score[p.team] > M.score[1 - p.team], star = M.scorer === p; a.party = (a.party || 0) + .016; P.mood = 1;
   const s = t * 7 + id, h = Math.abs(sin(s));
   if (!win) { const w = sin(t * 1.6 + id) * .06; if (p.keeper) set({ tz: -.16, a0: .2, a1: .2, hz: -.3, lid: .6 }); else if (id % 3 === 1) set({ sz: -.22, hz: -.4, a0: 2.5, a1: 2.5, a0x: .35, a1x: -.35, e0: 1.9, e1: 1.9, hy: w * 4, lid: .5 }); else if (id % 3 === 2) set({ y: -.24, sz: -.35, l0: 1.1, k0: -1.7, l1: .2, k1: -1.7, a0: .9, a1: .5, hz: -.35, hy: 0, lid: .7 }); else set({ sz: -.28 + w, hz: -.45, a0: .1, a1: .1, e0: .1, e1: .1, hy: sin(t * 2.4) * .4, lid: .55 }); return; }
-  if (star) { const u = (t * 1.05) % 2; if (u < .62) { const q = u / .62; set({ y: sin(q * PI) * 1.35, tz: q * PI * 2, l0: 1.2, l1: 1.2, k0: -1.8, k1: -1.8, a0: 1, a1: 1, e0: 1, e1: 1, hy: 0 }); a.cur[I.tz] = q * PI * 2; } else set({ y: h * .12, a0: 2.7, a1: .6, a0x: -.35, a1x: .7, e0: .1 + h * .3, e1: 1.9, hz: .3, l0: .2, l1: -.2, k0: -.2 - h * .3, k1: -.2 - h * .3, hy: 0 }); return; }
+  if (star) { const u = (t * 1.05) % 2; if (u < .62) { const q = u / .62; set({ y: sin(q * PI) * .95 + (1 - cos(q * PI * 2)) * 1.12, tz: q * PI * 2, l0: 1.2, l1: 1.2, k0: -1.8, k1: -1.8, a0: 1, a1: 1, e0: 1, e1: 1, hy: 0 }); a.cur[I.tz] = q * PI * 2; a.cur[I.y] = P.y; a.vel[I.y] = a.vel[I.tz] = 0; } else set({ y: h * .12, a0: 2.7, a1: .6, a0x: -.35, a1x: .7, e0: .1 + h * .3, e1: 1.9, hz: .3, l0: .2, l1: -.2, k0: -.2 - h * .3, k1: -.2 - h * .3, hy: 0 }); return; }
   const kind = p.keeper ? 0 : id % 4;
   if (kind === 0) set({ y: h * .6, a0: 2.7, a1: 2.7, a0x: -.4, a1x: .4, e0: .15, e1: .15, l0: .5 * h, k0: -1.1 * h, l1: .2 * h, k1: -.9 * h, hz: .3, hy: 0, sq: h < .15 ? -.12 : .05 });
   if (kind === 1) set({ ty: (t * 5) % (PI * 2), y: h * .15, a0: 1.5, a1: 1.5, a0x: -1.3, a1x: 1.3, e0: .2, e1: .2, l1: .7 * h, k1: -1, hy: 0 });

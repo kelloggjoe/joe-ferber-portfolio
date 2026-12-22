@@ -1,10 +1,10 @@
 // Draws a Match with three.js. Reads the engine's state and never changes it.
-import { L, W } from './sim.js?v=7';
-import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=7';
-import { Stage } from './stage.js?v=7';
-import { makePlayer } from './models.js?v=7';
-import { setup, pose } from './anim.js?v=7';
-import { Camera } from './camera.js?v=7';
+import { L, W } from './sim.js?v=8';
+import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=8';
+import { Stage } from './stage.js?v=8';
+import { makePlayer } from './models.js?v=8';
+import { setup, pose } from './anim.js?v=8';
+import { Camera } from './camera.js?v=8';
 export { COLORS };
 const HX = L / 2, N = 420, TRAIL = 30, WIDTH = [0, .24, .42, .5, 1.05], ALPHA = [0, .35, .7, .85, .95];
 const TC = [0xffffff, 0xffffff, 0xffb35c, 0x6dff9c].map(c => new T.Color(c)), TEAM = COLORS.map(c => new T.Color(c)), RAINBOW = [0xff7b9c, 0xffe27a, 0x7dffa6, 0x7fd4ff];
@@ -72,7 +72,7 @@ export class View {
   clear() { this.cut(); while (this.parts.length) this.free.push(this.parts.pop()); this.pool.count = 0; for (const w of this.waves) { w.life = 0; w.visible = false; } this.confetti = this.cheer = this.flash = 0; }
   onEvent(e, M) {
     const p = e.p, b = M.ball, t = e.type;
-    if (t === 'bighit') { this.burst(e.v.x, 1.2, e.v.z, [0xffffff, 0xffe27a], 14, 7); this.wave(e.v.x, e.v.z, 0xffffff, 2.6); this.jolt(.35); }
+    if (t === 'bighit') { const f = (e.F || 15) / 16; this.burst(e.v.x, 1.2, e.v.z, [0xffffff, 0xffe27a], 14 * f | 0, 7 * f); this.wave(e.v.x, e.v.z, 0xffffff, 2.6 * f); this.jolt(.32 * f); }
     if (t === 'shot' && e.trick) this.burst(p.x, .2, p.z, 0xe0b9a4, 10, 4, 2);
     if (t === 'tackle') { this.burst(e.v.x, .3, e.v.z, 0xe0b9a4, 10, 5, 3); this.jolt(.15); }
     if (t === 'zap') { this.burst(p.x, 1, p.z, [0xff7b4a, 0xffe27a, 0xffffff], 26, 8, 8); this.jolt(.4); this.flash = 1; }
@@ -84,6 +84,10 @@ export class View {
     if (t === 'boom') { this.burst(e.x, .8, e.z, [0xff7b4a, 0xffe27a, 0xf4efe2], 60, 13, 9, .28); this.wave(e.x, e.z, 0xffe27a, 5.5); this.jolt(.6); }
     if (t === 'freeze' || t === 'shatter' || t === 'splash') { const q = p || e; this.burst(q.x, 1, q.z, [0x9fe6ff, 0xffffff, 0x6fd3f2], t === 'shatter' ? 34 : 18, 7, 6, .2); if (t === 'shatter') this.jolt(.3); }
     if (t === 'goal') { this.burst(b.x, 2, b.z, [COLORS[e.team], 0xffffff, 0xffe27a], 120, 14, 14, .24); this.confetti = 2.2; this.confC = [COLORS[e.team], 0xfff6e4, 0xffe27a]; this.cheer = 1; this.jolt(.5); }
+    if (t === 'post') { this.burst(e.x, 1.2, e.z, [0xfff6e4, 0xffe27a], 8 + e.v, 6, 5); this.jolt(Math.min(.45, e.v * .016)); this.rattle = Math.min(1, e.v / 24); this.rattleX = Math.sign(e.x); }
+    if (t === 'trade') { this.burst((p.x + e.v.x) / 2, 1.2, (p.z + e.v.z) / 2, [0xffffff, 0xffe27a, 0xff7b4a], 18, 8); this.wave((p.x + e.v.x) / 2, (p.z + e.v.z) / 2, 0xffe27a, 3); this.jolt(.3); }
+    if (t === 'poke' || t === 'thud') this.burst(b.x, .3, b.z, 0xe0b9a4, 6, 4, 2);
+    if (t === 'bump') this.burst((p.x + e.v.x) / 2, 1, (p.z + e.v.z) / 2, 0xffffff, 4, 3, 2);
     if (t === 'slip') this.burst(p.x, .2, p.z, 0x9fe0ea, 12, 5);
     if (t === 'bounce') this.wave(b.x, b.z, 0xe0b9a4, .8);
     if (t === 'kickoff') { this.hist.forEach(h => { h[3] = 0; }); }
@@ -107,9 +111,9 @@ export class View {
     }
     this.blobs.setMatrixAt(10, m.makeScale(.42, 1, .42).setPosition(b.x, .032, b.z)); this.blobs.instanceMatrix.needsUpdate = true; this.stars.count = ns; if (ns) this.stars.instanceMatrix.needsUpdate = true; this.ices.count = ni; if (ni) this.ices.instanceMatrix.needsUpdate = true;
     // the ball rolls the way it travels
-    this.ball.position.set(b.x, b.y, b.z); const bv = Math.hypot(b.vx, b.vz); if (bv > .1 && wdt > 0) { q.setFromAxisAngle(v.set(b.vz / bv, 0, -b.vx / bv), bv * wdt * 2.2); this.ball.quaternion.premultiply(q); }
+    this.ball.position.set(b.x, b.y, b.z); const bv = Math.hypot(b.vx, b.vz); if (bv > .1 && wdt > 0) { q.setFromAxisAngle(v.set(b.vz / bv, 0, -b.vx / bv), bv * wdt * 2.2); this.ball.quaternion.premultiply(q); if (b.spin) { q.setFromAxisAngle(v.set(0, 1, 0), -b.spin * wdt * 14); this.ball.quaternion.premultiply(q); } }
     this.trail(b, wdt); this.lightning(M);
-    this.stage.nets.forEach((n, i) => { const d = i ? 1 : -1, hit = Math.sign(b.x) === d && Math.abs(b.x) > HX ? 1 : 0; n.sag = (n.sag || 0) + (hit * .55 - (n.sag || 0)) * Math.min(1, dt * 9); n.scale.x = 1 + n.sag * (1 + Math.sin(t * 22) * .18 * hit); });
+    this.stage.nets.forEach((n, i) => { const d = i ? 1 : -1, hit = Math.sign(b.x) === d && Math.abs(b.x) > HX ? 1 : 0; n.sag = (n.sag || 0) + (hit * .55 - (n.sag || 0)) * Math.min(1, dt * 9); n.scale.x = 1 + n.sag * (1 + Math.sin(t * 22) * .18 * hit) + (this.rattle && this.rattleX === d ? Math.sin(t * 70) * .05 * this.rattle : 0); }); if (this.rattle) this.rattle = this.rattle < .02 ? 0 : this.rattle * Math.exp(-dt * 5);
     this.markers(M, menu, t); this.items(M, wdt, t);
     const mt = M.meter, au = mt && mt.p; this.aura.visible = !!au; if (au) { const s = 3 + Math.min(1, mt.t) * 2.4 + Math.sin(t * 30) * .3; this.aura.position.set(b.x, b.y + .1, b.z); this.aura.scale.setScalar(s); this.aura.material.color.copy(TEAM[au.team]).lerp(TC[0], .35); }
     this.dim = (this.dim || 0) + ((mt || b.shot?.super && M.phase === 'play' ? 1 : 0) - (this.dim || 0)) * Math.min(1, dt * 6); this.stage.dim(this.dim);
