@@ -26,7 +26,7 @@ export function play(e) {
   if (!ac || ac.state !== 'running') return; const t = ac.currentTime;
   switch (e.type) {
     case 'pass': tone(e.perfect ? 420 : 240, e.perfect ? 700 : 110, .1, 'sine', .5); hiss(1500, .04, .25); if (e.perfect) tone(880, 1320, .16, 'triangle', .22); break;
-    case 'shot': tone(190, 50, .18 + e.power * .1, 'sine', .9); hiss(900, .1, .5); if (e.perfect) tone(660, 1760, .3, 'triangle', .25); break;
+    case 'shot': tone(190, 50, .18 + e.power * .1, 'sine', .9); hiss(900, .1, .5); if (e.perfect) tone(660, 1760, .3, 'triangle', .25); if (e.trick) { hiss(2200, .22, .35); tone(500, 1100, .16, 'triangle', .25); } if (e.bend > .3) tone(1200, 500, .35, 'sine', .1); break;
     case 'super': tone(300, 35, .8, 'sawtooth', .5); hiss(500, .7, .8); roar(.2, 1); break;
     case 'meter': tone(110, 440, .8, 'sawtooth', .16); break;
     case 'tick': tone([150, 620, 990][e.grade], [110, 640, 1320][e.grade], .16, 'square', .16); break;
@@ -34,7 +34,7 @@ export function play(e) {
     case 'slide': case 'hit': case 'deke': hiss(1300, .16, .18); break;
     case 'tackle': hiss(500, .14, .6); tone(140, 60, .12, 'sine', .6); break;
     case 'bighit': case 'block': tone(120, 38, .22, 'square', .4); hiss(700, .12, .6); roar(.07, .3); break;
-    case 'zap': for (let i = 0; i < 5; i++) tone(1500 - i * 170, 180, .06, 'sawtooth', .22, t + i * .05); break;
+    case 'zap': for (let i = 0; i < 14; i++) tone(1500 - (i % 5) * 170, 180, .06, 'sawtooth', .2 - i * .009, t + i * .07); break;
     case 'wall': case 'clang': tone(520, 430, .14, 'square', .1); hiss(3000, .1, .2); break;
     case 'save': case 'catch': hiss(420, .1, .5); if (e.type === 'save') roar(.1, .5); break;
     case 'blown': case 'beaten': tone(200, 40, .4, 'sawtooth', .4); hiss(2600, .3, .4); break;

@@ -1,6 +1,6 @@
 // Draws a Match with three.js. Reads the engine's state and never changes it.
 import * as T from '../../apartment/vendor/three/three.module.min.js';
-import { L, W, GOAL_W, GOAL_H, CORNER, NET } from './sim.js?v=2';
+import { L, W, GOAL_W, GOAL_H, CORNER, NET } from './sim.js?v=3';
 
 const HX = L / 2, HZ = W / 2;
 export const COLORS = [0xf2ae2e, 0x59b7e8];
@@ -153,6 +153,7 @@ export class View {
   onEvent(e, M) {
     const p = e.p, b = M.ball;
     if (e.type === 'bighit') { this.burst(e.v.x, 1.2, e.v.z, [0xffffff, 0xffe27a], 14, 7); this.jolt(.35); }
+    if (e.type === 'shot' && e.trick) this.burst(p.x, .2, p.z, 0xe0b9a4, 10, 4, 2);
     if (e.type === 'tackle') { this.burst(e.v.x, .3, e.v.z, 0xe0b9a4, 10, 5, 3); this.jolt(.15); }
     if (e.type === 'zap') { this.burst(p.x, 1, p.z, [0xff7b4a, 0xffe27a, 0xffffff], 26, 8, 8); this.jolt(.4); this.flash = 1; }
     if (e.type === 'shot') { this.burst(b.x, .5, b.z, e.perfect ? 0x8dffb0 : 0xffffff, 6 + e.power * 14, 5); if (e.power > .7) this.jolt(.2); }
@@ -189,6 +190,7 @@ export class View {
     this.seats.forEach(([x, y, z, o], i) => { const h = this.calm ? 0 : Math.abs(Math.sin(t * (3 + this.cheer * 6) + o)) * (.08 + this.cheer * .7); this.crowd.setMatrixAt(i * 2, m.makeScale(.42, .5, .36).setPosition(x, y + h, z)); this.crowd.setMatrixAt(i * 2 + 1, m.makeScale(.3, .3, .3).setPosition(x, y + .68 + h, z)); }); this.crowd.instanceMatrix.needsUpdate = true;
     this.camera(M, dt, menu, t); this.r.render(this.s, this.cam);
   }
+  goalYaw(p) { return p.team ? Math.PI : 0; }
   pose(a, p, M, dt, t) {
     const v = Math.hypot(p.vx, p.vz); a.run += v * dt * 1.9; a.root.position.set(p.x, 0, p.z); a.root.rotation.y = -p.face;
     let rz = 0, rx = 0, y = 0, sw = Math.sin(a.run) * Math.min(1, v / 5), arm = sw, kick = 0;
@@ -197,13 +199,21 @@ export class View {
     if (p.state === 'slide') { rz = 1.05; y = .1; kick = .9; }
     if (p.state === 'hit') { rz = -.75; y = .15; arm = 1.7; }
     if (p.state === 'down') { rz = 1.5 * Math.min(1, p.T * 4); y = .25 + Math.min(1, v / 14) * .7; arm = 2; if (v > 5) rx = t * 9; }
-    if (p.state === 'deke') { a.root.rotation.y = -p.face + (1 - p.T / .34) * Math.PI * 2; y = .15; }
+    if (p.kickT > 0) { kick = 1.7 * Math.sin(p.kickT / .28 * Math.PI); arm = 1.6; }
+    if (p.state === 'deke') { if (p.move === 'spin') { a.root.rotation.y = -p.face + (1 - p.T / .42) * Math.PI * 2; arm = 1.6; } else { y = Math.sin((1 - p.T / .36) * Math.PI) * .95; rx = Math.sin(p.face - Math.atan2(p.vz, p.vx)) * -.35; arm = 2; sw = .8; } }
+    if (p.state === 'shock') { rz = .35; y = .35; arm = 2.4; a.root.position.x += (Math.random() - .5) * .16; a.root.position.z += (Math.random() - .5) * .16; if (Math.random() < .35) this.burst(p.x, .6 + Math.random() * 1.4, p.z, [0xff7b4a, 0xffe27a, 0xffffff], 2, 4, 4, .12); this.flash = Math.max(this.flash || 0, .7); }
+    if (p.state === 'volley') {
+      const u = 1 - p.T / .5, up = Math.sin(Math.min(1, u * 1.15) * Math.PI); y = up * (p.trick === 'overhead' ? 1.5 : 1.05); arm = 2.4;
+      if (p.trick === 'overhead') { a.root.rotation.y = this.goalYaw(p) + Math.PI; rz = (1 - (1 - u) ** 1.7) * Math.PI * 2; y = up * .9 + (1 - Math.cos(rz)) * .95; kick = 1.9 * up; }
+      else if (p.trick === 'header') { rz = u < .3 ? .5 : -.7 * up; arm = -1; }
+      else { rx = -up * 1.25; y = up * 1.25; kick = 1.9 * up; sw = -.9 * up; a.root.rotation.y = -p.face - up * .7; }
+    }
     if (p.state === 'wind') { const u = M.meter ? M.meter.t : 0; y = Math.min(1.9, u * 4); a.root.rotation.y = -p.face + (u < .5 ? u * 12.566 : 0); rz = .35; kick = -1.3; arm = 2.2; }
     if (p.state === 'dive') { rx = Math.sign(p.vz) * (p.team ? -1 : 1) * 1.15; y = .35; arm = 2.6; }
     if (p.state === 'daze') { rz = .5 + Math.sin(t * 8) * .12; }
-    const k = 1 - Math.exp(-dt * 18); a.tilt.rotation.z += (rz - a.tilt.rotation.z) * k; if (p.state === 'down' && v > 5) a.tilt.rotation.x = rx; else a.tilt.rotation.x += (rx - a.tilt.rotation.x) * k; a.tilt.position.y += (y - a.tilt.position.y) * k;
+    const k = 1 - Math.exp(-dt * 18), air = p.state === 'volley'; if (air) a.tilt.rotation.z = rz; else { if (a.tilt.rotation.z > 3.2) a.tilt.rotation.z -= Math.PI * 2; a.tilt.rotation.z += (rz - a.tilt.rotation.z) * k; } if (p.state === 'down' && v > 5) a.tilt.rotation.x = rx; else a.tilt.rotation.x += (rx - a.tilt.rotation.x) * k; a.tilt.position.y += (y - a.tilt.position.y) * (air ? 1 : k);
     a.legs[0].rotation.z = sw * .95; a.legs[1].rotation.z = -sw * .95 + kick; a.arms[0].rotation.z = arm > 1.5 ? arm : -sw * .8; a.arms[1].rotation.z = arm > 1.5 ? arm : sw * .8;
-    if (a.tail) a.tail.rotation.y = Math.sin(t * 4 + p.id) * .3; a.stars.visible = p.state === 'down' || p.state === 'daze'; a.stars.rotation.y = t * 5; a.stars.position.y = p.keeper ? 2.9 : 1.6;
+    if (a.tail) a.tail.rotation.y = Math.sin(t * 4 + p.id) * .3; a.stars.visible = p.state === 'down' || p.state === 'shock' || p.state === 'daze'; a.stars.rotation.y = t * 5; a.stars.position.y = p.keeper ? 2.9 : 1.6;
     a.g.scale.setScalar(a.k * (p.buff > 0 ? 1.12 + Math.sin(t * 20) * .03 : 1));
   }
   camera(M, dt, menu, t) {
