@@ -33,7 +33,7 @@ export function pose(a, p, M, dt, t, calm) {
     sy: S * .34 * gait, sx: C * .09 * gait, sz: br * .025 * idle + .03, hz: Math.min(.22, v * .02), lid: 0, sq: br * .012 * idle - Math.abs(S) * .055 * gait });
   if (!p.keeper && st === 'run' && M.phase === 'play') extras(a, p, M, t, v, fwd, gait, idle, id, set);
   // eyes on the ball
-  const rel = wrap(Math.atan2(b.z - p.z, b.x - p.x) - p.face); a.look += ((has ? 0 : clamp(rel, -1.15, 1.15)) - a.look) * (1 - Math.exp(-dt * 7)); P.hy = -a.look - P.sy; P.hz += clamp((b.y - 1.6) * .12, -.12, .45);
+  const rel = wrap(Math.atan2(b.z - p.z, b.x - p.x) - p.face); a.look += ((has ? 0 : clamp(rel, -1.15, 1.15)) - a.look) * (1 - Math.exp(-dt * 7)); P.hy = -a.look * (p.keeper ? .3 : 1) - P.sy; P.hz += clamp((b.y - 1.6) * .12, -.12, .45);
   const bl = (t * .31 + id * .37) % 1; if (bl < .035) P.lid = 1;
   if (has && !p.keeper && gait > .3) { P.sz -= .06; P.hz -= .1; const tap = Math.max(0, S) ** 3 * gait; P.l0 += .3 * tap; P.k0 += .35 * tap; P.a0x -= .2; P.a1x += .2; } // taps it on every other stride
   if (p.keeper && !has && st === 'run') { // low and wide, arms out, rocking on his toes, and lower still when someone is about to shoot
