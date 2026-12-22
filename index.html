@@ -705,22 +705,35 @@ html:has(.pd[open]){overflow:hidden}
   .pd-vis{height:360px}
 }
 /* Games and simulations */
-.games{grid-column:1/-1;min-width:0}
-.game-nav{display:flex;align-items:center;gap:8px;margin:8px 0 6px;color:var(--ink-deep)}
-.game-nav strong{margin-right:auto;font-size:18px;font-weight:500;letter-spacing:-.02em}
-.game-nav span{font:12px var(--mono);color:var(--ink-muted);margin-right:8px}
+.games{grid-column:1/-1;min-width:0;overflow:clip;padding:14px 0}
+.game-row{display:grid;place-items:center;isolation:isolate;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;padding:28px 0 42px}
+.game-row .pc{grid-area:1/1;width:min(490px,80vw);will-change:transform;box-shadow:0 12px 32px -10px #18255338,0 3px 9px #1825530c}
+.game-row .pc[aria-hidden=true]{cursor:grab}
+.game-row .pc[aria-hidden=true] .pc-open{pointer-events:none}
+.game-row.dragging,.game-row.dragging *{cursor:grabbing}
+.game-nav{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--ink-deep)}
+.game-nav span{width:min(230px,48vw);text-align:center;font-size:17px;font-weight:500}
 .game-nav button{display:grid;place-items:center;width:44px;height:44px;border:none;border-radius:50%;background:#efeeff;color:var(--accent-strong);cursor:pointer;transition:background .2s,color .2s}
-.game-nav button:enabled:hover{background:var(--accent-strong);color:white}
-.game-nav button:disabled{opacity:.4;cursor:default}
+.game-nav button:hover{background:var(--accent-strong);color:white}
 .game-nav svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.game-row{--count:3;display:flex;gap:20px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;padding:12px 0 36px;margin-bottom:-36px;user-select:none}
-.game-row::-webkit-scrollbar{display:none}
-.game-row .pc{flex:0 0 calc((100% + 20px)/var(--count) - 20px);min-width:0;scroll-snap-align:start}
-.game-row.dragging{scroll-snap-type:none}
-.game-row.dragging,.game-row.dragging .pc-open{cursor:grabbing}
-@media(max-width:1000px){.game-row{--count:2}}
-@media(max-width:700px){.game-row{--count:1}.game-nav strong{font-size:16px}}
-@media(max-width:400px){.game-nav{gap:5px}.game-nav span{margin-right:2px}.game-nav strong{max-width:12ch}}
+.game-steps{display:flex;justify-content:center;margin-top:10px}
+.game-steps button{display:grid;place-items:center;width:34px;height:30px;cursor:pointer;border:0;background:none;padding:0}
+.game-steps button::before{content:"";width:28px;height:5px;background:var(--rule);border-radius:6px;transition:background .2s}
+.game-steps button:hover::before,.game-steps button[aria-current=true]::before{background:var(--accent)}
+.game-row .v-op .stage{top:auto}
+@media(min-width:701px){
+  .game-row .v-op .cmb{display:block}
+  .game-row .v-op .stage{height:60%}
+}
+@media(max-width:700px){
+  .games{margin-inline:-20px}
+  .game-row .v-op .stage{bottom:17%}
+  .game-row{padding:16px 0 32px}
+  .game-row .pc{width:min(440px,80vw)}
+  .game-row .pc-head{padding:22px 62px 0 20px}
+  .game-row .xp{top:16px;right:14px;width:34px;height:34px}
+  .game-row .pc h3{font-size:clamp(18px,5vw,22px)}
+}
 /* With a filter on, card widths change so every row still fills. "All" keeps the usual layout. */
 @media (min-width:1001px){
   .pgrid[data-f=tools] .pc.sx-c{grid-column:span 3}
@@ -1078,13 +1091,7 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           <div class="chip pop">Rebuilt from a video tour</div>
         </div>
       </article>
-      <div class="games reveal" role="region" aria-roledescription="carousel" aria-labelledby="games-title">
-        <div class="game-nav">
-          <strong id="games-title">Games and simulations</strong>
-          <span aria-live="polite" aria-atomic="true"></span>
-          <button type="button" aria-controls="game-row" aria-label="Previous game" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
-          <button type="button" aria-controls="game-row" aria-label="Next game"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
-        </div>
+      <div class="games reveal" role="region" aria-roledescription="carousel" aria-label="Games and simulations">
         <div class="game-row" id="game-row">
       <article class="pc rr-c" data-p="rooftop-ruckus" data-g="games">
         <div class="pc-head"><p class="k">Rooftop Ruckus</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Arcade soccer with raccoons, pigeons and no referee</button></h3></div>
@@ -1227,6 +1234,12 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
         </div>
       </article>
         </div>
+        <div class="game-nav">
+          <button type="button" aria-controls="game-row" aria-label="Previous game"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+          <span aria-live="polite" aria-atomic="true"></span>
+          <button type="button" aria-controls="game-row" aria-label="Next game"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+        </div>
+        <div class="game-steps" role="group" aria-label="Choose a game"></div>
       </div>
     </div>
   </div>
@@ -1664,63 +1677,123 @@ document.querySelectorAll('svg.cm-plan').forEach(svg=>{
 const cards=[...document.querySelectorAll('.pc')];
 const games=document.querySelector('.games');
 const row=games.querySelector('.game-row');
-const [prevGame,nextGame]=games.querySelectorAll('.game-nav button');
-const range=games.querySelector('.game-nav span');
-function gamePosition(){
-  const count=Number(getComputedStyle(row).getPropertyValue('--count'));
-  const last=row.children.length-count;
-  const step=row.children[1].offsetLeft-row.children[0].offsetLeft;
-  const index=Math.max(0,Math.min(last,Math.round(row.scrollLeft/step)));
-  return {count,last,step,index};
-}
-function updateGames(){
-  if(!row.clientWidth)return;
-  const {index,count,last}=gamePosition();
-  prevGame.disabled=index===0;
-  nextGame.disabled=index===last;
-  const label=(count===1?index+1:(index+1)+'–'+(index+count))+' / '+row.children.length;
-  if(range.textContent!==label)range.textContent=label;
-}
-function moveGames(delta){
-  const {index,step}=gamePosition();
-  row.scrollTo({left:(index+delta)*step,behavior:reduce?'instant':'smooth'});
-}
-prevGame.onclick=()=>moveGames(-1);
-nextGame.onclick=()=>moveGames(1);
-row.addEventListener('scroll',updateGames,{passive:true});
-new ResizeObserver(updateGames).observe(row);
-row.addEventListener('keydown',e=>{
-  if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
-  const card=e.target.closest('.pc');
-  if(!card)return;
-  e.preventDefault();
-  const next=e.key==='ArrowLeft'?card.previousElementSibling:card.nextElementSibling;
-  next?.querySelector('.pc-open').focus();
-});
-
-// Touch and trackpads use native scrolling. Capture mouse drags only after
-// crossing a threshold so ordinary clicks still open the project dialog.
-let drag=null;
-row.addEventListener('pointerdown',e=>{
-  if(e.pointerType==='mouse'&&e.button===0)drag={x:e.clientX,left:row.scrollLeft};
-});
-row.addEventListener('pointermove',e=>{
-  if(!drag||e.pointerType!=='mouse'||!(e.buttons&1))return;
-  const dx=e.clientX-drag.x;
-  if(!row.hasPointerCapture(e.pointerId)){
-    if(Math.abs(dx)<6)return;
-    row.setPointerCapture(e.pointerId);
-    row.classList.add('dragging');
+{
+  const slides=[...row.children], total=slides.length;
+  const [prev,next]=games.querySelectorAll('.game-nav button');
+  const title=games.querySelector('.game-nav span');
+  const names=slides.map(c=>c.querySelector('.k').textContent);
+  const steps=names.map((name,i)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.setAttribute('aria-label','Show '+name);
+    button.onclick=()=>goTo(target+distance(i,target));
+    games.querySelector('.game-steps').append(button);
+    return button;
+  });
+  let position=0,target=0,active=-1,animation=0,drag=null;
+  // Wrap each card behind the stack, following the shortest path around it.
+  function distance(i,center){
+    const d=i-center;
+    return d-total*Math.round(d/total);
   }
-  row.scrollLeft=drag.left-dx;
-});
-function finishDrag(){
-  drag=null;
-  row.classList.remove('dragging');
+  function draw(value){
+    position=value;
+    const current=((Math.round(value)%total)+total)%total;
+    slides.forEach((card,i)=>{
+      const d=distance(i,value), depth=Math.abs(d);
+      const side=Math.sign(d), tilt=Math.min(1,depth);
+      const x=side*(59*tilt+14*Math.sin(Math.PI*tilt)+34*Math.max(0,depth-1));
+      const scale=1-.105*tilt-.075*Math.max(0,depth-1);
+      card.style.transform=`translateX(${x}%) perspective(1100px) rotateY(${-side*tilt*24}deg) scale(${scale})`;
+      card.style.zIndex=100-Math.round(depth*20);
+      card.style.opacity=Math.min(1,(total/2-depth)*2);
+      if(active!==current){
+        if(i!==current&&card.contains(document.activeElement))document.activeElement.blur();
+        card.setAttribute('aria-hidden',i!==current);
+        card.querySelector('.pc-open').tabIndex=i===current?0:-1;
+        steps[i].setAttribute('aria-current',i===current);
+      }
+    });
+    if(active!==current){
+      active=current;
+      title.textContent=names[current];
+    }
+  }
+  function goTo(index){
+    cancelAnimationFrame(animation);
+    clearTimeout(wheelEnd);
+    target=index;
+    const from=position, start=performance.now();
+    const duration=320+Math.min(3,Math.abs(target-from))*120;
+    function tick(now){
+      const t=Math.min(1,Math.max(0,(now-start)/duration));
+      draw(from+(target-from)*(1-(1-t)**3));
+      if(t<1)animation=requestAnimationFrame(tick);
+    }
+    if(reduce)draw(target);
+    else animation=requestAnimationFrame(tick);
+  }
+  prev.onclick=()=>goTo(target-1);
+  next.onclick=()=>goTo(target+1);
+  games.addEventListener('keydown',e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();
+    const dir=e.key==='ArrowLeft'?-1:1;
+    if(row.contains(e.target))(dir>0?next:prev).focus({preventScroll:true});
+    goTo(target+dir);
+  });
+  row.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    clearTimeout(wheelEnd);
+    drag={id:e.pointerId,x:e.clientX,step:slides[0].offsetWidth*.59};
+  });
+  row.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x;
+    if(!drag.moving){
+      if(Math.abs(dx)<6)return;
+      cancelAnimationFrame(animation);
+      drag.moving=true;
+      drag.from=position;
+      row.setPointerCapture(e.pointerId);
+      row.classList.add('dragging');
+    }
+    draw(drag.from-dx/drag.step);
+  });
+  function release(e){
+    if(!drag||drag.id!==e.pointerId)return;
+    if(drag.moving){
+      const delta=position-drag.from;
+      const snap=Math.round(position);
+      const flick=Math.abs(delta)>.16&&snap===Math.round(drag.from);
+      goTo(flick?snap+Math.sign(delta):snap);
+      row.classList.remove('dragging');
+    }
+    drag=null;
+  }
+  row.addEventListener('pointerup',release);
+  row.addEventListener('pointercancel',release);
+  // Touch starts with implicit capture on the child that was tapped.
+  row.addEventListener('lostpointercapture',e=>{if(e.target===row)release(e)});
+  let wheelEnd;
+  row.addEventListener('wheel',e=>{
+    if(drag||e.ctrlKey||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
+    e.preventDefault();
+    cancelAnimationFrame(animation);
+    draw(position+e.deltaX/(slides[0].offsetWidth*.59));
+    clearTimeout(wheelEnd);
+    wheelEnd=setTimeout(()=>goTo(Math.round(position)),120);
+  },{passive:false});
+  row.addEventListener('click',e=>{
+    const card=e.target.closest('.pc');
+    if(!card)return;
+    const i=slides.indexOf(card);
+    if(i===active)return;
+    e.stopPropagation();
+    goTo(target+distance(i,target));
+  },true);
+  draw(0);
 }
-row.addEventListener('pointerup',finishDrag);
-row.addEventListener('lostpointercapture',finishDrag);
-row.addEventListener('pointercancel',finishDrag);
 
 cards.forEach(c=>{if(c.dataset.g!=='games')c.style.viewTransitionName='card-'+c.dataset.p});
 document.querySelector('.filt').addEventListener('click',e=>{
