@@ -36,7 +36,10 @@ export function pose(a, p, M, dt, t, calm) {
   const rel = wrap(Math.atan2(b.z - p.z, b.x - p.x) - p.face); a.look += ((has ? 0 : clamp(rel, -1.15, 1.15)) - a.look) * (1 - Math.exp(-dt * 7)); P.hy = -a.look - P.sy; P.hz += clamp((b.y - 1.6) * .12, -.12, .45);
   const bl = (t * .31 + id * .37) % 1; if (bl < .035) P.lid = 1;
   if (has && !p.keeper && gait > .3) { P.sz -= .06; P.hz -= .1; const tap = Math.max(0, S) ** 3 * gait; P.l0 += .3 * tap; P.k0 += .35 * tap; P.a0x -= .2; P.a1x += .2; } // taps it on every other stride
-  if (p.keeper && !has && st === 'run') set({ a0: .75, a1: .75, a0x: -.55, a1x: .55, e0: .7, e1: .7, y: P.y - .05, tz: -.1 + P.tz * .4 });
+  if (p.keeper && !has && st === 'run') { // low and wide, arms out, rocking on his toes, and lower still when someone is about to shoot
+    const foe = b.owner && b.owner.team !== p.team && Math.hypot(b.x - p.x, b.z - p.z) < 26, c = foe ? b.owner.charge >= 0 ? 1 : .7 : .35, bob = sin(t * 7 + id) * .035 * c;
+    set({ a0: .75 + .2 * c, a1: .75 + .2 * c, a0x: -.55 - .45 * c, a1x: .55 + .45 * c, e0: .7, e1: .7, y: P.y - .05 - .16 * c + bob, tz: -.1 - .12 * c + P.tz * .4, l0: P.l0 + .42 * c, l1: P.l1 + .42 * c, k0: P.k0 - .75 * c, k1: P.k1 - .75 * c, l0x: P.l0x - .2 * c, l1x: P.l1x + .2 * c, hz: P.hz + .18 * c });
+  }
   const since = p.keeper ? M.t - (p.saveT ?? -9) : 9;
   if (p.keeper && has) set({ a0: 1.15, a1: 1.15, a0x: .22, a1x: -.22, e0: .75, e1: .75 });
 
@@ -47,6 +50,7 @@ export function pose(a, p, M, dt, t, calm) {
   if (st === 'down') a.dizzy = .5;
   if (st === 'recover' && M.t - (p.clash ?? -9) < .45) { const u = clamp((M.t - p.clash) / .4, 0, 1), q = 1 - u; set({ tz: .5 * q, sz: .3 * q, y: .1 * sin(u * PI), l0: .7 * q, k0: -.9 * q, l1: -.3 * q, k1: -.5, a0: 1.5 * q, a1: 1.5 * q, a0x: -1 * q, a1x: 1 * q, e0: .4, e1: .4, hz: .5 * q, hx: sin(t * 24) * .2 * q, lid: .5 }); k = 30; } // bounced off each other
   else if (st === 'recover' && M.t - (p.stagger ?? -9) < .6) { const u = clamp((M.t - p.stagger) / .55, 0, 1), q = 1 - u, w = sin(u * 15); set({ tz: .38 * q, tx: w * .3 * q, sx: -w * .3 * q, y: Math.abs(w) * .06, l0: .3 + w * .8 * q, k0: -.4 - Math.max(0, w) * .8, l1: .1 - w * .8 * q, k1: -.4 - Math.max(0, -w) * .8, a0: 1 + w * .9 * q, a1: 1 - w * .9 * q, a0x: -1.1 * q, a1x: 1.1 * q, e0: .4, e1: .4, hz: .25 * q, hx: w * .2, lid: .2 }); k = 26; } // windmilling to stay up
+  else if (st === 'recover' && p.keeper) { const u = smooth(a.t0 / a.T0), h = sin(u * PI); set({ tx: (a.lean || 1) * 1.3 * (1 - smooth(u * 1.5)), tz: -.35 * h, y: .14 * (1 - u) - .12 * h, l0: .3 + .8 * h, k0: -.4 - 1.3 * h, l1: .9 * h, k1: -.3 - 1.2 * h, a0: 2.4 * (1 - u) + .8 * u, a1: 2.4 * (1 - u) + .8 * u, a0x: -.5 * u, a1x: .5 * u, e0: .3, e1: .3, hz: .15, lid: .4 * (1 - u) }); k = 24; } // up off the floor
   else if (st === 'recover') { const u = a.t0 / a.T0; set({ tz: -.35 * (1 - u), sz: -.25 * (1 - u), a0: sin(t * 22) * 1.1 + .6, a1: cos(t * 22) * 1.1 + .6, a0x: -.8, a1x: .8, hz: .3, lid: .4 }); }
   if (st === 'slide') { const u = Math.min(1, a.t0 / .09); set({ tz: 1.02 * u, y: -.02, l1: .55, k1: -.03, l1x: .12, l0: .75, k0: -1.75, a0: -1.25, a0x: -.6, a1: .5, a1x: 1.2, e0: .15, e1: .4, sz: -.32, sy: .2, hz: -.42, hy: 0, lid: .25 }); k = 30; }
   if (st === 'hit') { const u = clamp(a.t0 / .14, 0, 1); set({ tz: -.42 - .3 * u, y: .12 * sin(u * PI), l0: .8, k0: -.9, l1: -.95, k1: -.35, a0: .6, a0x: -.5, e0: 1.6, a1: .5 + u * .7, a1x: .5, e1: 1.9 - u * .4, sy: .75 * u, sz: -.18, hz: .5, hy: -.4, lid: .35 }); k = 30; }
@@ -57,7 +61,8 @@ export function pose(a, p, M, dt, t, calm) {
     else { const u = 1 - p.T / .36, s = Math.sign(side) || 1, up = sin(u * PI); set({ y: up * .85, tx: s * (.4 * cos(u * PI)), l0: .9 * up, l1: .7 * up, k0: -1.7 * up - .2, k1: -1.5 * up - .2, l0x: -.35 * up, l1x: .35 * up, a0: .7, a1: .7, a0x: -1.5 * up - .2, a1x: 1.5 * up + .2, e0: .4, e1: .4, sx: -s * .2 * up, hz: -.15, sq: u < .15 || u > .85 ? -.1 : .06 }); k = 30; }
   }
   if (st === 'air') { const u = p.airT, up = Math.min(1, u / .44), dn = smooth((u - .74) / .36), s = sin(t * 9 + id), bird = p.team;
-    set({ y: p.h, tz: .12 * (1 - up) - .16 * up * (1 - dn), sz: -.12, l0: .75 * up - .35 * dn, k0: -1.35 * up + .8 * dn, l1: -.3 * up + .5 * dn, k1: -.95 * up + .55 * dn, a0: bird ? 1.5 + sin(t * 26) * .55 : 2.3 - 1.1 * up + .3 * dn, a1: bird ? 1.5 + sin(t * 26) * .55 : 2.3 - 1.1 * up + .3 * dn, a0x: -1.05 + s * .08, a1x: 1.05 + s * .08, e0: .25, e1: .25, hz: has ? .3 : -.45, hy: 0, lid: 0, sq: .09 * (1 - up) }); k = 26; }
+    set({ y: p.h, tz: .12 * (1 - up) - .16 * up * (1 - dn), sz: -.12, l0: .75 * up - .35 * dn, k0: -1.35 * up + .8 * dn, l1: -.3 * up + .5 * dn, k1: -.95 * up + .55 * dn, a0: bird ? 1.5 + sin(t * 26) * .55 : 2.3 - 1.1 * up + .3 * dn, a1: bird ? 1.5 + sin(t * 26) * .55 : 2.3 - 1.1 * up + .3 * dn, a0x: -1.05 + s * .08, a1x: 1.05 + s * .08, e0: .25, e1: .25, hz: has ? .3 : -.45, hy: 0, lid: 0, sq: .09 * (1 - up) }); k = 26;
+    const f = M.t - (p.flickT ?? -9); if (f < .34) { const q = f / .34, n = q < .25 ? q * 4 : 1 - (q - .25) / .75; set({ sz: -.5 * n, hz: -.75 * n + .1, tz: P.tz - .3 * n, l0: -.6 * n, l1: -.8 * n, k0: -1.1, k1: -1.3, a0: -.7 * n, a1: -.7 * n, e0: .8, e1: .8 }); k = 44; } } // nods it on
   if (st === 'volley') { volley(a, p, side); P.y += p.h || 0; }
   if (st === 'wind') { // over the ball, feet planted, building up. Nothing leaves the ground until the kick.
     const u = M.meter ? Math.min(1, M.meter.t / .9) : 0, j = calm ? 0 : sin(t * 55) * (.012 + .035 * u);
@@ -75,7 +80,7 @@ export function pose(a, p, M, dt, t, calm) {
     if (p.saveS === 'parry') { set({ a0: 1.5 + .5 * q, a1: 1.5 + .5 * q, a0x: -.1, a1x: .1, e0: .1, e1: .1, tz: .32 * q, y: P.y + .22 * z, l0: .5 * q, l1: -.4 * q, k0: -.4 * q, lid: 0 }); k = 42; } // both fists
     else if (p.saveS === 'smother') { set({ tz: -.85 * q, y: .1 * z, a0: 1.7, a1: 1.7, a0x: .3, a1x: -.3, e0: .5, e1: .5, l0: -.7 * q, l1: -.9 * q, k0: -.4, k1: -.4, lid: .5 * q }); k = 34; } // falls on it
     else { set({ a0: 1.35, a1: 1.35, a0x: .3, a1x: -.3, e0: .9, e1: .9, tz: .22 * q - .1 * z, sq: -.12 * q, y: P.y - .06 * q, lid: .6 * q }); k = 34; } } // into the chest
-  if (st === 'dive') { const s = Math.sign(side) || 1, u = clamp(a.t0 / .5, 0, 1); set({ tx: s * 1.25 * Math.min(1, u * 3), y: .16 + sin(Math.min(1, u * 1.2) * PI) * (.3 + (p.high ?? .5) * .6), a0: 2.75, a1: 2.75, a0x: 0, a1x: 0, e0: .05, e1: .05, l0: .25, l1: -.25, k0: -.5, k1: -.3, hx: -s * .35, lid: 0 }); k = 30; }
+  if (st === 'dive') { if (a.t0 <= dt * 1.5) a.lean = Math.sign(side) || 1; const s = a.lean || 1, u = clamp(a.t0 / .5, 0, 1); set({ tx: s * 1.25 * Math.min(1, u * 3), y: .16 + sin(Math.min(1, u * 1.2) * PI) * (.3 + (p.high ?? .5) * .6), a0: 2.75, a1: 2.75, a0x: 0, a1x: 0, e0: .05, e1: .05, l0: .25, l1: -.25, k0: -.5, k1: -.3, hx: -s * .35, lid: 0 }); k = 30; }
   if (st === 'daze') set({ tz: .26 + sin(t * 5) * .1, tx: cos(t * 5) * .16, hx: sin(t * 6) * .35, hz: .25, a0: -.2 + sin(t * 5) * .3, a1: -.2 - sin(t * 5) * .3, a0x: -.4, a1x: .4, e0: .1, e1: .1, lid: .55 });
   if (p.star > 0 && st === 'run' && !(p.kickT > 0)) { P.a0x -= .5; P.a1x += .5; P.y += Math.abs(S) * .1; }
   mood(a, p, M, t, id, set); if (P.mood) { k = 14; P.mood = 0; }
