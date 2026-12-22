@@ -21,7 +21,9 @@
 :root{color-scheme:dark;--ink:#fbf3e2;--soft:#c5d1d3;--night:#12242e;--brick:#a4513d;--rac:#f2ae2e;--pig:#59b7e8;--hot:#ff7b4a;--go:#7dffa6;--big:"Bowlby One",Impact,sans-serif;--txt:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#18313f;overscroll-behavior:none;-webkit-text-size-adjust:100%}
-body{color:var(--ink);font:500 17px/1.4 var(--txt);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{color:var(--ink);font:500 17px/1.4 var(--txt);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button,a,.veil{touch-action:manipulation}
+body.live,body.live #hud,body.live .pad *{touch-action:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--go);outline-offset:3px}
@@ -110,6 +112,6 @@ h1{font:400 clamp(44px,7vw,88px)/.95 var(--big);margin:0 0 14px;text-wrap:balanc
 <section class="veil solid" id="paused" hidden><div class="menu"><h2>Paused</h2><button class="go" id="resume">Resume</button><button class="alt" id="pauseHow">How to play</button> <button class="alt" id="quit">End match</button></div></section>
 <section class="veil" id="over" hidden><div class="menu end"><h2 id="overH"></h2><table id="overT"></table><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Change teams</button></div></section>
 <section class="veil solid" id="nogl" hidden><div class="menu"><h2>This needs WebGL</h2><p>Your browser couldn't start 3D graphics. Try turning on hardware acceleration, or open the page in another browser.</p><a class="back" href="/">Back to joeferber.com</a></div></section>
-<script type="module" src="app.js?v=1"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

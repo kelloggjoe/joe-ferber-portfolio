@@ -574,6 +574,29 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 .pd-vis .v-gk .trk{left:20px;right:auto;top:20px;width:min(58%,420px)}.pd-vis .v-gk .gp{right:20px;bottom:20px}.pd-vis .v-gk .chip{left:20px;bottom:20px}
 @media (min-width:701px){.v-gk .chip{display:none}}
 @media (max-width:700px){.v-gk .gp{width:min(64%,210px)}.v-gk .gr:nth-of-type(3){display:none}}
+.rr-c{--g1:#fe9615;--g2:#59b7e8;--g3:#ffd7a8}
+.pgrid .pc.rr-c.rr-c.rr-c{grid-column:1/-1}
+.v-rr .pitch{position:absolute;inset:auto 0 0;width:100%;height:86%;z-index:1}
+.v-rr .pitch path{fill:none;stroke:#fff;stroke-width:3;opacity:.9}
+.v-rr .pitch .fl0{fill:#fdf0e3;stroke:none;opacity:1}
+.v-rr .cast{position:absolute;z-index:2;height:auto;transition:transform .7s var(--ease-out)}
+.v-rr .rc{left:37%;bottom:7%;width:min(17%,190px)}.v-rr .pg{left:22%;bottom:14%;width:min(14%,150px)}.v-rr .kp{right:8%;bottom:17%;width:min(13%,140px)}
+.live .v-rr .rc{transform:translate(6px,-10px) rotate(-4deg)}.live .v-rr .pg{transform:translateX(16px)}.live .v-rr .kp{transform:translateY(-8px) rotate(9deg)}
+.v-rr .bl{position:absolute;z-index:3;left:55%;bottom:11%;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#22262f 22%,transparent 24%),radial-gradient(circle at 12% 30%,#22262f 15%,transparent 17%),radial-gradient(circle at 88% 34%,#22262f 15%,transparent 17%),radial-gradient(circle at 30% 92%,#22262f 15%,transparent 17%),#fffaf0;box-shadow:var(--shadow-soft);transition:left .7s var(--ease-out) .1s,bottom .7s var(--ease-out) .1s,transform .7s var(--ease-out) .1s}
+.live .v-rr .bl{left:74%;bottom:44%;transform:rotate(320deg)}
+.v-rr .rrs{left:4%;top:5%;width:226px;padding:13px 16px 6px}
+.v-rr .t{display:flex;gap:10px;white-space:nowrap;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:500;color:var(--ink-deep);margin-bottom:8px}
+.v-rr .rw{display:grid;grid-template-columns:6px 1fr auto;gap:10px;align-items:center;font-size:12px;color:var(--ink-2);padding:7px 0;border-top:1px solid var(--rule)}
+.v-rr .rw i{height:16px;border-radius:3px;background:#f2ae2e}.v-rr .rw.p i{background:#59b7e8}
+.v-rr .rw b{font:500 13px var(--mono);color:var(--ink-deep)}
+.v-rr .sm{right:25%;top:5%;width:min(28%,290px);padding:13px 16px 14px}
+.v-rr .mt{position:relative;height:12px;border-radius:4px;background:linear-gradient(90deg,var(--surface-blue) 8%,#f0b429 8% 15%,#1fb37a 15% 25%,#f0b429 25% 32%,var(--surface-blue) 32% 68%,#f0b429 68% 76%,#1fb37a 76% 84%,#f0b429 84% 92%,var(--surface-blue) 92%)}
+.v-rr .mt i{position:absolute;top:-5px;left:52%;width:3px;height:22px;border-radius:2px;background:var(--ink-deep);transition:left .8s var(--ease-out)}
+.live .v-rr .mt i{left:20%}
+.v-rr .chip{left:4%;bottom:8%}
+.pd-vis .v-rr .pg{display:none}.pd-vis .v-rr .rc{left:22%;width:24%}.pd-vis .v-rr .bl{left:48%}.pd-vis .v-rr .kp{width:18%}.pd-vis .v-rr .sm{right:20px;top:20px;width:min(44%,260px)}.pd-vis .v-rr .rrs{left:20px;top:20px;width:min(44%,216px)}.pd-vis .v-rr .chip{left:20px;bottom:20px}
+@media (max-width:1000px){.v-rr .sm{right:4%;width:min(42%,290px)}.v-rr .kp{bottom:10%}}
+@media (max-width:700px){.v-rr .sm{display:none}.v-rr .pg{display:none}.v-rr .rc{left:14%;width:34%}.v-rr .kp{width:26%}.v-rr .bl{left:50%;width:24px;height:24px}.live .v-rr .bl{left:62%}.v-rr .chip{display:none}.pd-vis .v-rr .rrs{width:200px}.pd-vis .v-rr .rc{left:12%;width:32%}}
 /* Rally Park, Gauntlet Kart and Open Palm share one row of three on wide screens */
 @media (min-width:1001px){.pgrid .v-rp .sw{display:none}.pgrid .v-rp .rsb{left:6%;top:4%}.pgrid .v-op .cmb{display:none}
   .pgrid[data-f=games] .pc.rp-c,.pgrid[data-f=games] .pc.gk-c,.pgrid[data-f=games] .pc.op-c{grid-column:span 2}}
@@ -1156,6 +1179,19 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           <div class="chip pop">Iron Gate, structure broken</div>
         </div>
       </article>
+      <article class="pc rr-c reveal" data-p="rooftop-ruckus" data-g="games">
+        <div class="pc-head"><p class="k">Rooftop Ruckus</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Arcade soccer with raccoons, pigeons and no referee</button></h3></div>
+        <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
+        <div class="vis v-rr" aria-hidden="true"><div class="field"></div>
+          <svg class="pitch" viewBox="0 0 1000 320" preserveAspectRatio="none"><path class="fl0" d="M150 130H850L1010 330H-10Z"/><path d="M150 130H850L1010 330M150 130L-10 330M500 130V330M590 228A90 30 0 11410 228A90 30 0 11590 228M868 152Q740 168 760 232T960 296"/></svg>
+          <img class="cast pg" src="assets/ruckus/pigeon.webp" alt="" width="397" height="420" loading="lazy"><img class="cast rc" src="assets/ruckus/raccoon.webp" alt="" width="331" height="420" loading="lazy"><img class="cast kp" src="assets/ruckus/keeper.webp" alt="" width="311" height="420" loading="lazy"><i class="bl"></i>
+          <div class="fl rrs"><div class="t"><span>Next goal wins</span><span class="mono">extra time</span></div>
+            <div class="rw"><i></i><span>Alley Raccoons</span><b data-alt="4">2</b></div>
+            <div class="rw p"><i></i><span>Ledge Pigeons</span><b>2</b></div></div>
+          <div class="fl sm"><div class="t"><span>Skyline Shot</span><span class="mono" data-alt="green twice">stop on green</span></div><div class="mt"><i></i></div></div>
+          <div class="chip pop" data-alt="Double goal">The keepers are vending machines</div>
+        </div>
+      </article>
     </div>
   </div>
 </section>
@@ -1310,6 +1346,11 @@ const PROJECTS={
     l:['A combo tree where pausing between strikes branches into different moves, with named combos for landing a full sequence','Parries and perfect dodges, plus ducks and hops that only beat one attack height','A focus meter that pays for an unblockable strike','An opponent that notices mashing and starts parrying it','Exhibition mode, with a directed camera that cuts between angles','Mannequin fighters animated from about 140 poses written in code, with sound that is also made in code'],
     cta:[['Play Open Palm','/open-palm/']],
     f:[['Built with','three.js and plain JavaScript with no build step'],['Controls','Keyboard and mouse, or a gamepad. On a phone you can watch Exhibition mode'],['Modes','Four difficulty levels, plus Exhibition']]},
+  'rooftop-ruckus':{k:'Browser game',t:'Rooftop Ruckus',
+    p:"A five-a-side arcade soccer game on a city rooftop. Raccoons play pigeons, the keepers are vending machines, and there are no fouls. It's fast and physical, so you can knock someone into the rail and score off a one-touch pass a second later.",
+    l:['Time a one-touch pass as the ball arrives and the next shot is much harder to save','A captain-only Skyline Shot with a timing meter, worth two goals','Slide tackles, big hits and dodges, with a live rail around the pitch','Five items, and hitting someone off the ball gives their team one','Two players on one computer, or three difficulty levels against the computer'],
+    cta:[['Play Rooftop Ruckus','/rooftop-ruckus/']],
+    f:[['Built with','three.js and plain JavaScript with no build step'],['Controls','Keyboard, gamepad or touch'],['Sound','Made in code, including the music']]},
   'go-live-readiness':{k:'Planning tool',t:'Go-Live Readiness',
     p:'A command center for launch-readiness meetings. Workstream checklists, a readiness score, launch blockers and an editable risk register share one screen.',
     l:['A readiness score for every workstream','Launch blockers pulled to the top before the go or no-go call','A risk register you can edit in place','Changes save in your browser and reset whenever you want'],

@@ -1,6 +1,6 @@
 // Draws a Match with three.js. Reads the engine's state and never changes it.
 import * as T from '../../apartment/vendor/three/three.module.min.js';
-import { L, W, GOAL_W, GOAL_H, CORNER, NET } from './sim.js?v=1';
+import { L, W, GOAL_W, GOAL_H, CORNER, NET } from './sim.js?v=2';
 
 const HX = L / 2, HZ = W / 2;
 export const COLORS = [0xf2ae2e, 0x59b7e8];
