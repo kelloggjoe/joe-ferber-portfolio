@@ -37,6 +37,7 @@ export function pose(a, p, M, dt, t, calm) {
   const bl = (t * .31 + id * .37) % 1; if (bl < .035) P.lid = 1;
   if (has && !p.keeper && gait > .3) { P.sz -= .06; P.hz -= .1; const tap = Math.max(0, S) ** 3 * gait; P.l0 += .3 * tap; P.k0 += .35 * tap; P.a0x -= .2; P.a1x += .2; } // taps it on every other stride
   if (p.keeper && !has && st === 'run') set({ a0: .75, a1: .75, a0x: -.55, a1x: .55, e0: .7, e1: .7, y: P.y - .05, tz: -.1 + P.tz * .4 });
+  const since = p.keeper ? M.t - (p.saveT ?? -9) : 9;
   if (p.keeper && has) set({ a0: 1.15, a1: 1.15, a0x: .22, a1x: -.22, e0: .75, e1: .75 });
 
   // ---- actions
@@ -68,7 +69,11 @@ export function pose(a, p, M, dt, t, calm) {
       set({ l1: (1 + w * .75 + bird * .25) * up * (1 - off * .55), k1: -.9 * (1 - u) ** 2 - off * .5, l0: -.15 - w * .35, k0: -.25 - w * .2, tz: (.05 + w * (.24 + bird * .22)) * up * (1 - off * .8), sz: .1 + w * .2, sy: (.35 + w * .4) * u, a0: bird ? 1.1 : -.7 - w * .6, a0x: bird ? -.7 - w * .9 : -.6 - w * .3, a1: bird ? .6 : .8 + w * .5, a1x: bird ? .7 + w * .9 : .7, e0: .3, e1: .4, y: P.y + (.06 + w * (.14 + bird * .16)) * sin(u * PI), hz: -.05 - w * .12, lid: w > .8 ? .4 : 0, st: (.12 + w * (.2 + bird * .55)) * sin(Math.min(1, u * 1.35) * PI) }); k = 40; }
   }
   if (st === 'run' && !(p.kickT > 0) && a.cur[I.y] > .55 && !p.keeper) set({ l0: .5, l1: 1.1, k0: -1.1, k1: -.4, a0: 1.6, a1: 1.6, a0x: -.9, a1x: .9 }); // still coming down
-  if (st === 'dive') { const s = Math.sign(side) || 1, u = clamp(a.t0 / .5, 0, 1); set({ tx: s * 1.25 * Math.min(1, u * 3), y: .3 + sin(Math.min(1, u * 1.2) * PI) * .55, a0: 2.75, a1: 2.75, a0x: 0, a1x: 0, e0: .05, e1: .05, l0: .25, l1: -.25, k0: -.5, k1: -.3, hx: -s * .35, lid: 0 }); k = 30; }
+  if (since < .42 && st !== 'dive' && st !== 'daze') { const u = clamp(since / .42, 0, 1), q = 1 - smooth(u), z = sin(Math.min(1, u * 1.6) * PI);
+    if (p.saveS === 'parry') { set({ a0: 1.5 + .5 * q, a1: 1.5 + .5 * q, a0x: -.1, a1x: .1, e0: .1, e1: .1, tz: .32 * q, y: P.y + .22 * z, l0: .5 * q, l1: -.4 * q, k0: -.4 * q, lid: 0 }); k = 42; } // both fists
+    else if (p.saveS === 'smother') { set({ tz: -.85 * q, y: .1 * z, a0: 1.7, a1: 1.7, a0x: .3, a1x: -.3, e0: .5, e1: .5, l0: -.7 * q, l1: -.9 * q, k0: -.4, k1: -.4, lid: .5 * q }); k = 34; } // falls on it
+    else { set({ a0: 1.35, a1: 1.35, a0x: .3, a1x: -.3, e0: .9, e1: .9, tz: .22 * q - .1 * z, sq: -.12 * q, y: P.y - .06 * q, lid: .6 * q }); k = 34; } } // into the chest
+  if (st === 'dive') { const s = Math.sign(side) || 1, u = clamp(a.t0 / .5, 0, 1); set({ tx: s * 1.25 * Math.min(1, u * 3), y: .16 + sin(Math.min(1, u * 1.2) * PI) * (.3 + (p.high ?? .5) * .6), a0: 2.75, a1: 2.75, a0x: 0, a1x: 0, e0: .05, e1: .05, l0: .25, l1: -.25, k0: -.5, k1: -.3, hx: -s * .35, lid: 0 }); k = 30; }
   if (st === 'daze') set({ tz: .26 + sin(t * 5) * .1, tx: cos(t * 5) * .16, hx: sin(t * 6) * .35, hz: .25, a0: -.2 + sin(t * 5) * .3, a1: -.2 - sin(t * 5) * .3, a0x: -.4, a1x: .4, e0: .1, e1: .1, lid: .55 });
   if (p.star > 0 && st === 'run' && !(p.kickT > 0)) { P.a0x -= .5; P.a1x += .5; P.y += Math.abs(S) * .1; }
   mood(a, p, M, t, id, set); if (P.mood) { k = 14; P.mood = 0; }
