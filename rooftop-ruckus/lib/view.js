@@ -1,11 +1,11 @@
 // Draws a Match with three.js. Reads the engine's state and never changes it.
-import { L, W } from './sim.js?v=18';
-import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=18';
-import { Stage } from './stage.js?v=18';
-import { makePlayer } from './models.js?v=18';
-import { setup, pose } from './anim.js?v=18';
-import { makeBall, rollBall } from './ball.js?v=18';
-import { Camera } from './camera.js?v=18';
+import { L, W } from './sim.js?v=19';
+import { T, COLORS, LOOK, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=19';
+import { Stage } from './stage.js?v=19';
+import { makePlayer } from './models.js?v=19';
+import { setup, pose } from './anim.js?v=19';
+import { makeBall, rollBall } from './ball.js?v=19';
+import { Camera } from './camera.js?v=19';
 export { COLORS };
 const HX = L / 2, N = 420, TRAIL = 30, WIDTH = [0, .24, .66, .56, 1.05], ALPHA = [0, .4, .95, .9, .95];
 const TC = [0xffffff, 0xffffff, 0xff2438, 0x39d353].map(c => new T.Color(c)), TEAM = COLORS.map(c => new T.Color(c)), Z = new T.Vector3(0, 0, 1), RAINBOW = [0xf52232, 0x00d8ff, 0x39d353, 0x175cff];
@@ -22,7 +22,7 @@ export class View {
     this.cam3 = new Camera(this.calm); this.cam = this.cam3.cam; this.stage = new Stage(s); if (this.phone) this.stage.sun.shadow.mapSize.set(1024, 1024);
     this.m = new T.Matrix4(); this.v = new T.Vector3(); this.e = new T.Vector3(); this.q = new T.Quaternion(); this.eu = new T.Euler(); this.roll = new T.Quaternion(); this.zero = new T.Matrix4().makeScale(0, 0, 0);
     this.cheer = 0; this.flash = 0; this.confetti = 0; this.auto = 1; this.slow = 0; this.good = 0; this.lift = 0; this.quality = quality;
-    this.actors(); this.effects(); this.size(); this.warm();
+    this.actors(); this.effects(); this.cast([0, 1]); this.size(); this.warm();
   }
   // Compile everything up front, so the first item or explosion of a match doesn't cause a hitch.
   warm() { const hid = []; this.s.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } }); this.r.compile(this.s, this.cam); this.cam3.menu(0, this.cam.aspect); this.r.render(this.s, this.cam); for (const o of hid) o.visible = false; }
@@ -45,13 +45,21 @@ export class View {
   lite(v) { if (this.light === v) return; this.light = v; this.stage.sun.castShadow = !v; }
   actors() {
     const s = this.s; this.act = [];
-    for (let i = 0; i < 10; i++) { const a = makePlayer(i); a.tilt = new T.Group(); a.tilt.rotation.order = 'YXZ'; a.root = new T.Group(); a.tilt.add(a.g); a.root.add(a.tilt); setup(a, i); s.add(a.root); this.act.push(a); }
+this.bench = {};
     const inst = (g, m, n) => { const o = new T.InstancedMesh(g, m, n); o.frustumCulled = false; s.add(o); return o; };
     this.blobs = inst(new T.PlaneGeometry(2.1, 2.1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: softDot, color: 0x05070f, transparent: true, opacity: .55, depthWrite: false }), 11);
     this.stars = inst(new T.OctahedronGeometry(.13), new T.MeshBasicMaterial({ color: 0x00d8ff }), 40);
     this.ices = inst(new T.IcosahedronGeometry(1, 0), new T.MeshPhongMaterial({ color: 0x9fe6ff, transparent: true, opacity: .5, shininess: 90, specular: 0xffffff, flatShading: true, depthWrite: false }), 10);
     this.ball = makeBall(); s.add(this.ball);
   }
+  // Puts two teams on the pitch, as places in the engine's list. Players are built the first time they're needed.
+  cast(teams) {
+    const key = String(teams); if (key === this.castKey) return; this.castKey = key; for (const a of this.act) this.s.remove(a.root);
+    teams.forEach((t, i) => { COLORS[i] = LOOK[t].ui; TEAM[i].set(LOOK[t].glow || LOOK[t].ui); const mark = LOOK[t].glow || LOOK[t].ui; this.rings[i].material.color.set(mark); this.arrows[i].material.color.set(mark); });
+    this.act = Array.from({ length: 10 }, (_, i) => { const t = teams[i / 5 | 0], k = i % 5; let a = this.bench[t + '-' + k]; if (!a) { a = this.bench[t + '-' + k] = makePlayer(t, k); a.tilt = new T.Group(); a.tilt.rotation.order = 'YXZ'; a.root = new T.Group(); a.tilt.add(a.g); a.root.add(a.tilt); setup(a, i); } a.id = i; a.face = null; this.s.add(a.root); return a; });
+  }
+  // A stadium with two teams in it
+  venue(name, teams = [0, 1]) { this.cast(teams); this.stage.theme(name, teams); }
   effects() {
     const s = this.s, ring = (a, b, c) => { const m = new T.Mesh(new T.RingGeometry(a, b, 36), new T.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; s.add(m); return m; };
     this.rings = COLORS.map(c => ring(.75, .95, c)); this.catchRing = ring(.92, 1, 0xffffff); this.spotRing = ring(.3, .42, 0xffffff);
@@ -77,7 +85,7 @@ export class View {
   }
   put(x, y, z, vx, vy, vz, t, c, s, slow) { const p = this.free.pop(); if (!p) return; p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.t = t; p.c = col(c); p.s = s; p.slow = slow; p.puff = 0; this.parts.push(p); }
   // dust: swells, drifts and shrinks away
-  dust(x, z, n = 1, sp = 2, size = .7, c = this.stage.name === 'rain' ? 0xb9cde6 : 0xdfe5f0) { for (let i = 0; i < n; i++) { const a = Math.random() * 7, l = this.parts.length; this.put(x + Math.cos(a) * .2, .25 + Math.random() * .25, z + Math.sin(a) * .2, Math.cos(a) * sp * Math.random(), 0, Math.sin(a) * sp * Math.random(), .4 + Math.random() * .3, c, size * (.7 + Math.random() * .6), .7); const p = this.parts[l]; if (p) { p.puff = p.t; p.r = Math.random() * 7; } } }
+  dust(x, z, n = 1, sp = 2, size = .7, c = this.stage.wet ? 0xb9cde6 : 0xdfe5f0) { for (let i = 0; i < n; i++) { const a = Math.random() * 7, l = this.parts.length; this.put(x + Math.cos(a) * .2, .25 + Math.random() * .25, z + Math.sin(a) * .2, Math.cos(a) * sp * Math.random(), 0, Math.sin(a) * sp * Math.random(), .4 + Math.random() * .3, c, size * (.7 + Math.random() * .6), .7); const p = this.parts[l]; if (p) { p.puff = p.t; p.r = Math.random() * 7; } } }
   burst(x, y, z, c, n, sp, up = 5, size = .16) { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = sp * (.3 + Math.random()); this.put(x, y, z, Math.cos(a) * v, up * Math.random() + 1, Math.sin(a) * v, .4 + Math.random() * .6, Array.isArray(c) ? c[i % c.length] : c, size * (.6 + Math.random())); } }
   wave(x, z, c, size, y = .07, wait = 0) { const w = this.waves.reduce((a, b) => a.life < b.life ? a : b); w.life = 1 + wait; w.size = size; w.position.set(x, y, z); w.material.color.set(c); w.visible = true; }
   jolt(v) { if (!this.calm && !this.noShake) this.cam3.shake = Math.max(this.cam3.shake, v); }

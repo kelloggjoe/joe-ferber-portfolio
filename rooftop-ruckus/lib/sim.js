@@ -28,13 +28,30 @@ export const TEAMS = [
   { name: 'Ledge Pigeons', short: 'PIG', captain: 'Big Coo',
     names: ['Big Coo', 'Dart', 'Professor', 'Girder', 'Fizz'], cap: { speed: 7.4, shot: .95, pass: .9, hit: 1.1, mass: 1.15 },
     side: [{ speed: 8.1, shot: .74, pass: .88, hit: .72, mass: .84 }, { speed: 7.75, shot: .76, pass: 1, hit: .85, mass: .98 }, { speed: 7.4, shot: .86, pass: .84, hit: 1.15, mass: 1.28 }] },
+  // The campaign's teams. Everyone's built to roughly the same total, spent differently.
+  { name: 'Boiler Rats', short: 'RAT', captain: 'Gasket',
+    names: ['Gasket', 'Rivet', 'Soot', 'Clank', 'Fuse'], cap: { speed: 7.8, shot: .88, pass: .84, hit: 1.05, mass: .98 },
+    side: [{ speed: 8.35, shot: .7, pass: .78, hit: .8, mass: .8 }, { speed: 8, shot: .74, pass: .88, hit: .95, mass: .92 }, { speed: 7.6, shot: .8, pass: .76, hit: 1.15, mass: 1.15 }] },
+  { name: 'Laundry Cats', short: 'CAT', captain: 'Velvet',
+    names: ['Velvet', 'Socks', 'Lint', 'Bleach', 'Spin'], cap: { speed: 7.95, shot: .92, pass: .94, hit: .75, mass: .95 },
+    side: [{ speed: 8.3, shot: .74, pass: .86, hit: .62, mass: .8 }, { speed: 7.9, shot: .8, pass: 1, hit: .72, mass: .92 }, { speed: 7.55, shot: .9, pass: .82, hit: 1, mass: 1.18 }] },
+  { name: 'Tank Frogs', short: 'FRG', captain: 'Bigmouth',
+    names: ['Bigmouth', 'Skip', 'Moss', 'Puddle', 'Drip'], cap: { speed: 7.4, shot: 1, pass: .96, hit: .95, mass: 1.15 },
+    side: [{ speed: 7.95, shot: .82, pass: .9, hit: .7, mass: .86 }, { speed: 7.6, shot: .84, pass: 1, hit: .82, mass: .98 }, { speed: 7.2, shot: .96, pass: .86, hit: 1.12, mass: 1.3 }] },
+  { name: 'Harbor Gulls', short: 'GUL', captain: 'Commodore',
+    names: ['Commodore', 'Chip', 'Salty', 'Anchor', 'Brine'], cap: { speed: 7.5, shot: 1, pass: .9, hit: 1, mass: 1.1 },
+    side: [{ speed: 8.05, shot: .9, pass: .8, hit: .72, mass: .84 }, { speed: 7.7, shot: .92, pass: .92, hit: .82, mass: .98 }, { speed: 7.35, shot: 1, pass: .78, hit: 1.1, mass: 1.25 }] },
+  { name: 'Midnight Owls', short: 'OWL', captain: 'Midnight',
+    names: ['Midnight', 'Tick', 'Tock', 'Gong', 'Dozer'], cap: { speed: 7.85, shot: 1, pass: .96, hit: 1.1, mass: 1.15 },
+    side: [{ speed: 8.2, shot: .84, pass: .9, hit: .8, mass: .88 }, { speed: 7.9, shot: .86, pass: 1, hit: .9, mass: 1 }, { speed: 7.55, shot: .95, pass: .86, hit: 1.18, mass: 1.28 }] },
 ];
 
-// read is how often it spots a pass to cut out, save how leaky its keeper is (1 is even), wild spreads its shots, shy makes it hold off shooting, big is roughly how many seconds apart it goes for a Skyline Shot
+// read is how often it spots a pass to cut out, save how leaky its keeper is (1 is even), wild spreads its shots, shy makes it hold off shooting, big is roughly how many seconds apart it goes for a Skyline Shot.
+// range is how far out it will shoot from, chip how often a shot is lifted, loft how often a pass is
 export const LEVELS = {
-  easy:   { read: .2, save: 1.4, think: .62, tackle: .14, deke: .05, volley: .15, meter: .18, speed: .82, react: .5, item: .15, wild: 4.2, shy: .55, big: 80, stop: -.2 },
-  normal: { read: .45, save: 1.1, think: .42, tackle: .34, deke: .15, volley: .3, meter: .13, speed: .89, react: .4, item: .4, wild: 3.2, shy: .33, big: 80, stop: 0 },
-  hard:   { read: 1, save: .9, think: .17, tackle: 1.5, deke: .55, volley: .85, meter: .055, speed: 1.04, react: .2, item: .9, wild: 2.1, shy: .1, big: 105, stop: .12 },
+  easy:   { range: 26, chip: .3, loft: .1, read: .2, save: 1.4, think: .62, tackle: .14, deke: .05, volley: .15, meter: .18, speed: .82, react: .5, item: .15, wild: 4.2, shy: .55, big: 80, stop: -.2 },
+  normal: { range: 26, chip: .3, loft: .1, read: .45, save: 1.1, think: .42, tackle: .34, deke: .15, volley: .3, meter: .13, speed: .89, react: .4, item: .4, wild: 3.2, shy: .33, big: 80, stop: 0 },
+  hard:   { range: 26, chip: .3, loft: .1, read: 1, save: .9, think: .17, tackle: 1.5, deke: .55, volley: .85, meter: .055, speed: 1.04, react: .2, item: .9, wild: 2.1, shy: .1, big: 105, stop: .12 },
 };
 
 // Skyline Shot meter: the needle runs 0 to 1 and back. Press once on the way out, once on the way home.
@@ -58,9 +75,9 @@ const PACE = 1.3;
 
 export class Match {
   // humans: [bool, bool], which teams take input from a person
-  constructor({ minutes = 3, level = 'normal', humans = [true, false], seed = Date.now(), items = true, practice = false } = {}) {
+  constructor({ minutes = 3, level = 'normal', humans = [true, false], seed = Date.now(), items = true, practice = false, teams = [0, 1] } = {}) {
     this.r = rng(seed); this.humans = humans; this.itemsOn = items; this.practice = practice; this.cine = 0; this.buf = [{}, {}]; this.still = 0;
-    this.level = LEVELS[level]; this.length = minutes * 60;
+    this.teams = teams; this.level = typeof level === 'string' ? LEVELS[level] : level; this.length = minutes * 60;
     this.clock = this.length; this.t = 0; this.overtime = false;
     this.score = [0, 0]; this.events = []; this.focus = null; this.tempo = 1;
     this.stats = [0, 1].map(() => ({ shots: 0, saves: 0, tackles: 0, passes: 0, perfect: 0, supers: 0, zaps: 0 }));
@@ -68,8 +85,9 @@ export class Match {
     this.input = [blankInput(), blankInput()]; this.prev = [blankInput(), blankInput()];
     this.players = [];
     for (let tm = 0; tm < 2; tm++) for (let i = 0; i < 5; i++) {
-      const keeper = i === 4, st = keeper ? { speed: 6, shot: .7, pass: 1, hit: 1, mass: 3 } : i === 0 ? TEAMS[tm].cap : TEAMS[tm].side[i - 1];
-      this.players.push({ id: this.players.length, team: tm, idx: i, keeper, captain: i === 0, name: TEAMS[tm].names[i], goals: 0, st: { ...st, speed: st.speed * PACE }, x: 0, z: 0, vx: 0, vz: 0,
+      const Q = TEAMS[teams[tm]];
+      const keeper = i === 4, st = keeper ? { speed: 6, shot: .7, pass: 1, hit: 1, mass: 3 } : i === 0 ? Q.cap : Q.side[i - 1];
+      this.players.push({ id: this.players.length, team: tm, idx: i, keeper, captain: i === 0, name: Q.names[i], goals: 0, st: { ...st, speed: st.speed * PACE }, x: 0, z: 0, vx: 0, vz: 0,
         face: tm ? Math.PI : 0, state: 'run', T: 0, cool: 0, charge: -1, buff: 0, star: 0, want: null, wantT: -9, ai: { t: this.r() * .3, x: 0, z: 0 }, hitSet: null });
     }
     this.active = [0, 5];
@@ -526,16 +544,16 @@ export class Match {
     const k = this.keeper(1 - tm);
     if (p.captain && D < 36 && dist(p, k) > 11 && p.x * d > 3 && nd > 5 - lv.volley * 1.3 && this.t > (this.bigT?.[tm] ?? 12) && this.r() < .45 + lv.volley * .4) { p.charge = 0; p.goSuper = true; (this.bigT ||= [12, 12])[tm] = this.t + lv.big * (.7 + this.r() * .6); return; }
     p.goSuper = false;
-    if (D < 28) { // looks for the open side before shooting, and lifts or bends it when someone is in the way
+    if (D < lv.range + 2) { // looks for the open side before shooting, and lifts or bends it when someone is in the way
       const L = [-1, 1].map(z => Math.min(1, this.lane(p, { x: HX * d, z: z * 3.1 }, tm)) + Math.abs(k.z - z * 3.1) * .06), side = L[0] > L[1] ? -1 : 1, open = Math.max(...L), care = .25 + lv.volley * .75;
-      const v = (26 - D) / 21 + Math.min(.35, Math.abs(k.z - p.z) * .06) - Math.abs(p.z) / 32 - lv.shy - (open < .45 ? .55 * care : 0) + (open > .9 ? .22 * care : 0);
-      if (this.r() < v) { p.charge = 0; p.ai.pow = nd < 3 ? .3 + this.r() * .3 : .45 + this.r() * .5; p.ai.lob = Math.abs(k.x) < HX - 4.6 && D > 11 && this.r() < .3; p.ai.aim = this.r() < care ? side : 0; p.ai.bend = this.r() < .4 ? (p.ai.aim || (k.z > 0 ? -1 : 1)) * (.4 + this.r() * .6) : 0; return; } }
+      const v = (lv.range - D) / 21 + Math.min(.35, Math.abs(k.z - p.z) * .06) - Math.abs(p.z) / 32 - lv.shy - (open < .45 ? .55 * care : 0) + (open > .9 ? .22 * care : 0);
+      if (this.r() < v) { p.charge = 0; p.ai.pow = nd < 3 ? .3 + this.r() * .3 : .45 + this.r() * .5; p.ai.lob = Math.abs(k.x) < HX - 4.6 && D > 11 && this.r() < lv.chip; p.ai.aim = this.r() < care ? side : 0; p.ai.bend = this.r() < .4 ? (p.ai.aim || (k.z > 0 ? -1 : 1)) * (.4 + this.r() * .6) : 0; return; } }
     let best = null, bv = this.pressure(p) * -1.3 + .9;
     for (const q of this.mates(tm)) if (q !== p && !out(q)) {
       const Q = hyp(HX * d - q.x, q.z), ln = Math.min(1, this.lane(p, q, tm)), v = ln * 1.1 - (ln < .5 ? .25 + lv.volley * .3 : 0) - this.pressure(q) * .7 + (D - Q) * .03 + (Q < 20 ? .3 : 0) - (dist(p, q) < 5 ? .8 : 0) + this.noise() * .3 + (q.captain && Q < 36 && q.x * d > 1 && this.pressure(q) < .05 ? lv.volley * .5 : 0);
       if (v > bv) { bv = v; best = q; best.lobIt = ln < .35; }
     }
-    if (best && p.holdT > (this.pressure(p) > .45 ? Math.min(.4, lv.think * 1.2) : .55 + lv.think)) return this.pass(p, best, best.lobIt || this.r() < .1, false);
+    if (best && p.holdT > (this.pressure(p) > .45 ? Math.min(.4, lv.think * 1.2) : .55 + lv.think)) return this.pass(p, best, best.lobIt || this.r() < lv.loft, false);
     // drive at goal, bending away from whoever is ahead
     let ax = HX * d - p.x, az = -p.z * .7; const m = hyp(ax, az) || 1; ax /= m; az /= m;
     for (const o of this.mates(1 - tm)) { const q = dist(o, p); if (q < 6.5 && o.state !== 'down') { const w = (6.5 - q) / 5.2; ax -= (o.x - p.x) / q * w * .7; az -= (o.z - p.z) / q * w * 1.1; } }

@@ -33,7 +33,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 /* scoreboard: the clock is a ball, the scores tuck in behind it */
 .board{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;font:30px/1 var(--fit)}
-.board div{display:flex;align-items:center;justify-content:space-between;gap:14px;width:150px;height:52px;padding:0 48px 0 20px;border-radius:26px;background:var(--red)}.board .p{flex-direction:row-reverse;padding:0 20px 0 48px;background:var(--blue)}
+.board div{display:flex;align-items:center;justify-content:space-between;gap:14px;width:150px;height:52px;padding:0 48px 0 20px;border-radius:26px;background:var(--a,var(--red));color:var(--ta,#fff)}.board .p{flex-direction:row-reverse;padding:0 20px 0 48px;background:var(--b,var(--blue));color:var(--tb,#fff)}
 .board small{font-size:17px;letter-spacing:.04em}
 .board time{position:relative;z-index:1;width:84px;height:84px;margin:0 -34px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--jet);border:7px solid var(--jet);font-size:20px;letter-spacing:.03em}
 .board time.ot{background:var(--jet);color:#fff;border-color:#fff}
@@ -54,6 +54,16 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 @keyframes boing{0%{opacity:1;transform:scale(0) rotate(-30deg)}11%{transform:scale(1.14) rotate(4deg)}18%{transform:scale(.95) rotate(-2deg)}25%,86%{opacity:1;transform:none}100%{opacity:1;transform:scale(0) rotate(20deg)}}
 .meter{position:fixed;left:0;top:0;width:clamp(150px,15vw,230px);pointer-events:none;overflow:visible}
 .meter path{fill:none;stroke-width:15}.meter .rim{stroke:#fff;stroke-width:22;stroke-linecap:round}.meter .bg{stroke:var(--jet);stroke-linecap:round}.meter .y{stroke:var(--blue)}.meter .g{stroke:var(--green)}.meter .mk{stroke:var(--jet);stroke-width:17}.meter .n{stroke:var(--red);stroke-width:27}
+/* campaign map: the world fills the screen, one card says where you are */
+.chart{position:fixed;inset:0;pointer-events:none}.chart>*{pointer-events:auto}
+.chart header{position:absolute;left:max(20px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));display:grid;gap:12px;justify-items:start;animation:drop1 .6s var(--spring) calc(var(--d) + .1s) backwards}
+.chart h2{margin:0;padding:12px 26px 8px;border-radius:34px;background:var(--jet);font-size:clamp(28px,3.4vw,46px)}
+.chart .row{margin:0;padding:6px;border-radius:30px;background:var(--jet)}.chart .row legend{display:none}
+.spot{position:absolute;left:0;right:0;margin:0 auto;bottom:max(22px,env(safe-area-inset-bottom));width:min(880px,calc(100vw - 32px));display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:4px 16px;padding:14px 22px 14px 14px;border-radius:56px;background:var(--jet);animation:rise .6s var(--spring) calc(var(--d) + .2s) backwards}@keyframes rise{from{translate:0 150%}}
+.spot .num{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;padding-top:5px;background:var(--c,var(--navy));color:var(--t,#fff);border:7px solid #fff;font:400 38px/1 var(--fat);transition:background .25s}
+.spot b{display:block;font:400 28px/1.1 var(--fit);letter-spacing:.02em}.spot p{margin:3px 0 0;font-size:17px;line-height:1.25;color:var(--soft)}
+.spot .go{margin:0 6px 0 0;padding-left:24px}.steps{display:flex;gap:8px}.steps button{width:52px;height:52px;border-radius:50%;background:var(--navy);display:grid;place-items:center;transition:transform .2s var(--spring),background .15s}.steps button:hover{background:var(--blue)}.steps button:active{transform:scale(.88)}.steps button:disabled{opacity:.3;cursor:default;background:var(--navy)}.steps svg{width:22px;height:22px}.steps .hot{background:var(--blue);animation:beat 1.5s ease-in-out infinite}
+.chart .leave{position:absolute;right:86px;top:max(16px,env(safe-area-inset-top));min-height:52px;margin:0;background:var(--jet)}.chart .leave:hover{background:var(--blue)}
 /* menus sit inside a giant ball, with the match showing round the edge */
 .veil{--R:max(45vw,64vh);position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;overflow:auto;padding:max(24px,env(safe-area-inset-top)) clamp(20px,5vw,80px);background:radial-gradient(circle at 9vw 50vh,var(--jet) var(--R),#fff calc(var(--R) + 1px) calc(var(--R) + 14px),transparent calc(var(--R) + 15px) calc(var(--R) + 26px),var(--red) calc(var(--R) + 27px) calc(var(--R) + 62px),transparent calc(var(--R) + 63px))}
 .veil.solid{background:radial-gradient(circle at 100% 100%,var(--blue) calc(var(--k)*24vh),var(--jet) calc(var(--k)*24vh + 1px) calc(var(--k)*29vh),var(--red) calc(var(--k)*29vh + 1px) calc(var(--k)*41vh),var(--jet) calc(var(--k)*41vh + 1px) calc(var(--k)*46vh),#fff calc(var(--k)*46vh + 1px) calc(var(--k)*48vh),transparent calc(var(--k)*48vh + 1px)),var(--jet)}
@@ -148,6 +158,8 @@ h2 .w{display:inline-block;white-space:nowrap}h2 i{display:inline-block;font-sty
 .tag{animation:pip .4s var(--spring) backwards}.drill{animation:drop1 .6s var(--spring) calc(var(--d) + .4s) backwards}
 @media (max-width:760px),(max-height:480px){.board{font-size:23px}.board div{width:106px;height:42px;padding:0 36px 0 14px;gap:6px}.board .p{padding:0 14px 0 36px}.board small{font-size:13px}.board time{width:66px;height:66px;margin:0 -26px;border-width:5px;font-size:15px}.sys button{width:46px;height:46px}.items.a,.items.b{top:calc(max(12px,env(safe-area-inset-top)) + 70px)}.items.b{right:18px}.items .it{padding:0;height:46px}.items .it svg{width:46px;height:46px}.items .it b{display:none}.drill{top:134px;font-size:16px;padding:12px 20px}.drill b{font-size:20px}
 .row legend{width:88px}#settings .row legend{width:124px}.row button{padding:2px 13px 0;font-size:15px}.veil,.veil.solid{align-items:start;background:radial-gradient(circle at 100% 100%,var(--blue) 15vmin,var(--jet) calc(15vmin + 1px) 18vmin,var(--red) calc(18vmin + 1px) 26vmin,transparent calc(26vmin + 1px)),rgb(9 11 16/.95)}#setup{align-items:end;background:linear-gradient(0deg,rgb(9 11 16/.97) 82%,rgb(9 11 16/.15) 98%)}.menu p{font-size:17px;margin-bottom:18px}.how{font-size:16px}.poster{display:none}.go{font-size:21px}.alt{font-size:17px;padding:2px 20px 0}.pair .alt{font-size:15px}.list .big{font-size:23px}.logo{font-size:min(60px,14vw)}}
+@media (max-width:760px){.spot{grid-template-columns:auto minmax(0,1fr);border-radius:40px;padding:14px 18px 16px 14px;gap:10px 12px}.spot .num{width:62px;height:62px;border-width:5px;font-size:28px}.spot b{font-size:23px}.spot p{font-size:16px}.spot .go{grid-column:2;grid-row:2;justify-self:end;font-size:18px;min-height:52px;padding:2px 70px 0 20px}.spot .go::after{width:62px;height:62px}.steps{grid-column:1/3;grid-row:2;gap:6px}.steps button{width:48px;height:48px}.chart .leave{right:78px;min-height:46px}}
+@media (max-height:480px){.chart h2{font-size:24px;padding:9px 18px 6px}.chart header{grid-auto-flow:column;align-items:center}.spot{grid-template-columns:auto minmax(0,1fr) auto auto;border-radius:40px;width:min(700px,calc(100vw - 32px));padding:8px 16px 8px 8px;bottom:max(10px,env(safe-area-inset-bottom))}.spot .num{width:60px;height:60px;font-size:26px;border-width:5px}.spot b{font-size:22px}.spot p{font-size:15px}.chart header{gap:8px}.spot .go,.steps{grid-column:auto;grid-row:auto}}
 @media (max-width:480px){.board{left:12px;transform:none}.board small{display:none}.board div{width:84px;justify-content:center;padding:0 24px 0 0}.board .p{padding:0 0 0 24px}#squadBox td i{width:55px;height:11px;-webkit-mask-size:11px 11px;mask-size:11px 11px;-webkit-mask-image:radial-gradient(circle,#000 4.500px,transparent 5px);mask-image:radial-gradient(circle,#000 4.500px,transparent 5px)}#squadBox td,#squadBox th{padding-right:8px}.end td,.end th{padding-right:16px}}
 @media (max-width:400px) and (orientation:portrait){.zl{right:60%}.zr{left:40%}}
 @media (max-width:380px){.stick{left:6px;width:116px;height:116px}.pad .q{width:76px;height:76px}}
@@ -159,7 +171,7 @@ h2 .w{display:inline-block;white-space:nowrap}h2 i{display:inline-block;font-sty
 <body>
 <canvas id="view" aria-label="Rooftop soccer match"></canvas>
 <div id="hud" hidden>
-  <div class="board" aria-live="off"><div class="r"><small>RAC</small><span id="s0">0</span></div><time id="clock">3:00</time><div class="p"><small>PIG</small><span id="s1">0</span></div></div>
+  <div class="board" aria-live="off"><div class="r"><small id="n0">RAC</small><span id="s0">0</span></div><time id="clock">3:00</time><div class="p"><small id="n1">PIG</small><span id="s1">0</span></div></div>
   <div class="items a" id="i0"></div><div class="items b" id="i1"></div>
   <svg class="meter" id="meter" viewBox="-6 -2 136 72" hidden aria-hidden="true"><path class="rim" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/><path class="bg" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/><path class="y" id="y1" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/><path class="y" id="y2" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/><path class="g" id="g1" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/><path class="g" id="g2" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/><path class="mk" id="mk1" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/><path class="mk" id="mk2" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/><path class="n" id="needle" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/></svg>
   <div class="drill" id="drill" hidden><b id="drillN"></b><span id="drillS"></span><em id="drillC"></em></div>
@@ -176,17 +188,23 @@ h2 .w{display:inline-block;white-space:nowrap}h2 i{display:inline-block;font-sty
   <p>Raccoons against pigeons in a five-a-side match with no referee. The keepers are vending machines.</p>
   <div class="list">
     <button class="big" style="--n:0;--c:var(--red)" data-go="match"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="40" fill="#fff"/><path d="M40 24 55 35 49.500 53 30.500 53 25 35zM28 2 52 2 40 11zM76 24 80 42 70 35zM66 70 50 79 53 66zM14 70 30 79 27 66zM4 24 0 42 10 35z" fill="#090b10" stroke="#090b10" stroke-width="4" stroke-linejoin="round"/><path d="M40 24V10M55 35 70 34M49.500 53 54 66M30.500 53 26 66M25 35 10 34" stroke="#090b10" stroke-width="4"/><circle cx="40" cy="40" r="36.500" fill="none" stroke="#fff" stroke-width="7"/></svg>Match <span>One game, your rules</span></button>
-    <button class="big" style="--n:1;--c:var(--blue)" data-go="cup"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M27 20h26v16a13 13 0 01-26 0z" fill="#175cff" stroke="#175cff" stroke-width="7" stroke-linejoin="round"/><path d="M24 24h-9c0 12 5 17 13 17M56 24h9c0 12-5 17-13 17M40 49v9M29 61h22" fill="none" stroke="#175cff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>Rooftop Cup <span id="cupLine"></span></button>
-    <button class="big" style="--n:2;--c:var(--green);--t:var(--jet)" data-go="practice"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 19 54 56H26z" fill="#f52232" stroke="#f52232" stroke-width="9" stroke-linejoin="round"/><path d="M31.500 42h17" stroke="#fff" stroke-width="7"/><path d="M19 60h42" stroke="#f52232" stroke-width="9" stroke-linecap="round"/></svg>Practice <span>Learn the moves</span></button>
-    <div class="pair" style="--n:3"><button class="alt" id="howBtn">How to play</button><button class="alt" id="setBtn">Settings</button></div>
+    <button class="big" style="--n:1;--c:var(--green);--t:var(--jet)" id="campBtn"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M20 58c12 3 14-5 11-12s3-12 11-9 11-1 11-5" fill="none" stroke="#090b10" stroke-width="6" stroke-linecap="round" stroke-dasharray=".1 9.500"/><circle cx="20" cy="58" r="8" fill="#f52232"/><path d="M52 32V15l14 6-14 6" fill="#175cff" stroke="#175cff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>Campaign <span id="campLine"></span></button>
+    <button class="big" style="--n:2;--c:var(--blue)" data-go="cup"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M27 20h26v16a13 13 0 01-26 0z" fill="#175cff" stroke="#175cff" stroke-width="7" stroke-linejoin="round"/><path d="M24 24h-9c0 12 5 17 13 17M56 24h9c0 12-5 17-13 17M40 49v9M29 61h22" fill="none" stroke="#175cff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>Rooftop Cup <span id="cupLine"></span></button>
+    <div class="pair" style="--n:3"><button class="alt" data-go="practice">Practice</button><button class="alt" id="howBtn">How to play</button><button class="alt" id="setBtn">Settings</button></div>
   </div>
   <a class="back" href="/">Back to joeferber.com</a>
 </div></section>
 
+<section class="chart" id="map" hidden aria-label="Campaign map">
+  <header><h2>Campaign</h2><fieldset class="row" data-opt="side"><legend>Play as</legend><button class="r" data-v="0">Raccoons</button><button class="p" data-v="1">Pigeons</button></fieldset></header>
+  <button class="alt leave" id="leave">Back</button>
+  <div class="spot" id="spot"><div class="num" id="stopN">1</div><div aria-live="polite"><b id="stopH"></b><p id="stopP"></p></div><div class="steps"><button id="prev" aria-label="Previous stadium"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M12.500 4 6.500 10l6 6"/></svg></button><button id="next" aria-label="Next stadium"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M7.500 4l6 6-6 6"/></svg></button></div><button class="go" id="enter">Play</button></div>
+</section>
+
 <section class="veil" id="setup" hidden><div class="menu">
   <h2 id="setupH">Match</h2>
   <p id="setupP" hidden></p>
-  <fieldset class="row" data-opt="mode"><legend>Play as</legend><button class="r" data-v="0">Raccoons</button><button class="p" data-v="1">Pigeons</button><button data-v="2">Two players</button></fieldset>
+  <fieldset class="row" data-opt="mode"><legend>Play as</legend><button class="r" data-v="0">Raccoons</button><button class="p" data-v="1">Pigeons</button><button data-v="3">Owls</button><button data-v="2">Two players</button></fieldset>
   <fieldset class="row" data-opt="level"><legend>Opponent</legend><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></fieldset>
   <fieldset class="row" data-opt="minutes"><legend>Minutes</legend><button data-v="2">2</button><button data-v="3">3</button><button data-v="5">5</button></fieldset>
   <fieldset class="row" data-opt="roof"><legend>Rooftop</legend><button data-v="dusk">Dusk</button><button data-v="rain">Night rain</button><button data-v="dawn">Sunrise</button></fieldset>
@@ -222,6 +240,7 @@ h2 .w{display:inline-block;white-space:nowrap}h2 i{display:inline-block;font-sty
     <li><b>Sprinting</b> pushes the ball further ahead, so it's easier to lose.</li>
     <li><b>Hitting</b> works on anyone, with or without the ball. Hitting someone who doesn't have it gives their team an item. Knock them into the live rail and they stay down longer. A slide from behind takes you both down.</li>
     <li><b>Items.</b> The bin lid bounces off the rail, the mop water is a trap you drop behind you, the espresso makes you fast, the alarm clock goes off after a second, the slushie freezes someone, the glitter ball makes you untouchable, and the sweeper chases the other team. If you're behind you get better items.</li>
+    <li><b>Campaign.</b> Walk the map with the arrows or by tapping a stadium. Win there and the road opens to the next one. Each team plays its own way. The last one is the champions, and beating them adds them to the teams you can play as.</li>
     <li><b>Tied at the end?</b> Next goal wins.</li>
   </ul>
   <button class="go close">Got it</button>
@@ -229,6 +248,6 @@ h2 .w{display:inline-block;white-space:nowrap}h2 i{display:inline-block;font-sty
 <section class="veil solid" id="paused" hidden><div class="menu"><h2>Paused</h2><button class="go" id="resume">Resume</button><button class="alt" id="pauseHow">How to play</button> <button class="alt" id="pauseSet">Settings</button> <button class="alt" id="quit">End match</button></div></section>
 <section class="veil" id="over" hidden><div class="menu end"><h2 id="overH"></h2><p id="overP" hidden></p><p id="scorers"></p><table id="overT"></table><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Main menu</button></div></section>
 <section class="veil solid" id="nogl" hidden><div class="menu"><h2>This needs WebGL</h2><p>Your browser couldn't start 3D graphics. Try turning on hardware acceleration, or open the page in another browser.</p><a class="back" href="/">Back to joeferber.com</a></div></section>
-<script type="module" src="app.js?v=18"></script>
+<script type="module" src="app.js?v=19"></script>
 </body>
 </html>

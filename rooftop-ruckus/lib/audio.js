@@ -1,5 +1,5 @@
 // Sound effects are synthesised here, the music lives in music.js. No audio files.
-import { Music } from './music.js?v=18';
+import { Music } from './music.js?v=19';
 let ac, out, song, bus, fx, crowd, wet, wetOn = false, noiseBuf, dst, pans, on = true, vm = 2, vf = 2, scene_ = 'menu', roof_ = 'dusk', vary = 1, seen = {}, calmT = 0, calm = 0;
 const LV = [0, .45, .75, 1.1], hz = n => 440 * 2 ** ((n - 69) / 12);
 export function start() {
@@ -29,8 +29,16 @@ const now = () => ac.currentTime;
 function tone(f0, f1, len, type, vol, at = now(), to = dst) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0 * vary, at); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1 * vary), at + len); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + .003); g.gain.exponentialRampToValueAtTime(.001, at + len); o.connect(g).connect(to); o.start(at); o.stop(at + len + .02); }
 function hiss(freq, len, vol, at = now(), to = dst, type = 'bandpass') { const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = noiseBuf; f.type = type; f.frequency.value = freq; g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.001, at + len); n.connect(f).connect(g).connect(to); n.start(at, Math.random()); n.stop(at + len + .02); }
 function roar(v, len) { const t = now(); calmT = t + len + .8; crowd.gain.cancelScheduledValues(t); crowd.gain.setTargetAtTime(v, t, .08); crowd.gain.setTargetAtTime(.02, t + len, .7); }
-// voices: a chirp for raccoons, a coo for pigeons
-function voice(tm, up, at = now()) { if (tm) { tone(up ? 420 : 520, up ? 560 : 330, .16, 'triangle', .2, at); tone(up ? 520 : 400, up ? 430 : 280, .2, 'triangle', .16, at + .15); } else for (let i = 0; i < 3; i++) tone((up ? 900 : 800) + i * (up ? 170 : -140), (up ? 1300 : 560) + i * 60, .065, 'sawtooth', .07, at + i * .075); }
+// voices: a chirp for raccoons, a coo for pigeons, then squeaks, meows, croaks, squawks and hoots
+let sides = [0, 1]; export function cast(t) { sides = t; }
+function voice(tm, up, at = now()) {
+  tm = sides[tm];
+  if (tm === 2) { for (let i = 0; i < 2; i++) tone(up ? 1700 : 2100, up ? 2500 : 1300, .07, 'square', .05, at + i * .1); return; }
+  if (tm === 3) { tone(up ? 520 : 760, up ? 940 : 520, .13, 'sawtooth', .07, at); tone(up ? 940 : 520, up ? 620 : 330, .2, 'sawtooth', .07, at + .13); return; }
+  if (tm === 4) { for (let i = 0; i < (up ? 3 : 2); i++) { tone(150, up ? 105 : 80, .1, 'square', .12, at + i * .13); tone(310, 240, .08, 'sawtooth', .05, at + i * .13); } return; }
+  if (tm === 5) { for (let i = 0; i < 3; i++) tone(up ? 1250 : 1050, up ? 760 : 520, .11, 'sawtooth', .07, at + i * .13); return; }
+  if (tm === 6) { tone(330, 300, .12, 'sine', .3, at); tone(up ? 400 : 300, up ? 340 : 230, .3, 'sine', .32, at + .17); return; }
+  if (tm) { tone(up ? 420 : 520, up ? 560 : 330, .16, 'triangle', .2, at); tone(up ? 520 : 400, up ? 430 : 280, .2, 'triangle', .16, at + .15); } else for (let i = 0; i < 3; i++) tone((up ? 900 : 800) + i * (up ? 170 : -140), (up ? 1300 : 560) + i * 60, .065, 'sawtooth', .07, at + i * .075); }
 function brass(list, step, len, vol = .1) { list.forEach((ch, i) => ch.forEach((n, k) => song.note(n, now() + i * step, i === list.length - 1 ? len * 3 : len, 'sawtooth', vol * 1.9, 2800, { det: k * 6 - 6, fall: .6, sus: .75, to: fx }))); }
 const GAP = { bounce: .07, thud: .08, bump: .12, wall: .08, clang: .08, bighit: .05, tackle: .05, block: .05, hit: .04, slide: .04 }, LOOSE = new Set(['pass', 'shot', 'bighit', 'block', 'tackle', 'hit', 'slide', 'deke', 'bounce', 'thud', 'poke', 'wall', 'save', 'catch', 'trade', 'bump']);
 // how far the music drops and for how long
@@ -46,6 +54,8 @@ export function play(e, M) {
     case 'meter': tone(110, 440, .8, 'sawtooth', .16); break;
     case 'tick': tone([150, 620, 990][e.grade], [110, 640, 1320][e.grade], .16, 'square', .16); break;
     case 'charge': tone(110, 330, .6, 'sawtooth', .05); break;
+    case 'dot': tone(520 * 2 ** ((e.n || 0) % 12 / 12), 620 * 2 ** ((e.n || 0) % 12 / 12), .06, 'triangle', .22); break;
+    case 'hop': tone(300, 620, .1, 'triangle', .22); break;
     case 'focus': tone(900, 260, .35, 'sine', .3); break;
     case 'slide': case 'hit': case 'deke': hiss(1300, .16, .18); break;
     case 'tackle': hiss(500, .14, .6); tone(140, 60, .12, 'sine', .6); break;
