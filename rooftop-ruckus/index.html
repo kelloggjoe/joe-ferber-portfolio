@@ -56,8 +56,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .meter path{fill:none;stroke-width:15}.meter .rim{stroke:#fff;stroke-width:22;stroke-linecap:round}.meter .bg{stroke:var(--jet);stroke-linecap:round}.meter .y{stroke:var(--blue)}.meter .g{stroke:var(--green)}.meter .mk{stroke:var(--jet);stroke-width:17}.meter .n{stroke:var(--red);stroke-width:27}
 /* menus sit inside a giant ball, with the match showing round the edge */
 .veil{--R:max(45vw,64vh);position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;overflow:auto;padding:max(24px,env(safe-area-inset-top)) clamp(20px,5vw,80px);background:radial-gradient(circle at 9vw 50vh,var(--jet) var(--R),#fff calc(var(--R) + 1px) calc(var(--R) + 14px),transparent calc(var(--R) + 15px) calc(var(--R) + 26px),var(--red) calc(var(--R) + 27px) calc(var(--R) + 62px),transparent calc(var(--R) + 63px))}
-.veil.solid{background:radial-gradient(circle at 100% 100%,var(--blue) 24vh,var(--jet) calc(24vh + 1px) 29vh,var(--red) calc(29vh + 1px) 41vh,var(--jet) calc(41vh + 1px) 46vh,#fff calc(46vh + 1px) 48vh,transparent calc(48vh + 1px)),var(--jet)}
-.menu{position:relative;max-width:560px;animation:in .38s var(--out)}@keyframes in{from{opacity:0;transform:scale(.86)}}
+.veil.solid{background:radial-gradient(circle at 100% 100%,var(--blue) calc(var(--k)*24vh),var(--jet) calc(var(--k)*24vh + 1px) calc(var(--k)*29vh),var(--red) calc(var(--k)*29vh + 1px) calc(var(--k)*41vh),var(--jet) calc(var(--k)*41vh + 1px) calc(var(--k)*46vh),#fff calc(var(--k)*46vh + 1px) calc(var(--k)*48vh),transparent calc(var(--k)*48vh + 1px)),var(--jet)}
+.menu{position:relative;max-width:560px}
 .logo{margin:0 0 20px;font:400 clamp(50px,6.7vw,98px)/.93 var(--fat);width:max-content;max-width:100%}
 .logo span{display:block;white-space:nowrap}.logo i{display:inline-block;font-style:normal}.logo i:nth-child(odd){transform:rotate(-5deg) translateY(.02em)}.logo i:nth-child(even){transform:rotate(4deg) translateY(-.03em)}.logo .two{color:var(--red);margin-left:.18em;margin-top:.05em}
 .logo svg{width:.72em;height:.72em;vertical-align:-.012em;margin:0 .02em}
@@ -75,10 +75,11 @@ h2{font:400 clamp(38px,5vw,66px)/1 var(--fat);margin:0 0 22px;max-width:100%}
 .list .big span{font:600 16px/1.15 var(--txt);letter-spacing:0}.list .big:hover,.list .big:focus-visible{transform:scale(1.035)}
 .list .big svg{position:absolute;left:-7px;top:-7px;width:86px;height:86px;border-radius:50%;border:7px solid var(--jet);background:#fff;transition:transform .55s var(--spring)}.list .big:hover svg,.list .big:focus-visible svg{transform:rotate(360deg)}
 .pair{display:flex;gap:12px}.pair .alt{flex:1;margin:0;min-height:56px;padding:2px 10px 0;font-size:18px}
-.poster{position:fixed;right:-3vw;bottom:0;height:min(94vh,52vw);width:auto;pointer-events:none;animation:poster .5s var(--spring)}@keyframes poster{from{transform:translateY(60%) rotate(12deg)}}
+.poster{position:fixed;right:-3vw;bottom:0;height:min(94vh,52vw);width:auto;pointer-events:none}
 .how{max-width:800px}.how table{border-collapse:separate;border-spacing:0 4px;width:100%;margin-bottom:16px}.how th{text-align:left;color:var(--soft);font-weight:600}.how td,.how th{padding:3px 14px 3px 0;vertical-align:top}
 .how kbd{font:700 16px/1 var(--txt);background:#fff;color:var(--jet);padding:7px 11px 6px;min-width:30px;text-align:center;border-radius:16px;display:inline-block;white-space:nowrap}
 .how ul{margin:0 0 10px;padding-left:20px;color:var(--soft)}.how li{margin-bottom:5px}.how li::marker{color:var(--red);font-size:1.4em}.how b{color:#fff}
+#setup{--R:max(45vw,64vh,540px)}
 #squadBox{margin:14px 0 4px}#squadBox table{border-collapse:collapse}#squadBox th{font-weight:600;text-align:left;padding:4px 16px 4px 0}#squadBox thead th{color:var(--soft);padding-bottom:0}#squadBox th small{color:var(--soft);font-size:15px}#squadBox td{padding:4px 16px 4px 0}
 #squadBox td i{display:block;width:80px;height:16px;background:linear-gradient(90deg,var(--cyan) var(--v),#2c3b66 var(--v));-webkit-mask:radial-gradient(circle,#000 6.500px,transparent 7px) 0 0/16px 16px;mask:radial-gradient(circle,#000 6.500px,transparent 7px) 0 0/16px 16px}
 #settings .row legend{width:150px}
@@ -92,6 +93,59 @@ h2{font:400 clamp(38px,5vw,66px)/1 var(--fat);margin:0 0 22px;max-width:100%}
 .stick i{width:62px;height:62px;border-radius:50%;background:#fff;opacity:.94}.stick i.fast{background:var(--red)}
 .pad button{--r:max(14px,env(safe-area-inset-right));--b:max(18px,env(safe-area-inset-bottom));position:absolute;width:74px;height:74px;border-radius:50%;background:rgb(9 11 16/.8);font:16px/1 var(--fit);letter-spacing:.02em;touch-action:none;pointer-events:none}.pad button.on{background:#fff;color:var(--jet);transform:scale(.93)}
 .pad .s{right:var(--r);bottom:calc(var(--b) + 62px);width:92px;height:92px;background:rgb(245 34 50/.92);font-size:19px}.pad .q{right:calc(var(--r) + 88px);bottom:var(--b);width:82px;height:82px;background:rgb(23 92 255/.92)}.pad .h{right:calc(var(--r) + 102px);bottom:calc(var(--b) + 94px)}.pad .l{right:calc(var(--r) + 8px);bottom:calc(var(--b) + 164px);width:64px;height:64px}.pad .i{right:calc(var(--r) + 88px);bottom:calc(var(--b) + 178px);width:64px;height:64px}.pad .i .it{justify-content:center}.pad .i .it b{display:none}.pad .i svg{width:38px;height:38px}.pad .i.none{opacity:.4}
+/* motion: everything arrives in turn, --n sets its place and --d waits for the screen change to clear */
+@property --R{syntax:"<length>";inherits:false;initial-value:0px}
+@property --k{syntax:"<number>";inherits:false;initial-value:1}
+@property --v{syntax:"<percentage>";inherits:true;initial-value:0%}
+@property --h{syntax:"<length>";inherits:false;initial-value:0px}
+:root{--d:0s;--px:0;--py:0}
+#wipe{position:fixed;inset:0;z-index:6;overflow:hidden;pointer-events:none;contain:strict}
+#wipe b,#wipe svg{position:absolute;left:0;top:0;width:60vmax;height:60vmax;border-radius:50%;transform:scale(0);will-change:transform}
+#wipe b:nth-child(1){background:var(--red)}#wipe b:nth-child(2){background:#fff}#wipe b:nth-child(3){background:var(--jet)}
+.bye{z-index:3;pointer-events:none}
+body>u{position:fixed;z-index:7;width:14px;height:14px;border-radius:50%;pointer-events:none}
+.veil{animation:grow .8s var(--out) var(--d) backwards}@keyframes grow{from{--R:0px}}
+.veil.solid{--k:1;animation:swell .9s var(--spring) calc(var(--d) + .1s) backwards}@keyframes swell{from{--k:0}}
+.menu{animation:none}
+.menu>*{animation:up .55s var(--spring) calc(var(--d) + .07s + var(--n,0)*.055s) backwards}@keyframes up{from{opacity:0;transform:translateY(46px) scale(.9)}}
+.menu>.logo,.menu>h2,.menu>.list,.menu>table,.menu>#squadBox,.menu>ul{animation:none}
+h2 .w{display:inline-block;white-space:nowrap}h2 i{display:inline-block;font-style:normal;animation:land .6s var(--spring) calc(var(--d) + var(--i)*.032s) backwards}
+@keyframes land{0%{opacity:0;transform:translateY(-1.1em) rotate(-28deg) scale(.5)}55%{opacity:1;transform:translateY(.05em) rotate(4deg) scale(1.1,.84)}100%{transform:none}}
+.logo i{animation:land2 .7s var(--spring) calc(var(--d) + var(--i)*.045s) backwards,hop 7s ease-in-out calc(3s + var(--i)*.07s) infinite}
+@keyframes land2{from{opacity:0;translate:0 -1.6em;scale:.4}60%{scale:1.16 .82}}
+@keyframes hop{0%,7%,100%{translate:0 0;scale:1}2.2%{translate:0 -.2em;scale:.94 1.08}5%{translate:0 0;scale:1.08 .9}}
+.logo svg{animation:turn 7s cubic-bezier(.5,0,.2,1) 3s infinite}@keyframes turn{0%{rotate:0deg}12%,100%{rotate:360deg}}
+/* title: the balls roll in and pull their buttons out behind them */
+.list>*{animation:pull .7s var(--out) calc(var(--d) + .16s + var(--n)*.08s) backwards}@keyframes pull{from{clip-path:inset(-20px 92% -20px -20px round 60px);transform:translateX(-70vw)}45%{clip-path:inset(-20px 78% -20px -20px round 60px);transform:none}to{clip-path:inset(-20px -20px -20px -20px round 60px);transform:none}}
+.list .big svg{animation:roll .8s var(--out) calc(var(--d) + .16s + var(--n)*.08s) backwards}@keyframes roll{from{rotate:-560deg}}
+.list .big::before{content:"";position:absolute;inset:0;border-radius:inherit;--h:0px;background:radial-gradient(circle at 36px 50%,rgb(255 255 255/.24) var(--h),transparent calc(var(--h) + 1px));transition:--h .45s var(--out)}.list .big:hover::before,.list .big:focus-visible::before{--h:480px}
+.list .big{transition:transform .25s var(--spring),padding .3s var(--spring)}.list .big:hover,.list .big:focus-visible{padding-left:114px}
+.poster{animation:poster .85s var(--spring) calc(var(--d) + .12s) backwards,sway 6.5s ease-in-out infinite alternate;translate:calc(var(--px)*-16px) calc(var(--py)*-10px);transition:translate .5s var(--out);transform-origin:50% 90%}
+@keyframes poster{from{transform:translateY(75%) rotate(38deg) scale(.4)}}@keyframes sway{from{rotate:-1.6deg}to{rotate:1.8deg}}
+.menu{translate:calc(var(--px)*5px) calc(var(--py)*4px);transition:translate .5s var(--out)}
+/* choices */
+.row{position:relative;isolation:isolate}.row button{position:relative;background:none;animation:pip .42s var(--spring) calc(var(--d) + .14s + var(--n,0)*.05s + var(--b,0)*.045s) backwards}@keyframes pip{from{opacity:0;scale:.2}}
+.row button:nth-of-type(2){--b:1}.row button:nth-of-type(3){--b:2}.row button:nth-of-type(4){--b:3}
+.row button::before{content:"";position:absolute;inset:0;border-radius:23px;background:var(--navy);transition:background .15s}.row button:hover::before{background:var(--graphite)}.row button span{position:relative;z-index:2;display:block}
+.row button[aria-pressed=true],.row button.r[aria-pressed=true]{background:none}.row button[aria-pressed=true]{z-index:2}.row button[aria-pressed=true]::before,.row button[aria-pressed=true]:hover::before{background:none}
+.blob{position:absolute;z-index:1;border-radius:23px;pointer-events:none;transition:background .3s;animation:pip .42s var(--spring) calc(var(--d) + .2s + var(--n,0)*.05s) backwards}
+.menu>.row{animation:none}.menu>.row legend{animation:side .4s var(--out) calc(var(--d) + .1s + var(--n)*.05s) backwards}@keyframes side{from{opacity:0;transform:translateX(-30px)}}
+#squadBox tr{animation:side .45s var(--out) calc(var(--d) + .34s + var(--n,0)*.06s) backwards}#squadBox tbody tr:nth-child(1){--n:1}#squadBox tbody tr:nth-child(2){--n:2}#squadBox tbody tr:nth-child(3){--n:3}#squadBox tbody tr:nth-child(4){--n:4}
+#squadBox td i{animation:fill .75s cubic-bezier(.2,.7,.2,1) calc(var(--d) + .42s + var(--n,0)*.07s) backwards}@keyframes fill{from{--v:0%}}
+.go::after{animation:spinin .7s var(--spring) calc(var(--d) + .3s + var(--n,0)*.05s) backwards}@keyframes spinin{from{transform:translateX(-90px) rotate(-420deg) scale(.4)}}
+.go{animation:up .55s var(--spring) calc(var(--d) + .07s + var(--n,0)*.055s) backwards}#play::after{animation:spinin .7s var(--spring) calc(var(--d) + .4s) backwards,beat 1.9s ease-in-out 2s infinite}@keyframes beat{0%,70%,100%{scale:1}80%{scale:1.13}90%{scale:.97}}
+/* tables and lists */
+.how tr,.end tr{animation:side .42s var(--out) calc(var(--d) + .12s + var(--n,0)*.05s) backwards}
+.how tr:nth-child(2),.end tr:nth-child(2){--n:1}.how tr:nth-child(3),.end tr:nth-child(3){--n:2}.how tr:nth-child(4),.end tr:nth-child(4){--n:3}.how tr:nth-child(5),.end tr:nth-child(5){--n:4}.how tr:nth-child(6),.end tr:nth-child(6){--n:5}.how tr:nth-child(n+7),.end tr:nth-child(n+7){--n:6}
+.how li{animation:side .45s var(--out) calc(var(--d) + .3s + var(--n)*.05s) backwards}.how kbd{animation:pip .4s var(--spring) calc(var(--d) + .24s + var(--n,0)*.05s) backwards}
+/* match furniture drops in after the ball has flown past */
+.board{animation:drop1 .6s var(--spring) calc(var(--d) + .25s) backwards}@keyframes drop1{from{translate:0 -140%}}
+.board .r{animation:wing .5s var(--out) calc(var(--d) + .5s) backwards}.board .p{animation:wing2 .5s var(--out) calc(var(--d) + .5s) backwards}@keyframes wing{from{transform:translateX(105px)}}@keyframes wing2{from{transform:translateX(-105px)}}
+.board time{animation:tumble .8s var(--spring) calc(var(--d) + .25s) backwards}@keyframes tumble{from{rotate:-540deg;scale:.3}}
+.pad button,.stick{animation:pip .45s var(--spring) calc(var(--d) + .3s) backwards}.pad .q{animation-delay:calc(var(--d) + .35s)}.pad .s{animation-delay:calc(var(--d) + .4s)}.pad .h{animation-delay:calc(var(--d) + .45s)}.pad .l{animation-delay:calc(var(--d) + .5s)}
+.pad .s{transition:opacity .2s,filter .2s}.pad .s.none{opacity:.45;filter:saturate(.3)}
+.sys button{transition:transform .25s var(--spring),background .15s}.sys button:hover{transform:scale(1.1)}.sys button:active{transform:scale(.88)}
+.tag{animation:pip .4s var(--spring) backwards}.drill{animation:drop1 .6s var(--spring) calc(var(--d) + .4s) backwards}
 @media (max-width:760px),(max-height:480px){.board{font-size:23px}.board div{width:106px;height:42px;padding:0 36px 0 14px;gap:6px}.board .p{padding:0 14px 0 36px}.board small{font-size:13px}.board time{width:66px;height:66px;margin:0 -26px;border-width:5px;font-size:15px}.sys button{width:46px;height:46px}.items.a,.items.b{top:calc(max(12px,env(safe-area-inset-top)) + 70px)}.items.b{right:18px}.items .it{padding:0;height:46px}.items .it svg{width:46px;height:46px}.items .it b{display:none}.drill{top:134px;font-size:16px;padding:12px 20px}.drill b{font-size:20px}
 .row legend{width:88px}#settings .row legend{width:124px}.row button{padding:2px 13px 0;font-size:15px}.veil,.veil.solid{align-items:start;background:radial-gradient(circle at 100% 100%,var(--blue) 15vmin,var(--jet) calc(15vmin + 1px) 18vmin,var(--red) calc(18vmin + 1px) 26vmin,transparent calc(26vmin + 1px)),rgb(9 11 16/.95)}#setup{align-items:end;background:linear-gradient(0deg,rgb(9 11 16/.97) 82%,rgb(9 11 16/.15) 98%)}.menu p{font-size:17px;margin-bottom:18px}.how{font-size:16px}.poster{display:none}.go{font-size:21px}.alt{font-size:17px;padding:2px 20px 0}.pair .alt{font-size:15px}.list .big{font-size:23px}.logo{font-size:min(60px,14vw)}}
 @media (max-width:480px){.board{left:12px;transform:none}.board small{display:none}.board div{width:84px;justify-content:center;padding:0 24px 0 0}.board .p{padding:0 0 0 24px}#squadBox td i{width:55px;height:11px;-webkit-mask-size:11px 11px;mask-size:11px 11px;-webkit-mask-image:radial-gradient(circle,#000 4.500px,transparent 5px);mask-image:radial-gradient(circle,#000 4.500px,transparent 5px)}#squadBox td,#squadBox th{padding-right:8px}.end td,.end th{padding-right:16px}}
@@ -99,7 +153,7 @@ h2{font:400 clamp(38px,5vw,66px)/1 var(--fat);margin:0 0 22px;max-width:100%}
 @media (max-width:380px){.stick{left:6px;width:116px;height:116px}.pad .q{width:76px;height:76px}}
 @media (max-height:480px){.pad .l{width:56px;height:56px;font-size:14px;bottom:calc(var(--b) + 157px)}.call::before{width:46vh;height:46vh}.items.a,.items.b{top:max(12px,env(safe-area-inset-top))}.items.b{right:124px}.logo{font-size:44px}.drill{top:84px}#squadBox{display:none}#setup{align-items:start;background:radial-gradient(circle at 0 50vh,var(--jet) 66vw,#fff calc(66vw + 1px) calc(66vw + 8px),transparent calc(66vw + 9px))}.pad .i{right:calc(var(--r) + 184px);bottom:calc(var(--b) + 6px)}}
 @media (pointer:coarse){.tag{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 126px)}}
-@media (prefers-reduced-motion:reduce){.items .it,.menu,.poster,.board span.up{animation:none}.go,.alt,.list .big,.list .big svg,.go::after,.row button{transition:none}.list .big:hover svg,.list .big:focus-visible svg{transform:none}.call.on{animation:still 1.4s step-end both}@keyframes still{0%{opacity:1}100%{opacity:0}}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#wipe{display:none}.poster,.menu{translate:none}.items .it,.menu,.poster,.board span.up{animation:none}.go,.alt,.list .big,.list .big svg,.go::after,.row button{transition:none}.list .big:hover svg,.list .big:focus-visible svg{transform:none}.call.on{animation:still 1.4s step-end both!important}@keyframes still{0%{opacity:1}100%{opacity:0}}}
 </style>
 </head>
 <body>
@@ -115,14 +169,16 @@ h2{font:400 clamp(38px,5vw,66px)/1 var(--fat);margin:0 0 22px;max-width:100%}
 <div class="call" id="call" role="status"></div>
 <div class="sys"><button id="mute" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8v4h3l4 3V5L6 8z"/><path id="waves" d="M13 7.5a4 4 0 010 5M15.5 5a8 8 0 010 10"/></svg></button><button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 4h3.5v12H5zM11.5 4H15v12h-3.5z"/></svg></button></div>
 
+<div id="wipe" hidden aria-hidden="true"><b></b><b></b><b></b><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="40" fill="#fff"/><path d="M40 24 55 35 49.500 53 30.500 53 25 35zM28 2 52 2 40 11zM76 24 80 42 70 35zM66 70 50 79 53 66zM14 70 30 79 27 66zM4 24 0 42 10 35z" fill="#090b10" stroke="#090b10" stroke-width="4" stroke-linejoin="round"/><path d="M40 24V10M55 35 70 34M49.500 53 54 66M30.500 53 26 66M25 35 10 34" stroke="#090b10" stroke-width="4"/><circle cx="40" cy="40" r="36.500" fill="none" stroke="#fff" stroke-width="7"/></svg></div>
+
 <section class="veil" id="title"><img class="poster" src="/assets/ruckus/poster.webp?v=2" alt=""><div class="menu">
-  <h1 class="logo" aria-label="Rooftop Ruckus"><span aria-hidden="true"><i>R</i><i>O</i><i><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="40" fill="#fff"/><path d="M40 24 55 35 49.500 53 30.500 53 25 35zM28 2 52 2 40 11zM76 24 80 42 70 35zM66 70 50 79 53 66zM14 70 30 79 27 66zM4 24 0 42 10 35z" fill="#090b10" stroke="#090b10" stroke-width="4" stroke-linejoin="round"/><path d="M40 24V10M55 35 70 34M49.500 53 54 66M30.500 53 26 66M25 35 10 34" stroke="#090b10" stroke-width="4"/><circle cx="40" cy="40" r="36.500" fill="none" stroke="#fff" stroke-width="7"/></svg></i><i>F</i><i>T</i><i>O</i><i>P</i></span><span class="two" aria-hidden="true"><i>R</i><i>U</i><i>C</i><i>K</i><i>U</i><i>S</i></span></h1>
+  <h1 class="logo" aria-label="Rooftop Ruckus"><span aria-hidden="true"><i style="--i:0">R</i><i style="--i:1">O</i><i style="--i:2"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="40" fill="#fff"/><path d="M40 24 55 35 49.500 53 30.500 53 25 35zM28 2 52 2 40 11zM76 24 80 42 70 35zM66 70 50 79 53 66zM14 70 30 79 27 66zM4 24 0 42 10 35z" fill="#090b10" stroke="#090b10" stroke-width="4" stroke-linejoin="round"/><path d="M40 24V10M55 35 70 34M49.500 53 54 66M30.500 53 26 66M25 35 10 34" stroke="#090b10" stroke-width="4"/><circle cx="40" cy="40" r="36.500" fill="none" stroke="#fff" stroke-width="7"/></svg></i><i style="--i:3">F</i><i style="--i:4">T</i><i style="--i:5">O</i><i style="--i:6">P</i></span><span class="two" aria-hidden="true"><i style="--i:7">R</i><i style="--i:8">U</i><i style="--i:9">C</i><i style="--i:10">K</i><i style="--i:11">U</i><i style="--i:12">S</i></span></h1>
   <p>Raccoons against pigeons in a five-a-side match with no referee. The keepers are vending machines.</p>
   <div class="list">
-    <button class="big" style="--c:var(--red)" data-go="match"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="40" fill="#fff"/><path d="M40 24 55 35 49.500 53 30.500 53 25 35zM28 2 52 2 40 11zM76 24 80 42 70 35zM66 70 50 79 53 66zM14 70 30 79 27 66zM4 24 0 42 10 35z" fill="#090b10" stroke="#090b10" stroke-width="4" stroke-linejoin="round"/><path d="M40 24V10M55 35 70 34M49.500 53 54 66M30.500 53 26 66M25 35 10 34" stroke="#090b10" stroke-width="4"/><circle cx="40" cy="40" r="36.500" fill="none" stroke="#fff" stroke-width="7"/></svg>Match <span>One game, your rules</span></button>
-    <button class="big" style="--c:var(--blue)" data-go="cup"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M27 20h26v16a13 13 0 01-26 0z" fill="#175cff" stroke="#175cff" stroke-width="7" stroke-linejoin="round"/><path d="M24 24h-9c0 12 5 17 13 17M56 24h9c0 12-5 17-13 17M40 49v9M29 61h22" fill="none" stroke="#175cff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>Rooftop Cup <span id="cupLine"></span></button>
-    <button class="big" style="--c:var(--green);--t:var(--jet)" data-go="practice"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 19 54 56H26z" fill="#f52232" stroke="#f52232" stroke-width="9" stroke-linejoin="round"/><path d="M31.500 42h17" stroke="#fff" stroke-width="7"/><path d="M19 60h42" stroke="#f52232" stroke-width="9" stroke-linecap="round"/></svg>Practice <span>Learn the moves</span></button>
-    <div class="pair"><button class="alt" id="howBtn">How to play</button><button class="alt" id="setBtn">Settings</button></div>
+    <button class="big" style="--n:0;--c:var(--red)" data-go="match"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="40" fill="#fff"/><path d="M40 24 55 35 49.500 53 30.500 53 25 35zM28 2 52 2 40 11zM76 24 80 42 70 35zM66 70 50 79 53 66zM14 70 30 79 27 66zM4 24 0 42 10 35z" fill="#090b10" stroke="#090b10" stroke-width="4" stroke-linejoin="round"/><path d="M40 24V10M55 35 70 34M49.500 53 54 66M30.500 53 26 66M25 35 10 34" stroke="#090b10" stroke-width="4"/><circle cx="40" cy="40" r="36.500" fill="none" stroke="#fff" stroke-width="7"/></svg>Match <span>One game, your rules</span></button>
+    <button class="big" style="--n:1;--c:var(--blue)" data-go="cup"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M27 20h26v16a13 13 0 01-26 0z" fill="#175cff" stroke="#175cff" stroke-width="7" stroke-linejoin="round"/><path d="M24 24h-9c0 12 5 17 13 17M56 24h9c0 12-5 17-13 17M40 49v9M29 61h22" fill="none" stroke="#175cff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>Rooftop Cup <span id="cupLine"></span></button>
+    <button class="big" style="--n:2;--c:var(--green);--t:var(--jet)" data-go="practice"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 19 54 56H26z" fill="#f52232" stroke="#f52232" stroke-width="9" stroke-linejoin="round"/><path d="M31.500 42h17" stroke="#fff" stroke-width="7"/><path d="M19 60h42" stroke="#f52232" stroke-width="9" stroke-linecap="round"/></svg>Practice <span>Learn the moves</span></button>
+    <div class="pair" style="--n:3"><button class="alt" id="howBtn">How to play</button><button class="alt" id="setBtn">Settings</button></div>
   </div>
   <a class="back" href="/">Back to joeferber.com</a>
 </div></section>
@@ -153,7 +209,7 @@ h2{font:400 clamp(38px,5vw,66px)/1 var(--fat);margin:0 0 22px;max-width:100%}
   <h2>How to play</h2>
   <table id="keys"></table>
   <ul>
-    <li><b>Shooting.</b> Tap for a quick, straight shot. Hold to plant your feet and wind up a harder one that bends in behind the keeper. The longer you hold and the wider you are, the more it bends. Steer up or down while you hold to pick a corner and bend it further.</li>
+    <li><b>Shooting.</b> You can only shoot once you're over halfway. Tap for a quick, straight shot. Hold to plant your feet and wind up a harder one that bends in behind the keeper. The longer you hold and the wider you are, the more it bends. Steer up or down while you hold to pick a corner and bend it further.</li>
     <li><b>First-touch pass.</b> Press pass again before the ball is controlled and it's moved straight on. It works on a lob too, with a header.</li>
     <li><b>One-timer.</b> Press shoot while a pass or a lob is on its way and they hit it first time.</li>
     <li><b>Green pass, then shoot.</b> A pass to a free team mate near goal leaves a green trail. So does a well-timed first-touch pass. Tap shoot just before it arrives: time slows, and it's the hardest shot there is to stop.</li>
@@ -161,10 +217,10 @@ h2{font:400 clamp(38px,5vw,66px)/1 var(--fat);margin:0 0 22px;max-width:100%}
     <li><b>Tricks.</b> With the ball, the trick button spins on the spot. Hold a direction to hop that way instead. Time it and a tackle misses.</li>
     <li><b>Skyline Shot.</b> In the other half, hold shoot with your captain past a full charge. Press on the left green, then on the right green as they hang in the air, and it counts for two goals. Until they jump, a hit ends it. Defenders can mash hit to rattle the needle.</li>
     <li><b>Your keeper.</b> They look after themselves until they catch it. Then you aim with the stick, throw with pass or boot it with shoot. After four seconds they throw it out on their own.</li>
-    <li><b>Beating a keeper.</b> They come off their line, so hold lob while you shoot to chip them. Pass across the box to catch them moving, or do a trick close in to make them dive early. Hard shots often come loose.</li>
+    <li><b>Beating a keeper.</b> They come off their line, so hold lob while you shoot to chip them. They'll jump for anything right over their head. Pass across the box to catch them moving, or do a trick close in to make them dive early. Hard shots often come loose.</li>
     <li><b>Keep your distance.</b> Nothing knocks a keeper down, and running into one puts you on the floor. Wind up a Skyline Shot too close and they'll kick you away.</li>
     <li><b>Sprinting</b> pushes the ball further ahead, so it's easier to lose.</li>
-    <li><b>Hitting</b> someone who doesn't have the ball gives their team an item. Knock them into the live rail and they stay down longer. A slide from behind takes you both down.</li>
+    <li><b>Hitting</b> works on anyone, with or without the ball. Hitting someone who doesn't have it gives their team an item. Knock them into the live rail and they stay down longer. A slide from behind takes you both down.</li>
     <li><b>Items.</b> The bin lid bounces off the rail, the mop water is a trap you drop behind you, the espresso makes you fast, the alarm clock goes off after a second, the magnet pulls the ball to you, the slushie freezes someone, the glitter ball makes you untouchable, and the sweeper chases the other team. If you're behind you get better items.</li>
     <li><b>Tied at the end?</b> Next goal wins.</li>
   </ul>
@@ -173,6 +229,6 @@ h2{font:400 clamp(38px,5vw,66px)/1 var(--fat);margin:0 0 22px;max-width:100%}
 <section class="veil solid" id="paused" hidden><div class="menu"><h2>Paused</h2><button class="go" id="resume">Resume</button><button class="alt" id="pauseHow">How to play</button> <button class="alt" id="pauseSet">Settings</button> <button class="alt" id="quit">End match</button></div></section>
 <section class="veil" id="over" hidden><div class="menu end"><h2 id="overH"></h2><p id="overP" hidden></p><p id="scorers"></p><table id="overT"></table><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Main menu</button></div></section>
 <section class="veil solid" id="nogl" hidden><div class="menu"><h2>This needs WebGL</h2><p>Your browser couldn't start 3D graphics. Try turning on hardware acceleration, or open the page in another browser.</p><a class="back" href="/">Back to joeferber.com</a></div></section>
-<script type="module" src="app.js?v=15"></script>
+<script type="module" src="app.js?v=16"></script>
 </body>
 </html>

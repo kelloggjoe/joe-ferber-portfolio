@@ -1,5 +1,5 @@
 // Sound effects are synthesised here, the music lives in music.js. No audio files.
-import { Music } from './music.js?v=15';
+import { Music } from './music.js?v=16';
 let ac, out, song, bus, fx, crowd, wet, wetOn = false, noiseBuf, dst, pans, on = true, vm = 2, vf = 2, scene_ = 'menu', roof_ = 'dusk', vary = 1, seen = {}, calmT = 0, calm = 0;
 const LV = [0, .45, .75, 1.1], hz = n => 440 * 2 ** ((n - 69) / 12);
 export function start() {
@@ -75,6 +75,9 @@ export function play(e, M) {
     case 'slip': tone(900, 200, .3, 'sine', .3); break;
     case 'whistle': tone(2300, 2250, .22, 'square', .07); tone(2380, 2330, .22, 'square', .05); break;
     case 'overtime': brass([[59, 63, 66], [59, 63, 66], [63, 66, 71]], .16, .14); break;
+    case 'whoosh': hiss(500, .22, .16); hiss(1500, .16, .1, t + .07); tone(150, 420, .2, 'sine', .12); break;
+    case 'roll': hiss(300, .4, .25); hiss(1100, .35, .2, t + .28); tone(70, 260, .42, 'triangle', .3); tone(420, 90, .4, 'sine', .22, t + .5); break;
+    case 'early': tone(190, 150, .06, 'sine', .18); break;
     case 'ui': tone(700, 880, .05, 'triangle', .16); break;
     case 'win': brass([[64, 67, 71], [67, 71, 74], [69, 72, 76], [71, 76, 79]], .15, .13); roar(.16, 2); break;
     case 'lose': brass([[64, 67, 71], [62, 66, 69], [59, 62, 67], [57, 60, 64]], .24, .2, .08); break;

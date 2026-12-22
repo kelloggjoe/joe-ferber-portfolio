@@ -1,10 +1,11 @@
 // Draws a Match with three.js. Reads the engine's state and never changes it.
-import { L, W } from './sim.js?v=15';
-import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=15';
-import { Stage } from './stage.js?v=15';
-import { makePlayer } from './models.js?v=15';
-import { setup, pose } from './anim.js?v=15';
-import { Camera } from './camera.js?v=15';
+import { L, W } from './sim.js?v=16';
+import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=16';
+import { Stage } from './stage.js?v=16';
+import { makePlayer } from './models.js?v=16';
+import { setup, pose } from './anim.js?v=16';
+import { makeBall, rollBall } from './ball.js?v=16';
+import { Camera } from './camera.js?v=16';
 export { COLORS };
 const HX = L / 2, N = 420, TRAIL = 30, WIDTH = [0, .24, .66, .56, 1.05], ALPHA = [0, .4, .95, .9, .95];
 const TC = [0xffffff, 0xffffff, 0xff2438, 0x39d353].map(c => new T.Color(c)), TEAM = COLORS.map(c => new T.Color(c)), Z = new T.Vector3(0, 0, 1), RAINBOW = [0xf52232, 0x00d8ff, 0x39d353, 0x175cff];
@@ -49,7 +50,7 @@ export class View {
     this.blobs = inst(new T.PlaneGeometry(2.1, 2.1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: softDot, color: 0x05070f, transparent: true, opacity: .55, depthWrite: false }), 11);
     this.stars = inst(new T.OctahedronGeometry(.13), new T.MeshBasicMaterial({ color: 0x00d8ff }), 40);
     this.ices = inst(new T.IcosahedronGeometry(1, 0), new T.MeshPhongMaterial({ color: 0x9fe6ff, transparent: true, opacity: .5, shininess: 90, specular: 0xffffff, flatShading: true, depthWrite: false }), 10);
-    const b = this.ball = new T.Group(); add(b, 's', 0xffffff, 0, 0, 0, .36); const g = (1 + 5 ** .5) / 2; for (const [x, y, z] of [[0, 1, g], [0, 1, -g], [0, -1, g], [0, -1, -g], [1, g, 0], [1, -g, 0], [-1, g, 0], [-1, -g, 0], [g, 0, 1], [g, 0, -1], [-g, 0, 1], [-g, 0, -1]]) { const n = Math.hypot(x, y, z); add(b, 's', 0x22262f, x / n * .27, y / n * .27, z / n * .27, .115); } solid(b); s.add(b);
+    this.ball = makeBall(); s.add(this.ball);
   }
   effects() {
     const s = this.s, ring = (a, b, c) => { const m = new T.Mesh(new T.RingGeometry(a, b, 36), new T.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; s.add(m); return m; };
@@ -132,9 +133,9 @@ export class View {
       if (p.state === 'down' && a.t0 > .3 || p.state === 'shock' || p.state === 'daze' || p.state === 'blown' && a.t0 > .4) for (let i = 0; i < 4; i++) { const r = t * 5 + i * 1.57, h = p.keeper ? 2.9 : p.state === 'down' ? 1.05 : 2.3; this.stars.setMatrixAt(ns++, m.makeRotationY(r * 2).setPosition(p.x + Math.cos(r) * .6, h + Math.sin(r * 2) * .08, p.z + Math.sin(r) * .6)); }
       if (p.state === 'ice') { const j = p.T < .6 ? Math.sin(t * 70) * .04 : 0; this.ices.setMatrixAt(ni++, m.compose(v.set(p.x + j, 1, p.z), q.setFromEuler(eu.set(.3, p.id, .2)), this.e.set(1.05, 1.35, 1.05))); }
     }
-    this.blobs.setMatrixAt(10, m.makeScale(.42, 1, .42).setPosition(b.x, .032, b.z)); this.blobs.instanceMatrix.needsUpdate = true; this.stars.count = ns; if (ns) this.stars.instanceMatrix.needsUpdate = true; this.ices.count = ni; if (ni) this.ices.instanceMatrix.needsUpdate = true;
+    const bs = .44 + Math.min(.3, Math.max(0, b.y - .4) * .06); this.blobs.setMatrixAt(10, m.makeScale(bs, 1, bs).setPosition(b.x, .032, b.z)); this.blobs.instanceMatrix.needsUpdate = true; this.stars.count = ns; if (ns) this.stars.instanceMatrix.needsUpdate = true; this.ices.count = ni; if (ni) this.ices.instanceMatrix.needsUpdate = true;
     // the ball rolls the way it travels
-    this.ball.position.set(b.x, b.y, b.z); const bv = Math.hypot(b.vx, b.vz); if (bv > .1 && wdt > 0) { q.setFromAxisAngle(v.set(b.vz / bv, 0, -b.vx / bv), bv * wdt * 1.6); this.ball.quaternion.premultiply(q); if (b.spin) { q.setFromAxisAngle(v.set(0, 1, 0), -b.spin * wdt * 14); this.ball.quaternion.premultiply(q); } }
+    rollBall(this.ball, b, wdt);
     this.trail(b, wdt); this.lightning(M);
     this.stage.nets.forEach((n, i) => { const d = i ? 1 : -1, hit = Math.sign(b.x) === d && Math.abs(b.x) > HX ? 1 : 0; n.sag = (n.sag || 0) + (hit * .55 - (n.sag || 0)) * Math.min(1, dt * 9); n.scale.x = 1 + n.sag * (1 + Math.sin(t * 22) * .18 * hit) + (this.rattle && this.rattleX === d ? Math.sin(t * 70) * .05 * this.rattle : 0); }); if (this.rattle) this.rattle = this.rattle < .02 ? 0 : this.rattle * Math.exp(-dt * 5);
     this.markers(M, menu, t); this.items(M, wdt, t);

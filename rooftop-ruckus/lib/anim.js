@@ -76,11 +76,12 @@ export function pose(a, p, M, dt, t, calm) {
       set({ l1: (1 + w * .75 + bird * .25) * up * (1 - off * .55), k1: -.9 * (1 - u) ** 2 - off * .5, l0: -.15 - w * .35, k0: -.25 - w * .2, tz: (.05 + w * (.24 + bird * .22)) * up * (1 - off * .8), sz: .1 + w * .2, sy: (.35 + w * .4) * u, a0: bird ? 1.1 : -.7 - w * .6, a0x: bird ? -.7 - w * .9 : -.6 - w * .3, a1: bird ? .6 : .8 + w * .5, a1x: bird ? .7 + w * .9 : .7, e0: .3, e1: .4, y: P.y + (.06 + w * (.14 + bird * .16)) * sin(u * PI), hz: -.05 - w * .12, lid: w > .8 ? .4 : 0, st: (.12 + w * (.2 + bird * .55)) * sin(Math.min(1, u * 1.35) * PI) }); k = 40; }
   }
   if (st === 'run' && !(p.kickT > 0) && a.cur[I.y] > .55 && !p.keeper) set({ l0: .5, l1: 1.1, k0: -1.1, k1: -.4, a0: 1.6, a1: 1.6, a0x: -.9, a1x: .9 }); // still coming down
-  if (since < .42 && st !== 'dive' && st !== 'daze') { const u = clamp(since / .42, 0, 1), q = 1 - smooth(u), z = sin(Math.min(1, u * 1.6) * PI);
+  if (since < .42 && st !== 'dive' && st !== 'daze' && st !== 'reach') { const u = clamp(since / .42, 0, 1), q = 1 - smooth(u), z = sin(Math.min(1, u * 1.6) * PI);
     if (p.saveS === 'parry') { set({ a0: 1.5 + .5 * q, a1: 1.5 + .5 * q, a0x: -.1, a1x: .1, e0: .1, e1: .1, tz: .32 * q, y: P.y + .22 * z, l0: .5 * q, l1: -.4 * q, k0: -.4 * q, lid: 0 }); k = 42; } // both fists
     else if (p.saveS === 'smother') { set({ tz: -.85 * q, y: .1 * z, a0: 1.7, a1: 1.7, a0x: .3, a1x: -.3, e0: .5, e1: .5, l0: -.7 * q, l1: -.9 * q, k0: -.4, k1: -.4, lid: .5 * q }); k = 34; } // falls on it
     else { set({ a0: 1.35, a1: 1.35, a0x: .3, a1x: -.3, e0: .9, e1: .9, tz: .22 * q - .1 * z, sq: -.12 * q, y: P.y - .06 * q, lid: .6 * q }); k = 34; } } // into the chest
   if (st === 'dive') { if (a.t0 <= dt * 1.5) a.lean = Math.sign(side) || 1; const s = a.lean || 1, u = clamp(a.t0 / .5, 0, 1); set({ tx: s * 1.25 * Math.min(1, u * 3), y: .16 + sin(Math.min(1, u * 1.2) * PI) * (.3 + (p.high ?? .5) * .6), a0: 2.75, a1: 2.75, a0x: 0, a1x: 0, e0: .05, e1: .05, l0: .25, l1: -.25, k0: -.5, k1: -.3, hx: -s * .35, lid: 0 }); k = 30; }
+  if (st === 'reach') { const u = clamp(a.t0 / .6, 0, 1), up = sin(u * PI); set({ y: p.h || 0, tz: .1 * up, sz: .1, a0: 2.95, a1: 2.95, a0x: -.12 + .1 * up, a1x: .12 - .1 * up, e0: .05, e1: .05, l0: .9 * up, k0: -1.4 * up - .1, l1: -.35 * up, k1: -.5 * up - .1, hz: .5, hy: 0, lid: 0, sq: u < .12 ? -.12 : .1 * up }); k = 34; } // both hands, off the floor
   if (st === 'pounce') { const u = clamp(a.t0 / .16, 0, 1); set({ y: .35 * sin(Math.min(1, a.t0 / .45) * PI) + .1, tz: .5 * u, sy: .3, l1: 1.55 * u, k1: -.05, l0: -.5, k0: -1.3, a0: -.9, a0x: -1.1, a1: 1.4, a1x: 1, e0: .3, e1: .3, hz: -.3, hy: 0, lid: .2 }); k = 34; } // boot first
   if (st === 'blown') { const u = clamp(a.t0 / .2, 0, 1), w = Math.max(0, 1 - a.t0 / .7); set({ tz: 1.35 * u, y: .35 * sin(Math.min(1, a.t0 / .5) * PI) + .1, a0: 1.7 + sin(t * 24) * w, a1: 1.7 - sin(t * 24) * w, a0x: -1, a1x: 1, e0: .2, e1: .2, l0: 1.1 + sin(t * 20) * .4 * w, l1: .8 - sin(t * 20) * .4 * w, k0: -.5, k1: -.6, hz: .2, hx: sin(t * 7) * .3 * u, lid: .5 * u }); k = 26; } // off his feet and into the net
   if (st === 'daze') set({ tz: .26 + sin(t * 5) * .1, tx: cos(t * 5) * .16, hx: sin(t * 6) * .35, hz: .25, a0: -.2 + sin(t * 5) * .3, a1: -.2 - sin(t * 5) * .3, a0x: -.4, a1x: .4, e0: .1, e1: .1, lid: .55 });
@@ -88,10 +89,10 @@ export function pose(a, p, M, dt, t, calm) {
   mood(a, p, M, t, id, set); if (P.mood) { k = 14; P.mood = 0; }
 
   // ---- ease the skeleton to the pose
-  const c = a.cur, vel = a.vel, W = k * 1.5, exact = st === 'volley' || st === 'air' || st === 'deke' || st === 'leap';
+  const c = a.cur, vel = a.vel, W = k * 1.5, exact = st === 'reach' || st === 'volley' || st === 'air' || st === 'deke' || st === 'leap';
   if (Math.abs(c[I.ty]) > .01 && P.ty === 0) c[I.ty] = wrap(c[I.ty]); if (P.tz === 0 || Math.abs(c[I.tz]) > 3.2 && st !== 'volley') c[I.tz] = wrap(c[I.tz]);
   if (dt > 0) for (let i = 0; i < N; i++) {
-    const to = P[CH[i]]; if (exact && (i === I.ty || (i === I.tz || i === I.y) && (st === 'volley' || (st === 'air' || st === 'leap') && i === I.y))) { vel[i] = 0; c[i] = to; continue; }
+    const to = P[CH[i]]; if (exact && (i === I.ty || (i === I.tz || i === I.y) && (st === 'volley' || (st === 'air' || st === 'leap' || st === 'reach') && i === I.y))) { vel[i] = 0; c[i] = to; continue; }
     spring(c, vel, i, to, i === I.y ? Math.max(W, 36) : i === I.sq ? Math.max(W, 26) : W, ZETA[i], dt); } if (c[I.lid] < 0) c[I.lid] = 0; for (const j of [I.k0, I.k1]) if (c[j] > .06) c[j] = .06; for (const j of [I.e0, I.e1]) if (c[j] < 0) c[j] = 0; // knees and elbows don't bend backward
   const r = (j, x, y, z) => j.rotation.set(x, y, z), sq = c[I.sq];
   a.root.position.set(p.x, 0, p.z); a.root.rotation.y = -(st === 'volley' && p.trick === 'overhead' ? (p.team ? 0 : PI) : p.face) + c[I.ty];
@@ -127,7 +128,7 @@ function volley(a, p, side) {
 }
 // goal celebrations, and the other side feeling it
 function mood(a, p, M, t, id, set) {
-  if (M.phase === 'lineup') return stand(p, M, t, id, set);
+  if (M.phase === 'lineup' && Math.abs(p.vx) + Math.abs(p.vz) < .6) return stand(p, M, t, id, set);
   const end = M.phase === 'end', goal = M.phase === 'goal'; if (!end && !goal || p.state !== 'run') { a.party = 0; return; }
   const win = goal ? p.team === M.scoredBy : M.score[p.team] > M.score[1 - p.team], star = M.scorer === p; a.party = (a.party || 0) + .016; P.mood = 1;
   const s = t * 7 + id, h = Math.abs(sin(s));
