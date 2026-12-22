@@ -1,14 +1,17 @@
 // Draws a Match with three.js. Reads the engine's state and never changes it.
-import { L, W } from './sim.js?v=12';
-import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=12';
-import { Stage } from './stage.js?v=12';
-import { makePlayer } from './models.js?v=12';
-import { setup, pose } from './anim.js?v=12';
-import { Camera } from './camera.js?v=12';
+import { L, W } from './sim.js?v=13';
+import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=13';
+import { Stage } from './stage.js?v=13';
+import { makePlayer } from './models.js?v=13';
+import { setup, pose } from './anim.js?v=13';
+import { Camera } from './camera.js?v=13';
 export { COLORS };
 const HX = L / 2, N = 420, TRAIL = 30, WIDTH = [0, .24, .66, .56, 1.05], ALPHA = [0, .4, .95, .9, .95];
-const TC = [0xffffff, 0xffffff, 0xffc04d, 0x6dff9c].map(c => new T.Color(c)), TEAM = COLORS.map(c => new T.Color(c)), RAINBOW = [0xff7b9c, 0xffe27a, 0x7dffa6, 0x7fd4ff];
+const TC = [0xffffff, 0xffffff, 0xffc04d, 0x6dff9c].map(c => new T.Color(c)), TEAM = COLORS.map(c => new T.Color(c)), Z = new T.Vector3(0, 0, 1), RAINBOW = [0xff7b9c, 0xffe27a, 0x7dffa6, 0x7fd4ff];
 const colors = {}, col = c => c.isColor ? c : colors[c] ||= new T.Color(c);
+
+// a cartoon puff: a few overlapping blobs, lighter on top
+const cloud = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); for (const [col, d] of [['#cfc6c2', 0], ['#ffffff', -4]]) { x.fillStyle = col; for (const [a, b, r] of [[32, 36, 19], [19, 38, 12], [45, 39, 12], [27, 24, 12], [40, 27, 11]]) { x.beginPath(); x.arc(a, b + d, r + (d ? -2.5 : 0), 0, 7); x.fill(); } } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
 
 export class View {
   constructor(canvas, quality = 'auto') {
@@ -16,7 +19,7 @@ export class View {
     const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = this.phone ? T.PCFShadowMap : T.PCFSoftShadowMap; r.toneMapping = T.NoToneMapping;
     const s = this.s = new T.Scene(); s.background = new T.Color(0x18313f); s.fog = new T.Fog(0x4a6270, 70, 175);
     this.cam3 = new Camera(this.calm); this.cam = this.cam3.cam; this.stage = new Stage(s); if (this.phone) this.stage.sun.shadow.mapSize.set(1024, 1024);
-    this.m = new T.Matrix4(); this.v = new T.Vector3(); this.e = new T.Vector3(); this.q = new T.Quaternion(); this.eu = new T.Euler(); this.zero = new T.Matrix4().makeScale(0, 0, 0);
+    this.m = new T.Matrix4(); this.v = new T.Vector3(); this.e = new T.Vector3(); this.q = new T.Quaternion(); this.eu = new T.Euler(); this.roll = new T.Quaternion(); this.zero = new T.Matrix4().makeScale(0, 0, 0);
     this.cheer = 0; this.flash = 0; this.confetti = 0; this.auto = 1; this.slow = 0; this.good = 0; this.lift = 0; this.quality = quality;
     this.actors(); this.effects(); this.size(); this.warm();
   }
@@ -58,7 +61,8 @@ export class View {
     this.ribbon = new T.Mesh(G, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide })); this.ribbon.frustumCulled = false; s.add(this.ribbon); this.hist = Array.from({ length: TRAIL }, () => new Float32Array(4));
     this.ballGlow = halo(0, 0, 0, 3, 0xffffff, .8); this.aura = halo(0, 0, 0, 6, 0xffffff, .6); s.add(this.ballGlow, this.aura);
     this.bolt = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(360), 3)), new T.LineBasicMaterial({ color: 0xfff3c4 })); this.bolt.frustumCulled = false; s.add(this.bolt);
-    this.pool = new T.InstancedMesh(geo.b, new T.MeshBasicMaterial(), N); this.pool.frustumCulled = false; this.pool.count = 0; this.pool.setColorAt(0, col(0xffffff)); s.add(this.pool); this.parts = []; this.free = Array.from({ length: N }, () => ({}));
+    this.pool = new T.InstancedMesh(new T.BoxGeometry(1.15, .7, .1), new T.MeshBasicMaterial(), N); this.pool.frustumCulled = false; this.pool.count = 0; this.pool.setColorAt(0, col(0xffffff)); s.add(this.pool); this.parts = []; this.free = Array.from({ length: N }, () => ({}));
+    this.puffs = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: cloud(), transparent: true, opacity: .72, depthWrite: false }), 110); this.puffs.frustumCulled = false; this.puffs.count = 0; this.puffs.setColorAt(0, col(0xffffff)); s.add(this.puffs);
     this.props = {}; for (const [k, n] of Object.entries({ lid: 3, puddle: 9, alarm: 3, slush: 3, sweeper: 2 })) this.props[k] = Array.from({ length: n }, () => { const g = this.propMesh(k); g.visible = false; s.add(g); return g; });
     this.magnet = add(new T.Group(), 't', 0xe05a47, 0, 0, 0, .5); this.magnet.material = new T.MeshBasicMaterial({ color: 0xff7b6a, transparent: true, opacity: .5, depthWrite: false }); this.magnet.rotation.x = Math.PI / 2; this.magnet.visible = false; this.magnet.castShadow = false; s.add(this.magnet);
   }
@@ -71,7 +75,9 @@ export class View {
     if (k === 'sweeper') { add(g, 'c', 0xf2ae2e, 0, .42, 0, .85, .42, .85); add(g, 'c', 0x20242e, 0, .18, 0, .9, .16, .9); add(g, 's', 0x7fd4ff, .2, .66, 0, .42, .3, .5); for (const a of [-1, 1]) { add(g, 's', 0xffffff, .72, .5, a * .28, .15); add(g, 's', 0x111318, .85, .5, a * .28, .07); add(g, 'b', 0x20242e, .74, .67, a * .28, .2, .06, .26, [a * .35, 0, 0]); for (let i = 0; i < 4; i++) add(g, 'b', 0x3d6a4b, .7 + Math.cos(i * 1.57) * .28, .08, a * .6 + Math.sin(i * 1.57) * .28, .3, .06, .1, [0, -i * 1.57, 0]); } add(g, 's', 0xff5a3c, -.35, .76, 0, .14); }
     solid(g); return g;
   }
-  put(x, y, z, vx, vy, vz, t, c, s, slow) { const p = this.free.pop(); if (!p) return; p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.t = t; p.c = col(c); p.s = s; p.slow = slow; this.parts.push(p); }
+  put(x, y, z, vx, vy, vz, t, c, s, slow) { const p = this.free.pop(); if (!p) return; p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.t = t; p.c = col(c); p.s = s; p.slow = slow; p.puff = 0; this.parts.push(p); }
+  // dust: swells, drifts and shrinks away
+  dust(x, z, n = 1, sp = 2, size = .7, c = this.stage.name === 'rain' ? 0xb9cde6 : 0xe9cfc0) { for (let i = 0; i < n; i++) { const a = Math.random() * 7, l = this.parts.length; this.put(x + Math.cos(a) * .2, .25 + Math.random() * .25, z + Math.sin(a) * .2, Math.cos(a) * sp * Math.random(), 0, Math.sin(a) * sp * Math.random(), .4 + Math.random() * .3, c, size * (.7 + Math.random() * .6), .7); const p = this.parts[l]; if (p) { p.puff = p.t; p.r = Math.random() * 7; } } }
   burst(x, y, z, c, n, sp, up = 5, size = .16) { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = sp * (.3 + Math.random()); this.put(x, y, z, Math.cos(a) * v, up * Math.random() + 1, Math.sin(a) * v, .4 + Math.random() * .6, Array.isArray(c) ? c[i % c.length] : c, size * (.6 + Math.random())); } }
   wave(x, z, c, size, y = .07, wait = 0) { const w = this.waves.reduce((a, b) => a.life < b.life ? a : b); w.life = 1 + wait; w.size = size; w.position.set(x, y, z); w.material.color.set(c); w.visible = true; }
   jolt(v) { if (!this.calm && !this.noShake) this.cam3.shake = Math.max(this.cam3.shake, v); }
@@ -87,8 +93,11 @@ export class View {
       if (e.hold > .3) { const h = e.hold; this.wave(p.x, p.z, 0xff2f45, 2.2 + 2 * h); this.wave(p.x, p.z, 0xffc2c8, 1.2 + 1.2 * h, .08, .12); this.burst(p.x, .15, p.z, [0x4a4550, 0x6c6470, 0x35313c], 8 + 12 * h | 0, 5, 6, .2); this.jolt(.14 + .2 * h); } // the held shot breaks the floor up
       else if (e.power > .7) { this.jolt(.2); this.wave(b.x, b.z, e.perfect ? 0x7dffa6 : 0xffffff, 2.2); } }
     if (t === 'pass' && e.perfect) this.wave(p.x, p.z, 0x7dffa6, 2.4);
-    if (t === 'jump') { this.burst(p.x, .1, p.z, 0xe0b9a4, 8, 4, 2); }
-    if (t === 'land') this.burst(p.x, .1, p.z, 0xe0b9a4, 6, 3, 1.5);
+    if (t === 'jump') this.dust(p.x, p.z, 5, 4);
+    if (t === 'bighit' || t === 'tackle') this.dust(e.v.x, e.v.z, 6, 5, .9);
+    if (t === 'dive') this.dust(p.x, p.z, 4, 3);
+    if (t === 'save') this.dust(p.x, p.z, 4, 4);
+    if (t === 'land') this.dust(p.x, p.z, 5, 3.5);
     if (t === 'leap') { this.burst(p.x, .1, p.z, [0xffffff, COLORS[p.team]], 18, 6, 3); this.wave(p.x, p.z, COLORS[p.team], 4); }
     if (t === 'super') { this.burst(b.x, 1.6, b.z, [0xffffff, COLORS[p.team]], 60, 12, 9, .22); this.wave(p.x, p.z, 0xffffff, 6); this.jolt(.7); }
     if (t === 'save') { const c = e.style === 'hold' ? 0xffffff : 0xff5a50; for (let i = 0; i < 3; i++) this.wave(b.x, b.z, c, 1 + i * .75, Math.max(.3, b.y), i * .16); this.wave(b.x, b.z, c, 2.4); } // rings in the air where he gets to it
@@ -112,7 +121,7 @@ export class View {
       const a = this.act[p.id], sp = Math.hypot(p.vx, p.vz); pose(a, p, M, wdt, t, this.calm);
       const k = Math.max(.35, 1 - a.air * .3) * (p.keeper ? 1.3 : 1); this.blobs.setMatrixAt(p.id, m.makeScale(k, 1, k).setPosition(p.x, .03, p.z));
       if (wdt > 0) {
-        if (p.state === 'slide' || (p.turbo && sp > 11 && p.state === 'run')) { if (Math.random() < wdt * (p.state === 'slide' ? 45 : 14)) this.put(p.x - p.vx * .05, .15, p.z - p.vz * .05, (Math.random() - .5) * 2, 1 + Math.random() * 1.5, (Math.random() - .5) * 2, .35 + Math.random() * .2, this.stage.name === 'rain' ? 0x9fc4ee : 0xd9a58c, .16 + Math.random() * .16); }
+        if (p.state === 'slide' || (p.turbo && sp > 11 && p.state === 'run')) { if (Math.random() < wdt * (p.state === 'slide' ? 30 : 7)) this.dust(p.x - p.vx * .05, p.z - p.vz * .05, 1, 1.2, p.state === 'slide' ? .85 : .48); }
         if (p.state === 'shock') { if (Math.random() < .35) this.burst(p.x, .6 + Math.random() * 1.4, p.z, [0xff7b4a, 0xffe27a, 0xffffff], 2, 4, 4, .12); this.flash = Math.max(this.flash, .7); }
         if (p.star > 0 && sparkle && Math.random() < wdt * 40) this.put(p.x + (Math.random() - .5) * 1.2, .3 + Math.random() * 1.8, p.z + (Math.random() - .5) * 1.2, 0, 1.5, 0, .5, RAINBOW[Math.random() * 4 | 0], .17, 1.5);
         if (p.buff > 0 && Math.random() < wdt * 26) this.put(p.x - p.vx * .06, 1 + Math.random(), p.z - p.vz * .06, 0, 1.2, 0, .45, 0xf4ede0, .14, 1);
@@ -169,8 +178,8 @@ export class View {
   }
   particles(wdt, dt, b) {
     if (this.confetti > 0 && !this.calm) { this.confetti -= dt; const s = Math.sign(b.x) || 1; for (let i = 0; i < 2; i++) this.put(s * (20 + Math.random() * 20), 9 + Math.random() * 3, (Math.random() - .5) * 24, Math.random() - .5, 0, Math.random() - .5, 2.4, this.confC[i + (Math.random() * 2 | 0)], .17, -3.2); }
-    const A = this.parts, m = this.m, pool = this.pool; let n = 0;
-    for (let i = 0; i < A.length; i++) { const p = A[i]; if ((p.t -= wdt) <= 0) { this.free.push(p); continue; } if (p.slow) p.vy = p.slow; else p.vy -= 18 * wdt; p.x += p.vx * wdt; p.y = Math.max(.08, p.y + p.vy * wdt); p.z += p.vz * wdt; const s = p.s * Math.min(1, p.t * 3), c = Math.cos(p.t * 9) * s, d = Math.sin(p.t * 9) * s; m.set(c, 0, d, p.x, 0, s, 0, p.y, -d, 0, c, p.z, 0, 0, 0, 1); pool.setMatrixAt(n, m); pool.setColorAt(n, p.c); A[n++] = p; }
-    A.length = n; pool.count = n; if (n) { pool.instanceMatrix.needsUpdate = true; pool.instanceColor.needsUpdate = true; }
+    const A = this.parts, m = this.m, pool = this.pool; let n = 0, sn = 0, pn = 0;
+    for (let i = 0; i < A.length; i++) { const p = A[i]; if ((p.t -= wdt) <= 0) { this.free.push(p); continue; } if (p.slow) p.vy = p.slow; else p.vy -= 18 * wdt; p.x += p.vx * wdt; p.y = Math.max(.08, p.y + p.vy * wdt); p.z += p.vz * wdt; if (p.puff) { if (pn < 110) { const u = 1 - p.t / p.puff, k = p.s * (.55 + .9 * Math.min(1, u * 2.4)) * Math.min(1, (1 - u) * 2.6); this.puffs.setMatrixAt(pn, m.compose(this.v.set(p.x, p.y + k * .2, p.z), this.q.copy(this.cam.quaternion).multiply(this.roll.setFromAxisAngle(Z, Math.sin(p.r) * .5)), this.e.set(k, k, k))); this.puffs.setColorAt(pn++, p.c); } A[n++] = p; continue; } const s = p.s * Math.min(1, p.t * 3); m.compose(this.v.set(p.x, p.y, p.z), this.q.setFromAxisAngle(this.e.set(Math.sin(p.s * 400), .5, Math.cos(p.s * 900)).normalize(), p.t * 9 + p.s * 50), this.e.set(s, s, s)); pool.setMatrixAt(sn, m); pool.setColorAt(sn++, p.c); A[n++] = p; }
+    A.length = n; this.puffs.count = pn; if (pn) { this.puffs.instanceMatrix.needsUpdate = true; this.puffs.instanceColor.needsUpdate = true; } pool.count = sn; if (sn) { pool.instanceMatrix.needsUpdate = true; pool.instanceColor.needsUpdate = true; }
   }
 }
