@@ -1,5 +1,5 @@
 // Sound effects are synthesised here, the music lives in music.js. No audio files.
-import { Music } from './music.js?v=9';
+import { Music } from './music.js?v=10';
 let ac, out, song, bus, fx, crowd, wet, wetOn = false, noiseBuf, dst, pans, on = true, vm = 2, vf = 2, scene_ = 'menu', roof_ = 'dusk', vary = 1, seen = {}, calmT = 0, calm = 0;
 const LV = [0, .45, .75, 1.1], hz = n => 440 * 2 ** ((n - 69) / 12);
 export function start() {
@@ -59,6 +59,8 @@ export function play(e, M) {
     case 'poke': hiss(1200, .06, .3); tone(230, 110, .09, 'sine', .45); break;
     case 'bump': hiss(500, .07, .25); break;
     case 'bounce': if (e.hard) { tone(150 + 60 * e.hard, 80, .07, 'sine', .3 * e.hard); hiss(700, .04, .2 * e.hard); } break;
+    case 'jump': tone(260, 620, .16, 'sine', .28); hiss(1500, .12, .15); break;
+    case 'land': hiss(420, .07, .3); tone(130, 70, .07, 'sine', .3); break;
     case 'leap': tone(180, 900, .4, 'sawtooth', .22); hiss(1800, .35, .4); break;
     case 'hold': tone(1320, 1320, 1, 'sine', .16); tone(990, 990, 1, 'sine', .12); break;
     case 'freeze': [2100, 2700, 3300].forEach((f, i) => tone(f, f * .8, .25, 'sine', .14, t + i * .04)); break;

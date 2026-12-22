@@ -1,10 +1,10 @@
 // Draws a Match with three.js. Reads the engine's state and never changes it.
-import { L, W } from './sim.js?v=9';
-import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=9';
-import { Stage } from './stage.js?v=9';
-import { makePlayer } from './models.js?v=9';
-import { setup, pose } from './anim.js?v=9';
-import { Camera } from './camera.js?v=9';
+import { L, W } from './sim.js?v=10';
+import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=10';
+import { Stage } from './stage.js?v=10';
+import { makePlayer } from './models.js?v=10';
+import { setup, pose } from './anim.js?v=10';
+import { Camera } from './camera.js?v=10';
 export { COLORS };
 const HX = L / 2, N = 420, TRAIL = 30, WIDTH = [0, .24, .42, .5, 1.05], ALPHA = [0, .35, .7, .85, .95];
 const TC = [0xffffff, 0xffffff, 0xffb35c, 0x6dff9c].map(c => new T.Color(c)), TEAM = COLORS.map(c => new T.Color(c)), RAINBOW = [0xff7b9c, 0xffe27a, 0x7dffa6, 0x7fd4ff];
@@ -85,6 +85,8 @@ export class View {
     if (t === 'zap') { this.burst(p.x, 1, p.z, [0xff7b4a, 0xffe27a, 0xffffff], 26, 8, 8); this.jolt(.4); this.flash = 1; }
     if (t === 'shot') { this.burst(b.x, .5, b.z, e.perfect ? 0x8dffb0 : 0xffffff, 6 + e.power * 14, 5); if (e.power > .7) { this.jolt(.2); this.wave(b.x, b.z, e.perfect ? 0x7dffa6 : 0xffffff, 2.2); } }
     if (t === 'pass' && e.perfect) this.wave(p.x, p.z, 0x7dffa6, 2.4);
+    if (t === 'jump') { this.burst(p.x, .1, p.z, 0xe0b9a4, 8, 4, 2); }
+    if (t === 'land') this.burst(p.x, .1, p.z, 0xe0b9a4, 6, 3, 1.5);
     if (t === 'leap') { this.burst(p.x, .1, p.z, [0xffffff, COLORS[p.team]], 18, 6, 3); this.wave(p.x, p.z, COLORS[p.team], 4); }
     if (t === 'super') { this.burst(b.x, 1.6, b.z, [0xffffff, COLORS[p.team]], 60, 12, 9, .22); this.wave(p.x, p.z, 0xffffff, 6); this.jolt(.7); }
     if (t === 'save' || t === 'swat' || t === 'beaten' || t === 'blown') { this.burst(b.x, b.y, b.z, 0xffffff, 14, 6); this.jolt(t === 'blown' ? .6 : .2); }
