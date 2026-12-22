@@ -1,5 +1,5 @@
 // Keyboard, gamepad and touch, all turned into the engine's plain input object.
-import { blankInput } from './sim.js?v=4';
+import { blankInput } from './sim.js?v=5';
 const down = new Set(), touch = { x: 0, z: 0 };
 const SOLO = { up: ['KeyW', 'ArrowUp'], dn: ['KeyS', 'ArrowDown'], lt: ['KeyA', 'ArrowLeft'], rt: ['KeyD', 'ArrowRight'], pass: ['KeyJ'], shoot: ['KeyK'], act: ['KeyL'], lob: ['KeyI'], item: ['KeyU'], swap: ['KeyO'], turbo: ['ShiftLeft', 'ShiftRight', 'Space'] };
 const LEFT = { up: ['KeyW'], dn: ['KeyS'], lt: ['KeyA'], rt: ['KeyD'], pass: ['KeyF'], shoot: ['KeyG'], act: ['KeyH'], lob: ['KeyR'], item: ['KeyT'], swap: ['KeyY'], turbo: ['ShiftLeft'] };

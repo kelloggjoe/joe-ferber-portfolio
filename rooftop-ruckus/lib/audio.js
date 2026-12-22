@@ -38,6 +38,10 @@ export function play(e) {
     case 'wall': case 'clang': tone(520, 430, .14, 'square', .1); hiss(3000, .1, .2); break;
     case 'save': case 'catch': hiss(420, .1, .5); if (e.type === 'save') roar(.1, .5); break;
     case 'blown': case 'beaten': tone(200, 40, .4, 'sawtooth', .4); hiss(2600, .3, .4); break;
+    case 'leap': tone(180, 900, .4, 'sawtooth', .22); hiss(1800, .35, .4); break;
+    case 'hold': tone(1320, 1320, 1, 'sine', .16); tone(990, 990, 1, 'sine', .12); break;
+    case 'freeze': [2100, 2700, 3300].forEach((f, i) => tone(f, f * .8, .25, 'sine', .14, t + i * .04)); break;
+    case 'shatter': case 'splash': hiss(4200, .25, .5); tone(2600, 900, .15, 'triangle', .2); break;
     case 'swat': tone(330, 80, .3, 'square', .3); break;
     case 'boom': tone(100, 25, .6, 'sine', 1); hiss(300, .5, .9); break;
     case 'award': tone(660, 660, .07, 'triangle', .3); tone(990, 990, .12, 'triangle', .3, t + .08); break;
