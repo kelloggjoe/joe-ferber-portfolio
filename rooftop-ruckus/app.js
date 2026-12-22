@@ -1,11 +1,11 @@
-import { Match, METER, TEAMS } from './lib/sim.js?v=17';
-import { View } from './lib/view.js?v=17';
-import { Replay } from './lib/replay.js?v=17';
-import { Practice, DRILLS } from './lib/practice.js?v=17';
-import { icon } from './lib/icons.js?v=17';
-import * as input from './lib/input.js?v=17';
-import * as audio from './lib/audio.js?v=17';
-import * as motion from './lib/motion.js?v=17';
+import { Match, METER, TEAMS } from './lib/sim.js?v=18';
+import { View } from './lib/view.js?v=18';
+import { Replay } from './lib/replay.js?v=18';
+import { Practice, DRILLS } from './lib/practice.js?v=18';
+import { icon } from './lib/icons.js?v=18';
+import * as input from './lib/input.js?v=18';
+import * as audio from './lib/audio.js?v=18';
+import * as motion from './lib/motion.js?v=18';
 
 // The court, shirts and sign are painted once, so the typeface has to be here first.
 await Promise.race([Promise.all([document.fonts.load('40px Ruckus'), document.fonts.load('20px "Ruckus Small"')]).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);

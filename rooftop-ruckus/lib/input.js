@@ -1,5 +1,5 @@
 // Keyboard, gamepad and touch, all turned into the engine's plain input object.
-import { blankInput } from './sim.js?v=17';
+import { blankInput } from './sim.js?v=18';
 // hits holds presses the engine hasn't seen yet, so a tap that starts and ends between two frames still counts.
 const hits = new Set(), down = new Set(), touch = { x: 0, z: 0 };
 const SOLO = { up: ['KeyW', 'ArrowUp'], dn: ['KeyS', 'ArrowDown'], lt: ['KeyA', 'ArrowLeft'], rt: ['KeyD', 'ArrowRight'], pass: ['KeyJ'], shoot: ['KeyK'], act: ['KeyL'], lob: ['KeyI'], item: ['KeyU'], swap: ['KeyO'], turbo: ['ShiftLeft', 'ShiftRight', 'Space'] };

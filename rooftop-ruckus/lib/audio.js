@@ -1,5 +1,5 @@
 // Sound effects are synthesised here, the music lives in music.js. No audio files.
-import { Music } from './music.js?v=17';
+import { Music } from './music.js?v=18';
 let ac, out, song, bus, fx, crowd, wet, wetOn = false, noiseBuf, dst, pans, on = true, vm = 2, vf = 2, scene_ = 'menu', roof_ = 'dusk', vary = 1, seen = {}, calmT = 0, calm = 0;
 const LV = [0, .45, .75, 1.1], hz = n => 440 * 2 ** ((n - 69) / 12);
 export function start() {

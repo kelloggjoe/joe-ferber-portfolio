@@ -1,6 +1,6 @@
 // The rooftop: court, rail, goals, skyline, crowd and weather. Everything that never moves is merged into a few meshes.
-import { L, W, GOAL_W, GOAL_H, CORNER, NET } from './sim.js?v=17';
-import { T, COLORS, geo, add, glow, mat, toon, paint, gather, pivot, softDot, halo } from './kit.js?v=17';
+import { L, W, GOAL_W, GOAL_H, CORNER, NET } from './sim.js?v=18';
+import { T, COLORS, geo, add, glow, mat, toon, paint, gather, pivot, softDot, halo } from './kit.js?v=18';
 const HX = L / 2, HZ = W / 2;
 export const THEMES = {
   dusk: { sky: ['#070b1c', '#101d45', '#1538a0', '#2b62ff', '#f52232', '#101d45'], fog: 0x14224e, hemi: [0xdfe8ff, 0x3a4260, 2], sun: [0xffffff, 2.5, -16, 34, 20], court: 0xffffff, city: 0xffffff, moon: 1, stars: .7, rain: 0 },

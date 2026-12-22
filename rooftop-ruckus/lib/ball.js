@@ -1,5 +1,5 @@
 // The match ball: twelve black panels and twenty white ones, laid out like a real football, with stitched seams between them.
-import { T, toon, ink } from './kit.js?v=17';
+import { T, toon, ink } from './kit.js?v=18';
 const R = .37;
 function panels() {
   const g = (1 + 5 ** .5) / 2, five = [], six = [], put = (l, x, y, z) => { const n = Math.hypot(x, y, z); l.push([x / n, y / n, z / n]); };

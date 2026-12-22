@@ -1,11 +1,11 @@
 // Draws a Match with three.js. Reads the engine's state and never changes it.
-import { L, W } from './sim.js?v=17';
-import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=17';
-import { Stage } from './stage.js?v=17';
-import { makePlayer } from './models.js?v=17';
-import { setup, pose } from './anim.js?v=17';
-import { makeBall, rollBall } from './ball.js?v=17';
-import { Camera } from './camera.js?v=17';
+import { L, W } from './sim.js?v=18';
+import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=18';
+import { Stage } from './stage.js?v=18';
+import { makePlayer } from './models.js?v=18';
+import { setup, pose } from './anim.js?v=18';
+import { makeBall, rollBall } from './ball.js?v=18';
+import { Camera } from './camera.js?v=18';
 export { COLORS };
 const HX = L / 2, N = 420, TRAIL = 30, WIDTH = [0, .24, .66, .56, 1.05], ALPHA = [0, .4, .95, .9, .95];
 const TC = [0xffffff, 0xffffff, 0xff2438, 0x39d353].map(c => new T.Color(c)), TEAM = COLORS.map(c => new T.Color(c)), Z = new T.Vector3(0, 0, 1), RAINBOW = [0xf52232, 0x00d8ff, 0x39d353, 0x175cff];

@@ -62,7 +62,7 @@ export class Match {
     this.r = rng(seed); this.humans = humans; this.itemsOn = items; this.practice = practice; this.cine = 0; this.buf = [{}, {}]; this.still = 0;
     this.level = LEVELS[level]; this.length = minutes * 60;
     this.clock = this.length; this.t = 0; this.overtime = false;
-    this.score = [0, 0]; this.events = []; this.focus = null;
+    this.score = [0, 0]; this.events = []; this.focus = null; this.tempo = 1;
     this.stats = [0, 1].map(() => ({ shots: 0, saves: 0, tackles: 0, passes: 0, perfect: 0, supers: 0, zaps: 0 }));
     this.items = [[], []]; this.props = [];
     this.input = [blankInput(), blankInput()]; this.prev = [blankInput(), blankInput()];
@@ -82,8 +82,8 @@ export class Match {
   dir(tm) { return tm ? -1 : 1; }
   mates(tm) { return this.players.slice(tm * 5, tm * 5 + 4); }
   keeper(tm) { return this.players[tm * 5 + 4]; }
-  // Time only slows for a shot lined up on a green pass, until it is struck, cut out, or the shooter is hit.
-  get timeScale() { return this.focus ? .34 : 1; }
+  // Time slows a little while a green pass is on its way, and a lot once a shot is lined up on it, until it is struck, cut out, or the shooter is hit.
+  get timeScale() { return this.tempo; }
 
   kickoff(tm) {
     this.phase = 'kickoff'; this.phaseT = 1.3; this.props = []; this.meter = null; this.slap = null; this.cine = 0; if (this.practice) tm = this.humans[0] ? 0 : 1;
@@ -320,7 +320,8 @@ export class Match {
 
   // ---------- step ----------
   step(dt) {
-    if (this.focus) { const b = this.ball; if (this.phase !== 'play' || b.owner || !b.pass || b.pass.to !== this.focus || !this.able(this.focus)) this.focus = null; else dt *= .34; }
+    if (this.focus) { const b = this.ball; if (this.phase !== 'play' || b.owner || !b.pass || b.pass.to !== this.focus || !this.able(this.focus)) this.focus = null; }
+    const to = this.focus ? .34 : this.phase === 'play' && this.ball.pass?.perfect && !this.ball.owner ? .68 : 1; this.tempo += (to - this.tempo) * (1 - Math.exp(-dt * 22)); if (Math.abs(to - this.tempo) < .01 || this.ball.shot) this.tempo = to; /* the strike snaps straight back to full speed */ dt *= this.tempo;
     this.t += dt;
     if (this.phase === 'end') return;
     if (this.cine > 0) { this.cine -= dt; this.t -= dt; return this.latch(); }
