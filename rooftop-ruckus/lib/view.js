@@ -1,10 +1,10 @@
 // Draws a Match with three.js. Reads the engine's state and never changes it.
-import { L, W } from './sim.js?v=8';
-import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=8';
-import { Stage } from './stage.js?v=8';
-import { makePlayer } from './models.js?v=8';
-import { setup, pose } from './anim.js?v=8';
-import { Camera } from './camera.js?v=8';
+import { L, W } from './sim.js?v=9';
+import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=9';
+import { Stage } from './stage.js?v=9';
+import { makePlayer } from './models.js?v=9';
+import { setup, pose } from './anim.js?v=9';
+import { Camera } from './camera.js?v=9';
 export { COLORS };
 const HX = L / 2, N = 420, TRAIL = 30, WIDTH = [0, .24, .42, .5, 1.05], ALPHA = [0, .35, .7, .85, .95];
 const TC = [0xffffff, 0xffffff, 0xffb35c, 0x6dff9c].map(c => new T.Color(c)), TEAM = COLORS.map(c => new T.Color(c)), RAINBOW = [0xff7b9c, 0xffe27a, 0x7dffa6, 0x7fd4ff];
@@ -28,10 +28,17 @@ export class View {
   }
   // Watches real frame times. If the device can't hold 50 a second the picture gets a little softer, never slower.
   pace(ms) {
-    if (this.quality !== 'auto' || ms > 200) return; this.slow = ms > 21 ? this.slow + 1 : Math.max(0, this.slow - .5); this.good = ms < 18 ? this.good + 1 : 0;
-    if (this.slow > 40 && this.auto > .5) { this.auto = Math.max(.5, this.auto - .15); this.slow = 0; this.good = 0; this.size(); if (this.auto < .75) { this.stage.sun.shadow.mapSize.set(1024, 1024); this.stage.sun.shadow.map?.dispose(); this.stage.sun.shadow.map = null; } }
-    if (this.good > 900 && this.auto < 1 && this.lift < 2) { this.auto = Math.min(1, this.auto + .15); this.good = 0; this.lift++; this.size(); }
+    if (this.quality !== 'auto' || ms > 200) return; this.avg = this.avg ? this.avg + (ms - this.avg) * .05 : ms; if (this.capped) { if (ms < 25) this.fast = (this.fast || 0) + 1; else this.fast = 0; if (this.fast < 60) return; this.capped = false; }
+    this.slow = ms > 21 ? this.slow + 1 : Math.max(0, this.slow - .5); this.good = ms < 18 ? this.good + 1 : 0;
+    if (this.slow > 40) {
+      // A phone saving battery holds everything at 30 a second. Softening the picture can't help that, so put it back.
+      if (this.auto <= .75 && Math.abs(this.avg - 33.3) < 1.6 && Math.abs(this.was - this.avg) < 1.6) { this.capped = true; this.auto = 1; this.slow = 0; this.fast = 0; this.lite(false); this.size(); return; }
+      this.was = this.avg; this.slow = 0; this.good = 0;
+      if (this.auto > .5) { this.auto = Math.max(.5, this.auto - .15); this.size(); } else if (!this.light) this.lite(true); // still struggling: shadows go too, the round ones under the feet stay
+    }
+    if (this.good > 900 && this.lift < 2 && (this.auto < 1 || this.light)) { if (this.light) this.lite(false); else this.auto = Math.min(1, this.auto + .15); this.good = 0; this.lift++; this.size(); }
   }
+  lite(v) { if (this.light === v) return; this.light = v; this.stage.sun.castShadow = !v; }
   actors() {
     const s = this.s; this.act = [];
     for (let i = 0; i < 10; i++) { const a = makePlayer(i); a.tilt = new T.Group(); a.tilt.rotation.order = 'YXZ'; a.root = new T.Group(); a.tilt.add(a.g); a.root.add(a.tilt); setup(a, i); s.add(a.root); this.act.push(a); }

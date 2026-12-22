@@ -1,10 +1,10 @@
-import { Match, METER, TEAMS } from './lib/sim.js?v=8';
-import { View } from './lib/view.js?v=8';
-import { Replay } from './lib/replay.js?v=8';
-import { Practice, DRILLS } from './lib/practice.js?v=8';
-import { icon } from './lib/icons.js?v=8';
-import * as input from './lib/input.js?v=8';
-import * as audio from './lib/audio.js?v=8';
+import { Match, METER, TEAMS } from './lib/sim.js?v=9';
+import { View } from './lib/view.js?v=9';
+import { Replay } from './lib/replay.js?v=9';
+import { Practice, DRILLS } from './lib/practice.js?v=9';
+import { icon } from './lib/icons.js?v=9';
+import * as input from './lib/input.js?v=9';
+import * as audio from './lib/audio.js?v=9';
 
 const $ = id => document.getElementById(id), KEY = 'rooftop-ruckus', STEP = 1 / 120, SCREENS = ['title', 'setup', 'how', 'settings', 'paused', 'over'];
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -24,7 +24,7 @@ function show(s) {
   state = s; document.body.classList.toggle('live', s === 'play'); document.body.dataset.at = s; for (const id of SCREENS) $(id).hidden = id !== s;
   $('hud').hidden = !inGame(s); $('pause').hidden = s !== 'play'; $('pad').hidden = !(coarse && s === 'play');
   if (s === 'setup') setup(); if (s === 'title') { view?.stage.theme(opt.roof); $('cupLine').textContent = opt.cup ? `Round ${opt.cup + 1} of 3 next` : opt.cups ? `Won ${opt.cups} time${opt.cups > 1 ? 's' : ''}` : 'Three matches, three rooftops'; }
-  audio.scene(s === 'play' ? 'match' : inGame(s) ? 'hold' : 'menu'); input.clear(); if (s === 'play') document.activeElement?.blur(); else $(s).querySelector('.go')?.focus({ preventScroll: true });
+  wake(s === 'play'); audio.scene(s === 'play' ? 'match' : inGame(s) ? 'hold' : 'menu'); input.clear(); if (s === 'play') document.activeElement?.blur(); else $(s).querySelector('.go')?.focus({ preventScroll: true });
 }
 function setup() {
   const cup = kind === 'cup', tm = me(); $('setupH').textContent = kind === 'cup' ? 'Rooftop Cup' : kind === 'practice' ? 'Practice' : 'Match';
@@ -37,8 +37,8 @@ function setup() {
 function begin() {
   audio.start(); volumes(); call(''); const cup = kind === 'cup' ? CUP[opt.cup] : null, prac = kind === 'practice';
   M = new Match({ minutes: cup || prac ? 3 : +opt.minutes, level: cup ? cup.level : prac ? 'easy' : opt.level, humans: two() ? [true, true] : [me() === 0, me() === 1], practice: prac, items: !prac });
-  view.stage.theme(cup ? cup.roof : prac ? 'dawn' : opt.roof); audio.rain(view.stage.name === 'rain'); view.clear(); tape.clear(); $('tag').hidden = true; $('pad').style.opacity = ''; drills = prac ? new Practice(M, me()) : null; intro = prac ? 0 : 3.1; M.phaseT = Math.max(M.phaseT, prac ? 0 : 3.4);
-  const k = input.label; hints = two() || prac || opt.played > 2 ? [] : [...(coarse && innerHeight > innerWidth ? ['Turn your phone sideways to see more'] : []), coarse ? 'Push the stick past its edge to sprint' : 'WASD to move, Shift to sprint', `${k('pass')} passes, hold ${k('shoot')} to shoot`, `Without the ball: ${k('pass')} switches, ${k('shoot')} slides, ${k('act')} hits`, `Press ${k('pass')} or ${k('shoot')} as a pass arrives for a one-touch`];
+  view.cam3.side = two() ? 0 : me() ? -1 : 1; view.stage.theme(cup ? cup.roof : prac ? 'dawn' : opt.roof); audio.rain(view.stage.name === 'rain'); audio.place(view.stage.name); view.clear(); tape.clear(); $('tag').hidden = true; $('pad').style.opacity = ''; drills = prac ? new Practice(M, me()) : null; intro = prac ? 0 : 3.1; M.phaseT = Math.max(M.phaseT, prac ? 0 : 3.4);
+  const k = input.label; hints = two() || prac || opt.played > 2 ? [] : [coarse ? 'Push the stick past its edge to sprint' : 'WASD to move, Shift to sprint', `${k('pass')} passes, hold ${k('shoot')} to shoot`, ...(coarse ? [] : [`Without the ball: ${k('pass')} switches, ${k('shoot')} slides, ${k('act')} hits`]), `Press ${k('pass')} or ${k('shoot')} as a pass arrives for a one-touch`];
   hintT = 0; acc = 0; overT = 0; for (const k in shown) delete shown[k]; $('drill').hidden = !prac; show('play'); if (intro) call('Raccoons v Pigeons', 1, cup ? `Rooftop Cup, round ${opt.cup + 1}` : ''); mark();
 }
 let callT;
@@ -71,6 +71,7 @@ const itemsKey = ['', ''], shown = {}, text = (id, v) => { if (shown[id] !== v) 
 function hud(dt) {
   text('s0', M.score[0]); text('s1', M.score[1]); const c = Math.ceil(M.clock); text('clock', drills ? `${drills.i + 1}/${DRILLS.length}` : M.overtime ? 'Extra' : `${c / 60 | 0}:${String(c % 60).padStart(2, '0')}`); const hot = !drills && (M.overtime || c <= 30); if (shown.hot !== hot) { shown.hot = hot; $('clock').classList.toggle('ot', hot); audio.heat(hot); }
   for (const t of [0, 1]) { const s = M.items[t].join(); if (s !== itemsKey[t]) { itemsKey[t] = s; $('i' + t).innerHTML = M.items[t].map(icon).join(''); if (mine(t) && coarse) $('padItem').innerHTML = M.items[t].length ? icon(M.items[t][0]) : 'Item'; } }
+  if (coarse) { const tm = me(), o = M.ball.owner, ball = o && o.team === tm, kp = ball && o.keeper; text('padPass', kp ? 'Throw' : ball ? 'Pass' : 'Switch'); text('padShoot', kp ? 'Boot' : ball || M.meter?.p.team === tm || M.ball.pass?.from.team === tm ? 'Shoot' : 'Slide'); text('padAct', ball && !kp ? 'Trick' : 'Hit'); $('padItem').classList.toggle('none', !M.items[tm].length); }
   const m = M.meter && M.meter.fire === undefined ? M.meter : null; hide('meter', !m);
   if (m) { // the needle starts on the right, runs out to the left green, then comes home to a second green on the right
     const zone = (id, z, w) => { $(id).style.left = (1 - z - w) * 100 + '%'; $(id).style.width = w * 200 + '%'; }, second = m.first !== null || m.t > METER.out;
@@ -78,7 +79,7 @@ function hud(dt) {
     $('needle').style.left = (1 - m.u) * 100 + '%'; $('mk').hidden = m.first === null; if (m.first !== null && !m.mk) m.mk = 1 - m.u; if (m.mk) $('mk').style.left = m.mk * 100 + '%';
     text('meterText', mine(m.p.team) ? (second ? 'Now the right green' : 'Press shoot on the left green') : 'Hit their captain, or mash hit to rattle the needle');
   }
-  if (drills) { const D = drills.drill; text('drillN', D.name); text('drillS', drills.wait > 0 ? 'Got it' : (me() && D.alt || D.say)(input.label)); text('drillC', D.need > 1 ? `${Math.min(drills.done, D.need)} of ${D.need}` : ''); }
+  if (drills) { const D = drills.drill; text('drillN', D.name); text('drillS', drills.wait > 0 ? 'Got it' : (me() && D.alt || D.say)(input.label, view.cam3.upright)); text('drillC', D.need > 1 ? `${Math.min(drills.done, D.need)} of ${D.need}` : ''); }
   if (hints.length && M.phase === 'play') { hintT += dt; if (hintT > 5) { hintT = 0; hints.shift(); } } const keeper = M.ball.owner?.keeper && mine(M.ball.owner.team) && !two(), hint = keeper ? `${input.label('pass')} throws, ${input.label('shoot')} boots it clear` : hints[0]; hide('hint', !hint || !!m || tape.on); if (hint) text('hint', hint);
 }
 // The engine runs at a fixed 120 steps a second. Drawing between the last two steps keeps motion even on any display.
@@ -90,18 +91,25 @@ function between(u, draw) {
   draw(); bodies((o, i) => { o.x = real[i]; o.z = real[i + 1]; if (i === 30) o.y = real[32]; });
 }
 function endReplay() { tape.on = false; tape.n = 0; M.phaseT = Math.min(M.phaseT, .02); hide('tag', true); $('pad').style.opacity = ''; view.cut(); }
+// Add ?fps to the address to see how the game runs on this device.
+const meterOn = new URLSearchParams(location.search).has('fps'), ms = []; let box = null, boxT = 0;
+function readout(now, gap) {
+  if (gap < 500) ms.push(gap); if (now - boxT < 1000 || !ms.length) return; boxT = now; ms.sort((a, b) => a - b); const avg = ms.reduce((a, b) => a + b) / ms.length;
+  box ||= document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position:fixed;left:8px;bottom:8px;z-index:99;background:#000c;color:#fff;font:14px/1.3 monospace;padding:4px 8px;border-radius:4px;pointer-events:none' }));
+  box.textContent = `${Math.round(1000 / avg)} fps, slowest ${ms[ms.length * .98 | 0].toFixed(0)} ms, ${view.r.domElement.width}x${view.r.domElement.height}, quality ${view.auto.toFixed(2)}`; ms.length = 0;
+}
 function frame(now) {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); if (meterOn) readout(now, now - last);
   const dt = Math.min(.05, (now - last) / 1000); view.pace(now - last); last = now;
   const st = input.startPressed(); if (st && !startWas) state === 'play' ? pause() : state === 'paused' ? resume() : 0; startWas = st; if (state !== 'play') for (const k of input.menuPad()) nav(k);
   if (state === 'setup') { view.render(row, dt, false, now / 1000, 'lineup'); return; }
   const live = state === 'play', idle = state === 'title' || state === 'over' || (!inGame(state) && backTo !== 'paused');
-  if (live) { const [a, b] = input.read(two()), press = a.pass || a.shoot || a.act || b.pass || b.shoot || b.act, tap = press && !wasPress; wasPress = press; if (two()) { M.input[0] = a; M.input[1] = b; } else M.input[me()] = a;
+  if (live) { const [a, b] = input.read(two()), press = a.pass || a.shoot || a.act || b.pass || b.shoot || b.act, tap = press && !wasPress; wasPress = press; if (two()) { M.input[0] = a; M.input[1] = b; } else { if (view.cam3.upright) { const e = view.cam3.side; [a.x, a.z] = [-a.z * e, a.x * e]; } M.input[me()] = a; }
     if (tap && intro > 0 && intro < 2.7) { intro = 0; M.phaseT = Math.min(M.phaseT, .9); view.cut(); }
-    if (tape.on) { tape.step(dt); if (tap || !tape.on) endReplay(); else { hud(dt); view.render(tape.M, dt, false, now / 1000, 'replay'); return; } }
+    if (tape.on) { tape.step(dt); if (tap || !tape.on) { endReplay(); input.used(); } else { hud(dt); view.render(tape.M, dt, false, now / 1000, 'replay'); return; } }
   }
   if (live || idle) {
-    acc += dt; while (acc >= STEP) { if (acc < STEP * 2) mark(); M.step(STEP); acc -= STEP; }
+    acc += dt; const ran = acc >= STEP; while (acc >= STEP) { if (acc < STEP * 2) mark(); M.step(STEP); acc -= STEP; } if (ran) input.used();
     const ev = M.drain(); for (const e of ev) onEvent(e);
     if (live && drills) { const r = drills.events(ev); if (r === 'done') { call('Nice', 1); audio.play({ type: 'award' }); } if (drills.step(dt)) { call(''); finishPractice(); } }
     if (live) { if (intro > 0) intro -= dt; if (overT > 0 && (overT -= dt) <= 0) over(); }
@@ -119,7 +127,7 @@ function nav(k) {
   const box = $(state); if (!box) return; if (k === 'back') return state === 'paused' ? resume() : state === 'title' ? 0 : state === 'over' ? quit() : show(backTo); const all = [...box.querySelectorAll('button,a')].filter(b => b.offsetParent), a = document.activeElement, i = all.indexOf(a); if (k === 'ok') { all[Math.max(0, i)]?.click(); return; } if (i < 0) return all[0]?.focus();
   const R = a.getBoundingClientRect(), v = k === 'up' || k === 'down', s = k === 'down' || k === 'right' ? 1 : -1; let best = null, bd = 1e9; for (const b of all) if (b !== a) { const q = b.getBoundingClientRect(), dx = q.left - R.left, dy = q.top - R.top, m = (v ? dy : dx) * s, o = Math.abs(v ? dx : dy); if (m > 6 && (v || o < 20) && m + o * (v ? .4 : 3) < bd) { bd = m + o * (v ? .4 : 3); best = b; } } best?.focus();
 }
-const touchKeys = [['Stick', 'Move. Push past the edge to sprint'], ['Pass', 'Pass, or switch player'], ['Shoot', 'Hold and release, or slide tackle'], ['Hit', 'Spin or hop with the ball, big hit without it'], ['Lob', 'Hold with pass or shoot'], ['Item', 'Use your item']];
+const touchKeys = [['Stick', 'Starts under your left thumb. Push past the edge to sprint'], ['Pass', 'Pass, or switch player'], ['Shoot', 'Hold and release, or slide tackle'], ['Hit', 'Big hit, or a spin or hop when you have the ball'], ['Lob', 'Tap for a lobbed pass, or hold it while you shoot'], ['Item', 'Use your item']];
 const keyRows = [['', 'Keyboard', 'Gamepad', '2P left', '2P right'], ['Move', 'WASD', 'Stick', 'WASD', 'Arrows'], ['Sprint', 'Shift', 'RB', 'L Shift', 'R Shift'], ['Pass, or switch player', 'J', 'A', 'F', ','], ['Shoot, or slide tackle', 'K', 'X', 'G', '.'], ['Trick, or big hit', 'L', 'Y', 'H', '/'], ['Hold for a lob', 'I', 'LB', 'R', 'L'], ['Use item', 'U', 'B', 'T', ';'], ['Swap items', 'O', 'View', 'Y', "'"]];
 $('keys').innerHTML = coarse ? touchKeys.map(([k, v]) => `<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('') : keyRows.map((r, i) => `<tr>${r.map((c, j) => i && j ? `<td><kbd>${c}</kbd></td>` : `<th>${c}</th>`).join('')}</tr>`).join('');
 
@@ -132,7 +140,10 @@ $('play').onclick = begin; $('again').onclick = () => kind === 'cup' ? (backTo =
 for (const b of document.querySelectorAll('.close')) b.onclick = () => show(backTo); $('pause').onclick = pause; $('resume').onclick = resume; $('quit').onclick = $('toMenu').onclick = quit;
 $('mute').onclick = () => { opt.sound = !opt.sound; save(); paint(); audio.mute(!opt.sound); $('mute').blur(); };
 addEventListener('keydown', e => { if (e.code === 'Escape' && !e.repeat) state === 'play' ? pause() : nav('back'); else if (state !== 'play' && /^Arrow/.test(e.code)) { nav(e.code.slice(5).toLowerCase()); e.preventDefault(); } });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('blur', () => { if (!navigator.webdriver) pause(); });
+// Phones: keep the screen awake during play, bring sound back after a call or alarm, and survive the graphics chip being taken away.
+let awake = null; const wake = async on => { try { if (on && !awake) { awake = await navigator.wakeLock?.request('screen'); awake?.addEventListener('release', () => { awake = null; }); } else if (!on && awake) { await awake.release(); awake = null; } } catch { /* not allowed, the screen just dims as usual */ } };
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else audio.wake(); }); addEventListener('pointerdown', () => audio.wake(), true);
+$('view').addEventListener('webglcontextlost', e => { e.preventDefault(); pause(); }); $('view').addEventListener('webglcontextrestored', () => view?.size()); addEventListener('blur', () => { if (!navigator.webdriver) pause(); });
 
 // Safari on iPhone zooms on fast repeated taps unless the touch itself is cancelled. Buttons keep working because they use pointer events.
 document.addEventListener('touchstart', e => { if (state === 'play' && !e.target.closest('.sys')) e.preventDefault(); }, { passive: false });
