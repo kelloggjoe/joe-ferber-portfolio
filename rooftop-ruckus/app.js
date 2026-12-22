@@ -1,10 +1,11 @@
-import { Match, METER, TEAMS } from './lib/sim.js?v=15';
-import { View } from './lib/view.js?v=15';
-import { Replay } from './lib/replay.js?v=15';
-import { Practice, DRILLS } from './lib/practice.js?v=15';
-import { icon } from './lib/icons.js?v=15';
-import * as input from './lib/input.js?v=15';
-import * as audio from './lib/audio.js?v=15';
+import { Match, METER, TEAMS } from './lib/sim.js?v=16';
+import { View } from './lib/view.js?v=16';
+import { Replay } from './lib/replay.js?v=16';
+import { Practice, DRILLS } from './lib/practice.js?v=16';
+import { icon } from './lib/icons.js?v=16';
+import * as input from './lib/input.js?v=16';
+import * as audio from './lib/audio.js?v=16';
+import * as motion from './lib/motion.js?v=16';
 
 // The court, shirts and sign are painted once, so the typeface has to be here first.
 await Promise.race([Promise.all([document.fonts.load('40px Ruckus'), document.fonts.load('20px "Ruckus Small"')]).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
@@ -21,20 +22,21 @@ const tape = new Replay(), two = () => kind === 'match' && opt.mode === '2', me 
 const demo = () => new Match({ level: 'normal', humans: [false, false], minutes: 5 });
 const inGame = s => s === 'play' || s === 'paused' || (backTo === 'paused' && (s === 'how' || s === 'settings'));
 // The team standing in a row, for the setup screen
-let row = null; function lineup(tm) { row = new Match({ humans: [false, false], seed: 3 }); row.phase = 'lineup'; row.scoredBy = tm; row.show = tm; row.ball.owner = null; Object.assign(row.ball, { x: tm ? -30 : 30, z: 60, y: .35 }); for (const p of row.players) { const on = p.team === tm, i = [2, 1, 3, 0, 4][p.idx]; Object.assign(p, { x: on ? 8 : 80, z: on ? -4 + i * 1.9 : 60, face: 0, vx: 0, vz: 0, state: 'run' }); } }
+let row = null; function lineup(tm) { row?.key === tm ? 0 : enter = 0; row = new Match({ humans: [false, false], seed: 3 }); row.phase = 'lineup'; row.scoredBy = tm; row.show = tm; row.key = tm; row.ball.owner = null; Object.assign(row.ball, { x: tm ? -30 : 30, z: 60, y: .35 }); for (const p of row.players) { const on = p.team === tm, i = [2, 1, 3, 0, 4][p.idx]; Object.assign(p, { x: on ? 8 : 80, z: on ? -4 + i * 1.9 : 60, face: 0, vx: 0, vz: 0, state: 'run' }); } }
 
+let enter = 0; const DEPTH = { title: 0, setup: 1, how: 2, settings: 2, paused: 1, over: 2, play: 3 };
 function show(s) {
-  state = s; document.body.classList.toggle('live', s === 'play'); document.body.dataset.at = s; for (const id of SCREENS) $(id).hidden = id !== s;
+  const was = state; state = s; document.body.classList.toggle('live', s === 'play'); document.body.dataset.at = s; for (const id of SCREENS) if (id !== was || id === s) $(id).hidden = id !== s; if (s === 'setup') { enter = 0; row = null; }
   $('hud').hidden = !inGame(s); $('pause').hidden = s !== 'play'; $('pad').hidden = !(coarse && s === 'play');
   if (s === 'setup') setup(); if (s === 'title') { view?.stage.theme(opt.roof); $('cupLine').textContent = opt.cup ? `Round ${opt.cup + 1} of 3 next` : opt.cups ? `Won ${opt.cups} time${opt.cups > 1 ? 's' : ''}` : 'Three matches, three rooftops'; }
-  wake(s === 'play'); audio.scene(s === 'play' ? 'match' : inGame(s) ? 'hold' : 'menu'); input.clear(); if (s === 'play') document.activeElement?.blur(); else $(s).querySelector('.go')?.focus({ preventScroll: true });
+  if (view) motion.change(was, s, SCREENS, DEPTH[s] < DEPTH[was]); motion.blobs(); wake(s === 'play'); audio.scene(s === 'play' ? 'match' : inGame(s) ? 'hold' : 'menu'); input.clear(); if (s === 'play') document.activeElement?.blur(); else $(s).querySelector('.go')?.focus({ preventScroll: true });
 }
 function setup() {
-  const cup = kind === 'cup', tm = me(); $('setupH').textContent = kind === 'cup' ? 'Rooftop Cup' : kind === 'practice' ? 'Practice' : 'Match';
+  const cup = kind === 'cup', tm = me(); motion.title($('setupH'), kind === 'cup' ? 'Rooftop Cup' : kind === 'practice' ? 'Practice' : 'Match');
   $('setupP').textContent = cup ? `Round ${opt.cup + 1} of 3: ${CUP[opt.cup].at}, ${CUP[opt.cup].level} opponent.` : kind === 'practice' ? 'Eight short drills with nobody chasing you.' : '';
   $('setupP').hidden = kind === 'match'; document.querySelector('[data-opt=mode] [data-v="2"]').hidden = coarse || kind !== 'match'; if ((coarse || kind !== 'match') && opt.mode === '2') opt.mode = '0';
   for (const k of ['level', 'minutes', 'roof']) document.querySelector(`#setup [data-opt=${k}]`).hidden = kind !== 'match' || (k === 'level' && two());
-  $('squad').innerHTML = two() ? '' : [0, 1, 2, 3].map(i => { const T = TEAMS[tm], s = i ? T.side[i - 1] : T.cap, bar = v => `<i style="--v:${Math.round(v * 100)}%"></i>`; return `<tr><th>${T.names[i]}${i ? '' : ' <small>captain</small>'}</th><td>${bar((s.speed - 6.9) / 1.35)}</td><td>${bar((s.shot - .5) / .5)}</td><td>${bar((s.pass - .6) / .4)}</td><td>${bar((s.hit - .5) / .65)}</td></tr>`; }).join(''); $('squadBox').hidden = two();
+  const sq = two() ? 'none' : String(tm); if ($('squad').dataset.k !== sq || !row) { $('squad').dataset.k = sq; $('squad').innerHTML = two() ? '' : [0, 1, 2, 3].map(i => { const T = TEAMS[tm], s = i ? T.side[i - 1] : T.cap, bar = v => `<i style="--v:${Math.round(v * 100)}%"></i>`; return `<tr><th>${T.names[i]}${i ? '' : ' <small>captain</small>'}</th><td>${bar((s.speed - 6.9) / 1.35)}</td><td>${bar((s.shot - .5) / .5)}</td><td>${bar((s.pass - .6) / .4)}</td><td>${bar((s.hit - .5) / .65)}</td></tr>`; }).join(''); } $('squadBox').hidden = two();
   view?.stage.theme(cup ? CUP[opt.cup].roof : kind === 'practice' ? 'dawn' : opt.roof); lineup(tm); paint();
 }
 function begin() {
@@ -61,16 +63,16 @@ function over() {
   let h = `${solo ? (won ? 'You win' : 'You lose') : TEAMS[w].name.split(' ')[1] + ' win'}, ${M.score[w]} to ${M.score[1 - w]}`, sub = '', again = 'Play again';
   if (kind === 'cup') { if (won && opt.cup === 2) { h = 'You won the Rooftop Cup'; sub = `The final finished ${M.score[w]} to ${M.score[1 - w]}.`; opt.cup = 0; opt.cups++; again = 'Defend it'; audio.play({ type: 'cup' }); } else if (won) { opt.cup++; sub = `Next up: ${CUP[opt.cup].at}, ${CUP[opt.cup].level} opponent.`; again = 'Next round'; } else { sub = 'You keep your place. Try this round again.'; again = 'Try again'; } }
   if (h !== 'You won the Rooftop Cup') audio.play({ type: solo && !won ? 'lose' : 'win' });
-  save(); $('overH').textContent = h; $('overP').textContent = sub; $('overP').hidden = !sub; $('again').textContent = again;
+  save(); motion.title($('overH'), h); $('overP').textContent = sub; $('overP').hidden = !sub; $('again').textContent = again;
   const best = M.players.filter(p => p.goals).sort((a, b) => b.goals - a.goals); $('scorers').textContent = best.length ? 'Scored: ' + best.map(p => p.name + (p.goals > 1 ? ` ${p.goals}` : '')).join(', ') : '';
   const rows = [['Shots', 'shots'], ['Saves', 'saves'], ['Tackles', 'tackles'], ['Perfect passes', 'perfect'], ['Skyline Shots', 'supers'], ['Knocked into the rail', 'zaps']];
-  $('overT').innerHTML = '<tr><th></th><th>Raccoons</th><th>Pigeons</th></tr>' + rows.map(([n, k]) => { const [a, b] = [M.stats[0][k], M.stats[1][k]]; return `<tr><th>${n}</th><td${a > b ? ' class="top"' : ''}>${a}</td><td${b > a ? ' class="top"' : ''}>${b}</td></tr>`; }).join(''); show('over');
+  $('overT').innerHTML = '<tr><th></th><th>Raccoons</th><th>Pigeons</th></tr>' + rows.map(([n, k]) => { const [a, b] = [M.stats[0][k], M.stats[1][k]]; return `<tr><th>${n}</th><td${a > b ? ' class="top"' : ''}>${a}</td><td${b > a ? ' class="top"' : ''}>${b}</td></tr>`; }).join(''); show('over'); motion.tally(solo && won);
 }
 const itemsKey = ['', ''], shown = {}, text = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } }, hide = (id, v) => { const k = id + "?"; if (shown[k] !== v) { shown[k] = v; $(id).toggleAttribute("hidden", v); } };
 function hud(dt) {
   text('s0', M.score[0]); text('s1', M.score[1]); const c = Math.ceil(M.clock); text('clock', drills ? `${drills.i + 1}/${DRILLS.length}` : M.overtime ? 'Extra' : `${c / 60 | 0}:${String(c % 60).padStart(2, '0')}`); const hot = !drills && (M.overtime || c <= 30); if (shown.hot !== hot) { shown.hot = hot; $('clock').classList.toggle('ot', hot); audio.heat(hot); }
   for (const t of [0, 1]) { const s = M.items[t].join(); if (s !== itemsKey[t]) { itemsKey[t] = s; $('i' + t).innerHTML = M.items[t].map(icon).join(''); if (mine(t) && coarse) $('padItem').innerHTML = M.items[t].length ? icon(M.items[t][0]) : 'Item'; } }
-  if (coarse) { const tm = me(), o = M.ball.owner, ball = o && o.team === tm, kp = ball && o.keeper; text('padPass', kp ? 'Throw' : ball ? 'Pass' : 'Switch'); text('padShoot', kp ? 'Boot' : ball || M.meter?.p.team === tm || M.ball.pass?.from.team === tm ? 'Shoot' : 'Slide'); text('padAct', ball && !kp ? 'Trick' : 'Hit'); $('padItem').classList.toggle('none', !M.items[tm].length); }
+  if (coarse) { const tm = me(), o = M.ball.owner, ball = o && o.team === tm, kp = ball && o.keeper; text('padPass', kp ? 'Throw' : ball ? 'Pass' : 'Switch'); text('padShoot', kp ? 'Boot' : ball || M.meter?.p.team === tm || M.ball.pass?.from.team === tm ? 'Shoot' : 'Slide'); $('padShoot').classList.toggle('none', !!ball && !kp && o.x * M.dir(tm) <= 0); text('padAct', ball && !kp ? 'Trick' : 'Hit'); $('padItem').classList.toggle('none', !M.items[tm].length); }
   // The meter lies at the captain's feet. The needle starts on the right, runs down and round to the left green, then comes back to a second green on the right.
   const m = M.meter && !(M.cine > 0) ? M.meter : null; hide('meter', !m);
   if (m) {
@@ -100,7 +102,7 @@ function frame(now) {
   requestAnimationFrame(frame); if (meterOn) readout(now, now - last);
   const dt = Math.min(.05, (now - last) / 1000); view.pace(now - last); last = now;
   const st = input.startPressed(); if (st && !startWas) state === 'play' ? pause() : state === 'paused' ? resume() : 0; startWas = st; if (state !== 'play') for (const k of input.menuPad()) nav(k);
-  if (state === 'setup') { view.render(row, dt, false, now / 1000, 'lineup'); return; }
+  if (state === 'setup') { walkUp(dt); view.render(row, dt, false, now / 1000, 'lineup'); return; }
   const live = state === 'play', idle = state === 'title' || state === 'over' || (!inGame(state) && backTo !== 'paused');
   if (live) { const [a, b] = input.read(two()), press = a.pass || a.shoot || a.act || b.pass || b.shoot || b.act, tap = press && !wasPress; wasPress = press; if (two()) { M.input[0] = a; M.input[1] = b; } else { if (view.cam3.upright) { const e = view.cam3.side; [a.x, a.z] = [-a.z * e, a.x * e]; } M.input[me()] = a; }
     if (tap && intro > 0 && intro < 2.7) { intro = 0; M.phaseT = Math.min(M.phaseT, .9); view.cut(); }
@@ -116,7 +118,9 @@ function frame(now) {
   }
   if (live) { hud(dt); audio.crowdAt(Math.abs(M.ball.x) / 40, M.phase === 'play'); } const go = live || idle; between(go ? acc / STEP : 1, () => view.render(M, go ? dt : 0, !live && idle && state !== 'over', now / 1000, intro > 0 && live ? 'intro' : null));
 }
-function finishPractice() { drills = null; $('drill').hidden = true; $('overH').textContent = 'Practice done'; $('overP').textContent = "That's every move in the game."; $('overP').hidden = false; $('scorers').textContent = ''; $('overT').innerHTML = ''; $('again').textContent = 'Go again'; show('over'); }
+// The four players jog on and turn to face you, one after another.
+function walkUp(dt) { enter += dt; for (const p of row.players) if (p.team === row.show && !p.keeper || p.x < 20) { const i = [2, 1, 3, 0, 4][p.idx], z = -4 + i * 1.9, T = .3 + i * .09, u = view.calm ? 1 : Math.max(0, Math.min(1, (enter - T) / .75)), go = u < 1; p.z = z + 17 * (1 - u) ** 1.6; p.vz = go && dt ? (p.z - (p.pz ?? p.z)) / dt : 0; p.pz = p.z; p.face = go ? -Math.PI / 2 : p.face + (0 - p.face) * (1 - Math.exp(-dt * 11)); } }
+function finishPractice() { drills = null; $('drill').hidden = true; motion.title($('overH'), 'Practice done'); $('overP').textContent = "That's every move in the game."; $('overP').hidden = false; $('scorers').textContent = ''; $('overT').innerHTML = ''; $('again').textContent = 'Go again'; show('over'); }
 function pause() { if (state === 'play') { show('paused'); audio.pause(true); } }
 function resume() { audio.pause(false); show('play'); }
 const open = (s, from) => { backTo = from; show(s); }, quit = () => { audio.pause(false); drills = null; $('drill').hidden = true; M = demo(); audio.rain(false); view.clear(); backTo = 'title'; show('title'); };
@@ -130,7 +134,7 @@ const keyRows = [['', 'Keyboard', 'Gamepad', '2P left', '2P right'], ['Move', 'W
 $('keys').innerHTML = coarse ? touchKeys.map(([k, v]) => `<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('') : keyRows.map((r, i) => `<tr>${r.map((c, j) => i && j ? `<td><kbd>${c}</kbd></td>` : `<th>${c}</th>`).join('')}</tr>`).join('');
 
 const volumes = () => { audio.volume(+opt.music, +opt.fx); audio.mute(!opt.sound); };
-function paint() { for (const f of document.querySelectorAll('[data-opt]')) for (const b of f.querySelectorAll('button')) b.setAttribute('aria-pressed', opt[f.dataset.opt] === b.dataset.v); $('mute').setAttribute('aria-pressed', opt.sound); $('waves').style.display = opt.sound ? '' : 'none'; }
+function paint() { for (const f of document.querySelectorAll('[data-opt]')) for (const b of f.querySelectorAll('button')) b.setAttribute('aria-pressed', opt[f.dataset.opt] === b.dataset.v); motion.blobs(); $('mute').setAttribute('aria-pressed', opt.sound); $('waves').style.display = opt.sound ? '' : 'none'; }
 function apply(k) { volumes(); input.setRumble(opt.rumble === 'on'); if (!view) return; view.noShake = opt.shake !== 'on'; if (view.quality !== opt.quality) { view.quality = opt.quality; view.auto = 1; view.size(); } if (k === 'rumble') input.rumble(.8, 200); if (state === 'setup') setup(); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-opt] button'); if (b) { opt[b.parentElement.dataset.opt] = b.dataset.v; save(); paint(); apply(b.parentElement.dataset.opt); } if (e.target.closest('button,a')) { audio.start(); audio.play({ type: 'ui' }); } });
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { kind = b.dataset.go; backTo = 'title'; show('setup'); };
@@ -151,4 +155,4 @@ $('view').addEventListener('pointerdown', () => { if (tape.on) endReplay(); else
 paint(); M = demo();
 try { view = new View($('view'), opt.quality); } catch (e) { console.error(e); }
 if (!view) { $('title').hidden = true; $('nogl').hidden = false; }
-else { addEventListener('resize', () => view.size()); input.init(() => state === 'play', $('pad')); apply(); show('title'); window.ruckus = { get match() { return M; }, set match(v) { M = v; }, get view() { return view; }, tape }; requestAnimationFrame(frame); }
+else { addEventListener('resize', () => view.size()); motion.init(type => audio.play({ type })); input.init(() => state === 'play', $('pad')); apply(); show('title'); window.ruckus = { get match() { return M; }, set match(v) { M = v; }, get view() { return view; }, tape }; requestAnimationFrame(frame); }
