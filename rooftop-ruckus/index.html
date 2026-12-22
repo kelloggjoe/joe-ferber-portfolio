@@ -1,0 +1,115 @@
+<!doctype html>
+<!-- Cloudflare caches JS for hours, so asset URLs carry ?v=. When rooftop-ruckus/ changes, bump it here and in every import in app.js and lib/*.js. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rooftop Ruckus | Joe Ferber</title>
+<meta name="description" content="Five-a-side arcade soccer on a city rooftop. Raccoons against pigeons, no fouls, playable in the browser.">
+<meta name="theme-color" content="#18313f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rooftop Ruckus">
+<meta property="og:description" content="Five-a-side arcade soccer on a city rooftop. Raccoons against pigeons, no fouls.">
+<meta property="og:url" content="https://joeferber.com/rooftop-ruckus/">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://joeferber.com/rooftop-ruckus/">
+<link rel="icon" href="/assets/favicon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Barlow+Semi+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#fbf3e2;--soft:#c5d1d3;--night:#12242e;--brick:#a4513d;--rac:#f2ae2e;--pig:#59b7e8;--hot:#ff7b4a;--go:#7dffa6;--big:"Bowlby One",Impact,sans-serif;--txt:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#18313f;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{color:var(--ink);font:500 17px/1.4 var(--txt);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--go);outline-offset:3px}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.board{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:stretch;font-family:var(--big);font-size:24px;line-height:1;color:#14181c}
+.board>*{padding:10px 14px;display:flex;align-items:center;gap:10px}
+.board .r{background:var(--rac);border-radius:8px 0 0 8px}.board .p{background:var(--pig);border-radius:0 8px 8px 0;flex-direction:row-reverse}
+.board small{font:700 15px/1 var(--txt)}
+.board time{background:var(--night);color:var(--ink);font-size:20px;min-width:86px;justify-content:center;font-variant-numeric:tabular-nums}
+.board time.ot{color:var(--hot)}
+.items{position:fixed;top:max(12px,env(safe-area-inset-top));display:flex;gap:8px}.items.a{left:16px}.items.b{right:112px;flex-direction:row-reverse}
+.items div{height:44px;padding:0 13px;border-radius:8px;background:rgb(18 36 46/.86);display:flex;align-items:center;font-weight:700}
+.items div:first-child{background:var(--ink);color:#14181c}.items div:nth-child(2){opacity:.75}
+.sys{position:fixed;top:max(12px,env(safe-area-inset-top));right:16px;display:flex;gap:6px}
+.sys button{width:44px;height:44px;border-radius:8px;background:rgb(18 36 46/.86);display:grid;place-items:center}.sys svg{width:20px;height:20px}
+.call{position:fixed;top:25%;left:0;right:0;text-align:center;font:400 clamp(38px,8vw,104px)/1 var(--big);color:var(--ink);text-shadow:0 4px 0 #14181c;pointer-events:none;opacity:0}
+.call.on{animation:pop 1.3s cubic-bezier(.16,1,.3,1) both}.call.small{font-size:clamp(24px,3.6vw,44px);top:17%}
+@keyframes pop{0%{opacity:0;transform:scale(1.5)}14%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
+.meter{position:fixed;left:50%;bottom:14%;transform:translateX(-50%);width:min(620px,88vw);text-align:center;font-weight:700;font-size:19px;text-shadow:0 1px 4px #14181c,0 0 10px #14181c}
+.meter .bar{position:relative;height:42px;border-radius:8px;background:var(--night);overflow:hidden;margin-bottom:8px}
+.meter i{position:absolute;top:0;bottom:0}.meter .y{background:#d9a62b}.meter .g{background:#37c46d}
+.meter .n{width:6px;margin-left:-3px;background:#fff}.meter .mk{width:4px;margin-left:-2px;background:#14181c}
+.veil{position:fixed;inset:0;display:grid;align-items:center;overflow:auto;background:linear-gradient(90deg,rgb(14 28 36/.93) 0,rgb(14 28 36/.8) 46%,rgb(14 28 36/.12) 80%);padding:max(24px,env(safe-area-inset-top)) clamp(20px,6vw,88px)}
+.menu{max-width:560px}
+h1{font:400 clamp(44px,7vw,88px)/.95 var(--big);margin:0 0 14px;text-wrap:balance}h2{font:400 clamp(32px,4.4vw,52px)/1 var(--big);margin:0 0 14px}
+.menu p{margin:0 0 20px;font-size:19px;color:var(--soft);max-width:46ch}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;border:0;padding:0}.row legend{float:left;width:92px;color:var(--soft);padding:0}
+.row button{min-height:44px;padding:0 16px;border-radius:8px;background:rgb(255 255 255/.1);font-weight:700}.row button:hover{background:rgb(255 255 255/.18)}
+.row button[aria-pressed=true]{background:var(--ink);color:#14181c}.row button.r[aria-pressed=true]{background:var(--rac)}.row button.p[aria-pressed=true]{background:var(--pig)}
+.go{min-height:58px;padding:0 32px;border-radius:8px;background:var(--hot);color:#14181c;font:400 23px/1 var(--big);margin:12px 10px 0 0}.go:hover{background:#ff9268}
+.alt{min-height:58px;padding:0 20px;border-radius:8px;font-weight:700;font-size:18px;box-shadow:inset 0 0 0 2px rgb(255 255 255/.3);margin-top:12px}.alt:hover{background:rgb(255 255 255/.1)}
+.how{max-width:760px}.how table{border-collapse:collapse;width:100%;margin-bottom:16px}.how th{text-align:left;color:var(--soft);font-weight:500}.how td,.how th{padding:4px 14px 5px 0;vertical-align:top;border-bottom:1px solid rgb(255 255 255/.12)}
+.how kbd{font:700 15px/1 var(--txt);background:var(--ink);color:#14181c;border-radius:4px;padding:3px 7px;display:inline-block;white-space:nowrap}
+.how ul{margin:0 0 10px;padding-left:18px;color:var(--soft)}.how b{color:var(--ink)}
+.veil.solid{background:rgb(14 28 36/.95)}
+.end table{border-collapse:collapse;margin-bottom:10px;font-size:18px}.end td,.end th{padding:5px 26px 5px 0;text-align:left;font-variant-numeric:tabular-nums}.end th{color:var(--soft);font-weight:500}
+.back{display:inline-block;margin-top:22px;color:var(--soft);padding:8px 0}
+.hint{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgb(18 36 46/.86);border-radius:8px;padding:8px 14px;font-weight:700;white-space:nowrap}
+.pad{position:fixed;inset:auto 0 0;height:0;touch-action:none}
+.stick{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;background:rgb(18 36 46/.55);touch-action:none;display:grid;place-items:center}
+.stick i{width:62px;height:62px;border-radius:50%;background:var(--ink);opacity:.9}.stick i.fast{background:var(--hot)}
+.pad button{position:absolute;width:74px;height:74px;border-radius:50%;background:rgb(18 36 46/.72);font-weight:700;font-size:16px;touch-action:none}.pad button.on{background:var(--ink);color:#14181c}
+.pad .s{right:18px;bottom:82px;width:86px;height:86px;background:rgb(255 123 74/.85);color:#14181c}.pad .q{right:104px;bottom:24px}.pad .h{right:114px;bottom:112px}.pad .l{right:20px;bottom:180px;width:62px;height:62px}.pad .i{right:98px;bottom:200px;width:62px;height:62px}
+@media (max-width:760px),(max-height:480px){.board{font-size:18px}.board>*{padding:8px 10px;gap:7px}.board time{font-size:16px;min-width:64px}.items.a,.items.b{top:calc(max(12px,env(safe-area-inset-top)) + 52px)}.items.b{right:16px}.items div{height:36px;font-size:15px}.veil{align-items:start;background:rgb(14 28 36/.88)}.menu p{font-size:17px;margin-bottom:14px}.how{font-size:15px}.meter{bottom:300px}}
+@media (max-width:480px){.board{left:12px;transform:none}.board small{display:none}}
+@media (max-height:480px){.meter{bottom:10%}h1{font-size:40px}.pad .i{right:200px;bottom:30px}}
+@media (prefers-reduced-motion:reduce){.call.on{animation-timing-function:step-end}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Rooftop soccer match"></canvas>
+<div id="hud" hidden>
+  <div class="board" aria-live="off"><div class="r"><small>RAC</small><span id="s0">0</span></div><time id="clock">3:00</time><div class="p"><small>PIG</small><span id="s1">0</span></div></div>
+  <div class="items a" id="i0"></div><div class="items b" id="i1"></div>
+  <div class="meter" id="meter" hidden><div class="bar"><i class="y" id="y2"></i><i class="g" id="g2"></i><i class="y" id="y1"></i><i class="g" id="g1"></i><i class="mk" id="mk" hidden></i><i class="n" id="needle"></i></div><span id="meterText"></span></div>
+  <div class="hint" id="hint" hidden></div>
+  <div class="pad" id="pad" hidden><div class="stick"><i></i></div><button class="q" data-k="pass">Pass</button><button class="s" data-k="shoot">Shoot</button><button class="h" data-k="act">Hit</button><button class="l" data-k="lob">Lob</button><button class="i" data-k="item">Item</button></div>
+</div>
+<div class="call" id="call" role="status"></div>
+<div class="sys"><button id="mute" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8v4h3l4 3V5L6 8z"/><path id="waves" d="M13 7.5a4 4 0 010 5M15.5 5a8 8 0 010 10"/></svg></button><button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 4h3.5v12H5zM11.5 4H15v12h-3.5z"/></svg></button></div>
+
+<section class="veil" id="title"><div class="menu">
+  <h1>Rooftop Ruckus</h1>
+  <p>Raccoons against pigeons in a five-a-side match with no referee. The keepers are vending machines.</p>
+  <fieldset class="row" data-opt="mode"><legend>Play as</legend><button class="r" data-v="0">Raccoons</button><button class="p" data-v="1">Pigeons</button><button data-v="2">Two players</button></fieldset>
+  <fieldset class="row" data-opt="level"><legend>Opponent</legend><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></fieldset>
+  <fieldset class="row" data-opt="minutes"><legend>Minutes</legend><button data-v="2">2</button><button data-v="3">3</button><button data-v="5">5</button></fieldset>
+  <button class="go" id="play">Kick off</button><button class="alt" id="howBtn">How to play</button>
+  <br><a class="back" href="/">Back to joeferber.com</a>
+</div></section>
+
+<section class="veil solid" id="how" hidden><div class="menu how">
+  <h2>How to play</h2>
+  <table id="keys"></table>
+  <ul>
+    <li><b>One-touch.</b> Press pass or shoot while a pass is on its way. Press as the ring closes and turns green for a perfect touch.</li>
+    <li><b>Perfect pass, then shoot.</b> Time slows down and the shot is very hard to save.</li>
+    <li><b>Skyline Shot.</b> In the other half, hold shoot with your captain past a full charge. Stop the needle on green twice and it counts for two goals. A hit during the windup ends it.</li>
+    <li><b>Sprinting</b> pushes the ball further ahead, so it's easier to lose.</li>
+    <li><b>Hitting</b> someone who doesn't have the ball gives their team an item. The rail is live, so knock people into it.</li>
+    <li><b>Items.</b> The bin lid bounces off the rail, the mop water is a trap you drop behind you, the espresso makes you fast and hard to stop, the alarm clock goes off after a second, and the magnet pulls the ball to you.</li>
+    <li><b>Tied at the end?</b> Next goal wins.</li>
+  </ul>
+  <button class="go" id="howClose">Got it</button>
+</div></section>
+<section class="veil solid" id="paused" hidden><div class="menu"><h2>Paused</h2><button class="go" id="resume">Resume</button><button class="alt" id="pauseHow">How to play</button> <button class="alt" id="quit">End match</button></div></section>
+<section class="veil" id="over" hidden><div class="menu end"><h2 id="overH"></h2><table id="overT"></table><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Change teams</button></div></section>
+<section class="veil solid" id="nogl" hidden><div class="menu"><h2>This needs WebGL</h2><p>Your browser couldn't start 3D graphics. Try turning on hardware acceleration, or open the page in another browser.</p><a class="back" href="/">Back to joeferber.com</a></div></section>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>

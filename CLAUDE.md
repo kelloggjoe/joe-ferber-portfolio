@@ -10,6 +10,7 @@ Static site served by GitHub Pages from `main`. There's no build step. Each page
 - `planet/`: Planet sandbox (`lib/physics.js` is the physics, tested in `_tests/planet.test.mjs`; `lib/view.js` and `lib/shaders.js` draw it; design notes in `_docs/planet-design.md`). Imports carry `?v=`; bump them all together.
 - `apartment/`: 3D walkthrough of Joe's Miami apartment. It is generated: edit `_tools/apartment/index.html` and run `python3 _tools/apartment/build.py`. Smoke test `_tools/apartment/check.cjs`; design notes and Joe's layout decisions in `_docs/apartment-design.md`.
 - `rally-park/`: Rally Park, an arcade baseball game. Its source is `index.html` in `kelloggjoe/rally-park`, one self-contained file (three.js, fonts and CC0 crowd sounds inlined). Edit it there. The only site change is the `<head>` meta block, so to update the site, copy the file in and put that block back.
+- `rooftop-ruckus/`: Rooftop Ruckus, a five-a-side arcade soccer game (`lib/sim.js` is the match engine, tested in `_tests/ruckus.test.mjs`; `lib/view.js` draws it with the three.js copy in `apartment/vendor/`). Imports carry `?v=`; bump them all together.
 - `weather/`: Chicago weather as a live painting (`lib/` is the engine, tested in `_tests/weather.test.mjs`; design notes in `_docs/weather-design.md`)
 
 ## Merging
