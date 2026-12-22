@@ -1,10 +1,10 @@
 // The players. Everyone faces +x and is built from simple shapes hung on a small skeleton, then merged into one mesh.
-import { T, COLORS, add, glow, pivot, rig, fur, shiny, shirt, rbox, pill } from './kit.js?v=14';
+import { T, COLORS, add, glow, pivot, rig, fur, shiny, shirt, rbox, pill } from './kit.js?v=15';
 const NIGHT = 0x23262f, CREAM = 0xffffff, RED = 0xf52232, BLUE = 0x175cff, NAVY = 0x101d45, STEEL = 0xaeb8c8, JET = 0x14171f, CYAN = 0x00d8ff, SY = .62, PI = Math.PI;
 // Kits: main colour, darker panels, shorts
 const KIT = [[COLORS[0], 0xb3101f, JET], [COLORS[1], 0x0d3fc0, NAVY]];
 const print = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }); };
-const number = (n, dark) => new T.Mesh(new T.PlaneGeometry(.44, .44), print(128, 128, x => { x.font = '900 104px Impact, "Arial Black", sans-serif'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 12; x.strokeStyle = dark; x.fillStyle = '#ffffff'; x.strokeText(n, 64, 102); x.fillText(n, 64, 102); }));
+const number = (n, dark) => new T.Mesh(new T.PlaneGeometry(.44, .44), print(128, 128, x => { x.font = '400 88px Ruckus, Impact, "Arial Black", sans-serif'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 12; x.strokeStyle = dark; x.fillStyle = '#ffffff'; x.strokeText(n, 64, 96, 116); x.fillText(n, 64, 96, 116); }));
 // Joint tree: hips carry the legs and spine, the spine carries head, arms and tail.
 function frame(hipY, legZ, armX, armY, armZ) {
   const g = new T.Group(), hips = pivot(g, 0, hipY, 0, true), spine = pivot(hips, 0, SY - hipY, 0, true), legs = [], arms = [];

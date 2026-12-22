@@ -1,10 +1,13 @@
-import { Match, METER, TEAMS } from './lib/sim.js?v=14';
-import { View } from './lib/view.js?v=14';
-import { Replay } from './lib/replay.js?v=14';
-import { Practice, DRILLS } from './lib/practice.js?v=14';
-import { icon } from './lib/icons.js?v=14';
-import * as input from './lib/input.js?v=14';
-import * as audio from './lib/audio.js?v=14';
+import { Match, METER, TEAMS } from './lib/sim.js?v=15';
+import { View } from './lib/view.js?v=15';
+import { Replay } from './lib/replay.js?v=15';
+import { Practice, DRILLS } from './lib/practice.js?v=15';
+import { icon } from './lib/icons.js?v=15';
+import * as input from './lib/input.js?v=15';
+import * as audio from './lib/audio.js?v=15';
+
+// The court, shirts and sign are painted once, so the typeface has to be here first.
+await Promise.race([Promise.all([document.fonts.load('40px Ruckus'), document.fonts.load('20px "Ruckus Small"')]).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
 
 const $ = id => document.getElementById(id), KEY = 'rooftop-ruckus', STEP = 1 / 120, SCREENS = ['title', 'setup', 'how', 'settings', 'paused', 'over'];
 const coarse = matchMedia('(pointer: coarse)').matches;
