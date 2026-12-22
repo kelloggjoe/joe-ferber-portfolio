@@ -1,10 +1,10 @@
-import { Match, METER, TEAMS } from './lib/sim.js?v=13';
-import { View } from './lib/view.js?v=13';
-import { Replay } from './lib/replay.js?v=13';
-import { Practice, DRILLS } from './lib/practice.js?v=13';
-import { icon } from './lib/icons.js?v=13';
-import * as input from './lib/input.js?v=13';
-import * as audio from './lib/audio.js?v=13';
+import { Match, METER, TEAMS } from './lib/sim.js?v=14';
+import { View } from './lib/view.js?v=14';
+import { Replay } from './lib/replay.js?v=14';
+import { Practice, DRILLS } from './lib/practice.js?v=14';
+import { icon } from './lib/icons.js?v=14';
+import * as input from './lib/input.js?v=14';
+import * as audio from './lib/audio.js?v=14';
 
 const $ = id => document.getElementById(id), KEY = 'rooftop-ruckus', STEP = 1 / 120, SCREENS = ['title', 'setup', 'how', 'settings', 'paused', 'over'];
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -38,21 +38,18 @@ function begin() {
   audio.start(); volumes(); call(''); const cup = kind === 'cup' ? CUP[opt.cup] : null, prac = kind === 'practice';
   M = new Match({ minutes: cup || prac ? 3 : +opt.minutes, level: cup ? cup.level : prac ? 'easy' : opt.level, humans: two() ? [true, true] : [me() === 0, me() === 1], practice: prac, items: !prac });
   view.cam3.side = two() ? 0 : me() ? -1 : 1; view.stage.theme(cup ? cup.roof : prac ? 'dawn' : opt.roof); audio.rain(view.stage.name === 'rain'); audio.place(view.stage.name); view.clear(); tape.clear(); $('tag').hidden = true; $('pad').style.opacity = ''; drills = prac ? new Practice(M, me()) : null; intro = prac ? 0 : 3.1; M.phaseT = Math.max(M.phaseT, prac ? 0 : 3.4);
-  acc = 0; overT = 0; for (const k in shown) delete shown[k]; $('drill').hidden = !prac; show('play'); if (intro) call('Raccoons v Pigeons', 1, cup ? `Rooftop Cup, round ${opt.cup + 1}` : ''); mark();
+  acc = 0; overT = 0; for (const k in shown) delete shown[k]; $('drill').hidden = !prac; show('play'); mark();
 }
 let callT;
-function call(text, small, sub) { const c = $('call'); c.className = 'call' + (small ? ' small' : ''); c.replaceChildren(text, ...(sub ? [Object.assign(document.createElement('span'), { textContent: sub })] : [])); if (text) { void c.offsetWidth; c.classList.add('on'); clearTimeout(callT); callT = setTimeout(() => c.classList.remove('on'), 1500); } }
+function call(text, small, tint = '') { const c = $('call'); c.className = 'call' + (small ? ' small' : ''); c.style.setProperty('--c', tint || 'var(--jet)'); c.textContent = text; if (text) { void c.offsetWidth; c.classList.add('on'); clearTimeout(callT); callT = setTimeout(() => c.classList.remove('on'), 1500); } }
 
 const mine = tm => M.humans[tm];
 function onEvent(e) {
   view.onEvent(e, M); if (state !== 'play') return; audio.play(e, M); const t = e.type;
-  if (t === 'goal') { if (e.team !== undefined) { const s = $('s' + e.team); s.classList.remove('up'); void s.offsetWidth; s.classList.add('up'); } call(e.pts === 2 ? 'Double goal!' : 'Goal!', 0, e.by ? e.by.name : e.team === undefined ? '' : 'Own goal'); input.rumble(1, 400); }
-  if (t === 'post' && e.near && e.v > 9) call('Off the post', 1);
-  if (t === 'overtime') call('Next goal wins');
-  if (t === 'super') { call(e.grade === 4 ? 'Perfect!' : 'Skyline Shot', 1); input.rumble(1, 260); }
-  if (t === 'denied') call('Denied', 1);
-  if (t === 'pass' && e.perfect && mine(e.p.team)) call('Perfect pass', 1);
-  if (t === 'shot' && mine(e.p.team)) { const trick = { overhead: 'Overhead kick', scissor: 'Scissor kick', header: 'Header' }[e.trick]; if (e.perfect || trick) call(e.perfect ? (trick ? 'Perfect ' + trick.toLowerCase() : 'Perfect strike') : trick, 1); input.rumble(.3 + e.power * .4, 90); }
+  if (t === 'goal') { if (e.team !== undefined) { const s = $('s' + e.team); s.classList.remove('up'); void s.offsetWidth; s.classList.add('up'); } call('Goal!', 0, e.team === undefined ? '' : e.team ? 'var(--blue)' : 'var(--red)'); input.rumble(1, 400); }
+  if (t === 'overtime') call('Next goal wins', 1);
+  if (t === 'super') input.rumble(1, 260);
+  if (t === 'shot' && mine(e.p.team)) input.rumble(.3 + e.power * .4, 90);
   if ((t === 'bighit' || t === 'zap' || t === 'tackle' || t === 'trade') && M.players.some(p => M.isHuman(p) && (p === e.p || p === e.v))) input.rumble(t === 'zap' ? 1 : .7, t === 'zap' ? 350 : 140);
   if (t === 'end') { overT = 2.6; call('Full time', 1); }
 }
@@ -109,7 +106,7 @@ function frame(now) {
   if (live || idle) {
     acc += dt; const ran = acc >= STEP; while (acc >= STEP) { if (acc < STEP * 2) mark(); M.step(STEP); acc -= STEP; } if (ran) input.used();
     const ev = M.drain(); for (const e of ev) onEvent(e);
-    if (live && drills) { const r = drills.events(ev); if (r === 'done') { call('Nice', 1); audio.play({ type: 'award' }); } if (drills.step(dt)) { call(''); finishPractice(); } }
+    if (live && drills) { const r = drills.events(ev); if (r === 'done') audio.play({ type: 'award' }); if (drills.step(dt)) { call(''); finishPractice(); } }
     if (live) { if (intro > 0) intro -= dt; if (overT > 0 && (overT -= dt) <= 0) over(); }
     if (live && !drills && opt.replays === 'on') { if (M.phase === 'play' || M.phase === 'goal' && M.phaseT > 2.3) tape.add(M, dt); else if (M.phase === 'goal' && M.phaseT < 1.7 && tape.n && tape.start(M, 3.3)) { hide('tag', false); $('pad').style.opacity = 0; view.cut(); } }
     if (state === 'title' && M.phase === 'end') M = demo();
