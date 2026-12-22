@@ -1,12 +1,12 @@
 // Draws a Match with three.js. Reads the engine's state and never changes it.
-import { L, W } from './sim.js?v=6';
-import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=6';
-import { Stage } from './stage.js?v=6';
-import { makePlayer } from './models.js?v=6';
-import { setup, pose } from './anim.js?v=6';
-import { Camera } from './camera.js?v=6';
+import { L, W } from './sim.js?v=7';
+import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=7';
+import { Stage } from './stage.js?v=7';
+import { makePlayer } from './models.js?v=7';
+import { setup, pose } from './anim.js?v=7';
+import { Camera } from './camera.js?v=7';
 export { COLORS };
-const HX = L / 2, N = 420, TRAIL = 30, WIDTH = [0, .16, .3, .34, .75], ALPHA = [0, .35, .7, .85, .95];
+const HX = L / 2, N = 420, TRAIL = 30, WIDTH = [0, .24, .42, .5, 1.05], ALPHA = [0, .35, .7, .85, .95];
 const TC = [0xffffff, 0xffffff, 0xffb35c, 0x6dff9c].map(c => new T.Color(c)), TEAM = COLORS.map(c => new T.Color(c)), RAINBOW = [0xff7b9c, 0xffe27a, 0x7dffa6, 0x7fd4ff];
 const colors = {}, col = c => c.isColor ? c : colors[c] ||= new T.Color(c);
 
@@ -47,7 +47,7 @@ export class View {
     this.arrows = COLORS.map(c => { const m = new T.Mesh(new T.ConeGeometry(.22, .34, 4), new T.MeshBasicMaterial({ color: c })); m.rotation.x = Math.PI; s.add(m); return m; });
     this.waves = [0, 1, 2, 3].map(() => { const m = ring(.86, 1, 0xffffff); m.visible = false; m.life = 0; return m; });
     this.charge = new T.Group(); this.chBg = new T.Mesh(geo.b, glow(0x1a1f26)); this.chBg.scale.set(1.7, .24, .02); this.chFg = new T.Mesh(geo.b, glow(0xffffff)); this.charge.add(this.chBg, this.chFg); s.add(this.charge);
-    const G = new T.BufferGeometry(), ix = []; G.setAttribute('position', new T.BufferAttribute(new Float32Array(TRAIL * 6), 3)); G.setAttribute('color', new T.BufferAttribute(new Float32Array(TRAIL * 8), 4)); for (let i = 0; i < TRAIL - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); G.setIndex(ix);
+    const G = new T.BufferGeometry(), ix = []; G.setAttribute('position', new T.BufferAttribute(new Float32Array(TRAIL * 9), 3)); G.setAttribute('color', new T.BufferAttribute(new Float32Array(TRAIL * 12), 4)); for (let i = 0; i < TRAIL - 1; i++) for (const k of [0, 1]) ix.push(i * 3 + k, i * 3 + k + 1, i * 3 + k + 3, i * 3 + k + 1, i * 3 + k + 4, i * 3 + k + 3); G.setIndex(ix);
     this.ribbon = new T.Mesh(G, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide })); this.ribbon.frustumCulled = false; s.add(this.ribbon); this.hist = Array.from({ length: TRAIL }, () => new Float32Array(4));
     this.ballGlow = halo(0, 0, 0, 3, 0xffffff, .8); this.aura = halo(0, 0, 0, 6, 0xffffff, .6); s.add(this.ballGlow, this.aura);
     this.bolt = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(360), 3)), new T.LineBasicMaterial({ color: 0xfff3c4 })); this.bolt.frustumCulled = false; s.add(this.bolt);
@@ -123,7 +123,7 @@ export class View {
     const tc = lvl === 4 ? TEAM[b.shot ? b.shot.team : 0] : TC[lvl], P = this.ribbon.geometry.attributes.position, C = this.ribbon.geometry.attributes.color, side = this.v, eye = this.e;
     for (let i = 0; i < TRAIL; i++) {
       const h = H[i], g = H[Math.min(i + 1, TRAIL - 1)], f = 1 - i / (TRAIL - 1), on = h[3] && i < TRAIL - 1 && Math.hypot(h[0] - g[0], h[2] - g[2]) < 3; side.set(h[0] - g[0], h[1] - g[1], h[2] - g[2]); eye.set(h[0], h[1], h[2]).sub(this.cam.position); side.cross(eye); if (side.lengthSq() < 1e-6) side.set(0, 1, 0); side.setLength(WIDTH[lvl] * f);
-      for (let k = -1; k < 2; k += 2) { const j = i * 2 + (k > 0 ? 1 : 0); P.setXYZ(j, h[0] + side.x * k, h[1] + side.y * k, h[2] + side.z * k); C.setXYZW(j, tc.r, tc.g, tc.b, on ? f * ALPHA[lvl] : 0); }
+      for (let k = -1; k < 2; k++) { const j = i * 3 + k + 1, mid = k === 0, w = mid ? .45 : 0; P.setXYZ(j, h[0] + side.x * k, h[1] + side.y * k, h[2] + side.z * k); C.setXYZW(j, tc.r + (1 - tc.r) * w * f, tc.g + (1 - tc.g) * w * f, tc.b + (1 - tc.b) * w * f, on && mid ? f * ALPHA[lvl] : 0); }
     }
     P.needsUpdate = C.needsUpdate = true; this.ballGlow.position.copy(this.ball.position); this.ballGlow.material.color.copy(tc); this.ballGlow.scale.setScalar(lvl === 4 ? 5 : 2.6);
   }

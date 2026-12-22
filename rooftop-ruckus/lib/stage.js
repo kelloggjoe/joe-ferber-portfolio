@@ -1,10 +1,10 @@
 // The rooftop: court, rail, goals, skyline, crowd and weather. Everything that never moves is merged into a few meshes.
-import { L, W, GOAL_W, GOAL_H, CORNER, NET } from './sim.js?v=6';
-import { T, COLORS, geo, add, glow, mat, toon, paint, gather, pivot, softDot, halo } from './kit.js?v=6';
+import { L, W, GOAL_W, GOAL_H, CORNER, NET } from './sim.js?v=7';
+import { T, COLORS, geo, add, glow, mat, toon, paint, gather, pivot, softDot, halo } from './kit.js?v=7';
 const HX = L / 2, HZ = W / 2;
 export const THEMES = {
   dusk: { sky: ['#0b1c2c', '#17384a', '#3f6473', '#c98a62', '#f0b06a', '#6b5a52'], fog: 0x4a6270, hemi: [0xbfe3f2, 0x7a4a3a, 1.7], sun: [0xffd9a8, 2.6, -16, 34, 20], court: 0xffffff, city: 0xffffff, moon: 1, stars: .6, rain: 0 },
-  rain: { sky: ['#070d18', '#0d1a2c', '#1b2e44', '#31485e', '#3d5268', '#222b38'], fog: 0x22344a, hemi: [0x9fc4ee, 0x3a3448, 1.55], sun: [0xb9d4ff, 1.9, 14, 34, 18], court: 0x9aa9c8, city: 0x8ea6cc, moon: 0, stars: 0, rain: 1 },
+  rain: { sky: ['#070d18', '#0d1a2c', '#1b2e44', '#31485e', '#3d5268', '#222b38'], fog: 0x22344a, hemi: [0xc2d6ee, 0x4a4250, 1.7], sun: [0xd3e2ff, 1.9, 14, 34, 18], court: 0x9aa9c8, city: 0x8ea6cc, moon: 0, stars: 0, rain: 1 },
   dawn: { sky: ['#5c86a8', '#8fb0bd', '#d8b8a4', '#f4b183', '#ffd9a0', '#a58673'], fog: 0xd9b7a0, hemi: [0xffeedd, 0x9a6a58, 2], sun: [0xffe2b8, 3, 20, 26, 22], court: 0xfff0e2, city: 0xffd9c4, moon: 0, stars: 0, rain: 0 },
 };
 function court() {
@@ -12,6 +12,8 @@ function court() {
   x.fillStyle = '#b05a44'; x.fillRect(0, 0, 2048, 1184);
   for (let i = 0; i < 13; i++) if (i % 2) { x.fillStyle = 'rgba(70,15,10,.13)'; x.fillRect(i * 4 * s, 0, 4 * s, 1184); }
   for (let i = 0; i < 5000; i++) { x.fillStyle = `rgba(${i % 2 ? '255,220,180' : '40,10,5'},.05)`; x.fillRect(Math.random() * 2048, Math.random() * 1184, 3 + Math.random() * 14, 2); }
+  // painted goal areas and centre spot
+  for (const d of [-1, 1]) { x.fillStyle = d < 0 ? 'rgba(242,160,40,.2)' : 'rgba(60,130,190,.26)'; x.beginPath(); x.arc(X(d * HX), Z(0), 8 * s, 0, 7); x.fill(); } x.fillStyle = 'rgba(60,14,10,.16)'; x.beginPath(); x.arc(X(0), Z(0), 5 * s, 0, 7); x.fill();
   x.strokeStyle = '#f3e6cb'; x.lineWidth = 7; x.lineCap = 'round';
   const line = (...p) => { x.beginPath(); x.moveTo(X(p[0]), Z(p[1])); for (let i = 2; i < p.length; i += 2) x.lineTo(X(p[i]), Z(p[i + 1])); x.stroke(); };
   line(0, -HZ, 0, HZ); x.beginPath(); x.arc(X(0), Z(0), 5 * s, 0, 7); x.stroke();
@@ -20,6 +22,7 @@ function court() {
     x.save(); x.translate(X(d * 13), Z(0)); x.rotate(-d * Math.PI / 2); x.fillStyle = d < 0 ? 'rgba(242,174,46,.34)' : 'rgba(89,183,232,.34)'; x.font = '900 200px Impact, "Arial Black", sans-serif'; x.textAlign = 'center'; x.fillText(d < 0 ? 'ALLEY' : 'LEDGE', 0, 70); x.restore(); }
   x.globalCompositeOperation = 'source-atop'; // scuffs through the paint, and light falling off toward the edges
   for (let i = 0; i < 900; i++) { const a = Math.random() * 2048, b = Math.random() * 1184; x.strokeStyle = `rgba(${i % 3 ? '150,70,52' : '90,36,26'},${.12 + Math.random() * .25})`; x.lineWidth = 1 + Math.random() * 3; x.beginPath(); x.moveTo(a, b); x.lineTo(a + (Math.random() - .5) * 60, b + (Math.random() - .5) * 24); x.stroke(); }
+  for (let i = 0; i < 7; i++) for (const b of [70, 1114]) { const a = 170 + i * 285, q = x.createRadialGradient(a, b, 0, a, b, 230); q.addColorStop(0, 'rgba(255,206,130,.2)'); q.addColorStop(1, 'rgba(255,206,130,0)'); x.fillStyle = q; x.fillRect(a - 230, b - 230, 460, 460); } // under the string lights
   const v = x.createRadialGradient(1024, 520, 260, 1024, 592, 1250); v.addColorStop(0, 'rgba(255,214,160,.16)'); v.addColorStop(.55, 'rgba(255,214,160,0)'); v.addColorStop(1, 'rgba(24,10,20,.42)'); x.fillStyle = v; x.fillRect(0, 0, 2048, 1184);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }

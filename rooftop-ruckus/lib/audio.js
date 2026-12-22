@@ -1,6 +1,6 @@
 // Sound effects are synthesised here, the music lives in music.js. No audio files.
-import { Music } from './music.js?v=6';
-let ac, out, song, bus, fx, crowd, room, noiseBuf, dst, pans, on = true, vm = 2, vf = 2, scene_ = 'menu', calmT = 0, calm = 0;
+import { Music } from './music.js?v=7';
+let ac, out, song, bus, fx, crowd, wet, wetOn = false, noiseBuf, dst, pans, on = true, vm = 2, vf = 2, scene_ = 'menu', calmT = 0, calm = 0;
 const LV = [0, .45, .75, 1.1], hz = n => 440 * 2 ** ((n - 69) / 12);
 export function start() {
   if (ac) { if (ac.state !== 'running') ac.resume(); return; }
@@ -11,8 +11,10 @@ function build(c, dest) {
   noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   bus = c.createGain(); bus.gain.value = .42 * LV[vm]; bus.connect(out); song = new Music(c, bus, noiseBuf); song.set(scene_);
   fx = c.createGain(); fx.gain.value = LV[vf]; fx.connect(out); dst = fx; pans = [-.55, -.28, 0, .28, .55].map(v => { const p = c.createStereoPanner(); p.pan.value = v; p.connect(fx); return p; });
+  wet = c.createGain(); wet.gain.value = wetOn ? .03 : 0; wet.connect(fx); { const n = c.createBufferSource(), h = c.createBiquadFilter(); n.buffer = noiseBuf; n.loop = true; h.type = 'highpass'; h.frequency.value = 3200; n.connect(h).connect(wet); n.start(); }
   crowd = c.createGain(); crowd.gain.value = .02; crowd.connect(fx); for (const [f, q, g] of [[520, .7, 1], [1150, 1.4, .5]]) { const n = c.createBufferSource(), b = c.createBiquadFilter(), v = c.createGain(); n.buffer = noiseBuf; n.loop = true; n.playbackRate.value = q; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; v.gain.value = g; n.connect(b).connect(v).connect(crowd); n.start(); }
 }
+export function rain(v) { wetOn = v; if (wet) wet.gain.setTargetAtTime(v ? .03 : 0, ac.currentTime, .6); }
 export function mute(m) { on = !m; if (out) out.gain.setTargetAtTime(on ? .7 : 0, ac.currentTime, .03); }
 export function volume(m, f) { vm = m; vf = f; if (bus) { bus.gain.setTargetAtTime(.42 * LV[m], ac.currentTime, .05); fx.gain.setTargetAtTime(LV[f], ac.currentTime, .05); } }
 export function scene(s) { scene_ = s; if (song) { song.set(s); if (s !== 'match') { song.hot = false; crowd.gain.setTargetAtTime(s === 'menu' ? .012 : .006, ac.currentTime, .3); calm = 0; } } }
@@ -55,6 +57,8 @@ export function play(e, M) {
     case 'whistle': tone(2300, 2250, .22, 'square', .07); tone(2380, 2330, .22, 'square', .05); break;
     case 'overtime': brass([[59, 63, 66], [59, 63, 66], [63, 66, 71]], .16, .14); break;
     case 'ui': tone(700, 880, .05, 'triangle', .16); break;
+    case 'win': brass([[64, 67, 71], [67, 71, 74], [69, 72, 76], [71, 76, 79]], .15, .13); roar(.16, 2); break;
+    case 'lose': brass([[64, 67, 71], [62, 66, 69], [59, 62, 67], [57, 60, 64]], .24, .2, .08); break;
     case 'cup': brass([[67, 71, 74], [67, 71, 74], [69, 72, 76], [71, 74, 79], [74, 79, 83]], .19, .17, .12); roar(.2, 4); break;
     case 'end': song.hot = false; for (const d of [0, .3, .6]) tone(2300, 2200, d === .6 ? .6 : .2, 'square', .1, t + d); roar(.2, 2); break;
     case 'goal': roar(.26, 2.4); hiss(420, .5, .5); brass(e.pts === 2 ? [[64, 67, 71], [66, 69, 74], [67, 71, 76], [71, 76, 79]] : [[64, 67, 71], [64, 67, 71], [67, 71, 76]], .13, .12); if (e.team !== undefined) { voice(e.team, true, t + .45); voice(e.team, true, t + .95); } break;
@@ -62,6 +66,6 @@ export function play(e, M) {
 }
 // Used by checks: renders seconds of a scene to a buffer so levels can be measured without speakers.
 export async function measure(s, seconds, events = [], hot = false) {
-  const keep = [ac, out, song, bus, fx, crowd, noiseBuf, dst, pans], c = new OfflineAudioContext(2, 44100 * seconds, 44100); ac = { __proto__: c }; scene_ = s; let clock = 0; const C = new Proxy(c, { get: (o, k) => k === 'currentTime' ? clock : k === 'state' ? 'running' : typeof o[k] === 'function' ? o[k].bind(o) : o[k] }); ac = C; build(C, c.destination); song.set(s); song.hot = hot;
-  for (clock = 0; clock < seconds - .3; clock += .1) { song.tick(); while (events.length && events[0][0] <= clock) play(events.shift()[1]); } const b = await c.startRendering(); [ac, out, song, bus, fx, crowd, noiseBuf, dst, pans] = keep; return b;
+  const keep = [ac, out, song, bus, fx, crowd, wet, noiseBuf, dst, pans], c = new OfflineAudioContext(2, 44100 * seconds, 44100); ac = { __proto__: c }; scene_ = s; let clock = 0; const C = new Proxy(c, { get: (o, k) => k === 'currentTime' ? clock : k === 'state' ? 'running' : typeof o[k] === 'function' ? o[k].bind(o) : o[k] }); ac = C; build(C, c.destination); song.set(s); song.hot = hot;
+  for (clock = 0; clock < seconds - .3; clock += .1) { song.tick(); while (events.length && events[0][0] <= clock) play(events.shift()[1]); } const b = await c.startRendering(); [ac, out, song, bus, fx, crowd, wet, noiseBuf, dst, pans] = keep; return b;
 }
