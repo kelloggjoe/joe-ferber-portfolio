@@ -1,5 +1,5 @@
 // All camera work lives here: play, the Skyline Shot, goals, replays, the walk-on and the menus.
-import { T } from './kit.js?v=13';
+import { T } from './kit.js?v=14';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 export class Camera {
   constructor(calm) { this.calm = calm; this.cam = new T.PerspectiveCamera(36, 1, .5, 260); this.look = new T.Vector3(); this.pos = new T.Vector3(0, 16, 24); this.P = new T.Vector3(); this.K = new T.Vector3(); this.shake = 0; this.lead = 0; this.shot = null; this.st = 0; this.snap = true; this.side = 0; }
@@ -30,15 +30,15 @@ export class Camera {
     if (M.meter && !(M.cine > 0)) k = 0;
     if (M.cine > 0 && M.meter) { const p = M.meter.p, d = M.dir(p.team), h = p.h || 0, u = 1 - M.cine, a = (d > 0 ? Math.PI : 0) + .5 + (this.calm ? 0 : ease(u) * Math.PI * 2); P.set(p.x + Math.cos(a) * 6, h + 1, p.z + Math.sin(a) * 6); K.set(p.x, h + 1.2, p.z); cut = true; fov = 44; }
     else if (b.shot && b.shot.super && M.phase === 'play') { const s = Math.sign(b.vx) || 1; k = 10; P.set(b.x - s * 9, 5.2, b.z * .8 + 8); K.set(b.x + s * 5, 1.4, b.z); }
-    else if (M.phase === 'goal') { const s = Math.sign(b.x) || 1, q = M.scorer; k = 3.4; if (q && Math.abs(q.x) < HALF) { P.set(clamp(q.x + s * 3, -33, 33), 3.6, q.z + 9.5); K.set(q.x, 1.5, q.z); } else { P.set(s * 26, 7, 14); K.set(s * 37, 1.6, 0); } }
+    else if (M.phase === 'goal') { const s = Math.sign(b.x) || 1, q = M.scorer; k = 3.4; if (q && Math.abs(q.x) < HALF) { P.set(clamp(q.x + s * 3, -33, 33), 3.8, q.z + (tall ? 15 : 13)); K.set(q.x, 2.5, q.z); } else { P.set(s * 26, 7, 14); K.set(s * 37, 1.6, 0); } }
     this.go(P, K, dt, k, cut, fov);
   }
   go(P, K, dt, k, cut, fov) { const e = cut || this.snap ? 1 : 1 - Math.exp(-dt * k); this.pos.lerp(P, e); this.look.lerp(K, this.snap ? 1 : Math.min(1, e * 1.15)); this.fov(this.snap ? fov : this.cam.fov + (fov - this.cam.fov) * (1 - Math.exp(-dt * 4))); this.snap = false; this.apply(dt); }
   // A sweep over the rooftop, then each captain.
   walkOn(M, s, tall) {
     this.fov(this.base); if (s < 1.15) { const u = s / 1.15; this.pos.set(-20 + u * 9, 13 - u * 4, 24 - u * 3); this.look.set(-4 + u * 5, 2, -4); return; }
-    const second = s > 1.95, p = M.players[second ? 5 : 0], u = (s - (second ? 1.95 : 1.15)) / .8, f = p.face, r = (tall ? 6.6 : 5) - u * .6, a = f + (second ? -1 : 1) * (1.15 + u * .14);
-    this.pos.set(p.x + Math.cos(a) * r, 1.5, p.z + Math.sin(a) * r); this.look.set(p.x, 1.55, p.z); 
+    const second = s > 1.95, p = M.players[second ? 5 : 0], u = (s - (second ? 1.95 : 1.15)) / .8, f = p.face, r = (tall ? 7.6 : 6.4) - u * .6, a = f + (second ? -1 : 1) * (1.15 + u * .14);
+    this.pos.set(p.x + Math.cos(a) * r, 1.5, p.z + Math.sin(a) * r); this.look.set(p.x, 1.85, p.z);
   }
   replay(M, dt, tall) {
     const b = M.ball, R = M.replay, s = R.side, P = this.P, K = this.K, kind = R.kind % 3; 

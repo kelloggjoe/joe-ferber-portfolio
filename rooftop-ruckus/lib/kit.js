@@ -1,7 +1,7 @@
 // Shared drawing parts: materials, primitive shapes, and the merger that turns many shapes into one draw call.
 import * as T from '../../apartment/vendor/three/three.module.min.js';
 export { T };
-export const COLORS = [0xf2ae2e, 0x59b7e8];
+export const COLORS = [0xf52232, 0x175cff];
 // Light falls off in three soft-edged bands rather than hard steps.
 const ramp = (() => { const n = 64, a = new Uint8Array(n * 4), st = (u, e) => { u = Math.max(0, Math.min(1, (u - e) / .05 + .5)); return u * u * (3 - 2 * u); }; for (let i = 0; i < n; i++) { const u = i / (n - 1), v = 104 + 74 * st(u, .4) + 77 * st(u, .7); a.set([v, v, v, 255], i * 4); } const t = new T.DataTexture(a, n, 1); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; })();
 const cache = {};
@@ -29,11 +29,11 @@ skin.onBeforeCompile = sh => {
   sh.vertexShader = 'attribute float tp; varying float vTp; varying vec3 vAt;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTp = tp; vAt = position;');
   sh.fragmentShader = ('varying float vTp; varying vec3 vAt;\nfloat hsh(vec3 p){ p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\nfloat nse(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(hsh(i), hsh(i + vec3(1, 0, 0)), f.x), mix(hsh(i + vec3(0, 1, 0)), hsh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hsh(i + vec3(0, 0, 1)), hsh(i + vec3(1, 0, 1)), f.x), mix(hsh(i + vec3(0, 1, 1)), hsh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }\n' + sh.fragmentShader)
     // streaks in fur and feathers, a faint weave in cloth, and everything a little darker low down
-    .replace('#include <color_fragment>', '#include <color_fragment>\nif (vTp > .5 && vTp < 1.5) diffuseColor.rgb *= .84 + .32 * smoothstep(.25, .75, nse(vAt * vec3(26., 9., 26.))); else if (vTp < .5 || vTp > 2.5) diffuseColor.rgb *= .97 + .05 * nse(vAt * 14.);\nif (vTp > 2.5) { float e = fwidth(vAt.y), y = vAt.y; float h = smoothstep(.028 + e, .028 - e, abs(y - 1.)) + smoothstep(.013 + e, .013 - e, abs(y - .93)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.87, .83, .73), clamp(h, 0., 1.)); }\ndiffuseColor.rgb *= mix(.78, 1., smoothstep(.0, .75, vAt.y));')
+    .replace('#include <color_fragment>', '#include <color_fragment>\nif (vTp > .5 && vTp < 1.5) diffuseColor.rgb *= .84 + .32 * smoothstep(.25, .75, nse(vAt * vec3(26., 9., 26.))); else if (vTp < .5 || vTp > 2.5) diffuseColor.rgb *= .97 + .05 * nse(vAt * 14.);\nif (vTp > 2.5) { float e = fwidth(vAt.y), y = vAt.y; float h = smoothstep(.028 + e, .028 - e, abs(y - 1.)) + smoothstep(.013 + e, .013 - e, abs(y - .93)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.), clamp(h, 0., 1.)); }\ndiffuseColor.rgb *= mix(.78, 1., smoothstep(.0, .75, vAt.y));')
     .replace('#include <opaque_fragment>', `vec3 vw = normalize(vViewPosition); float rim = pow(1. - clamp(dot(vw, normal), 0., 1.), 3.);
 #if NUM_DIR_LIGHTS > 0
-      vec3 sd = directionalLights[0].direction; float nl = dot(normal, sd); outgoingLight *= mix(vec3(.9, .87, 1.1), vec3(1.03, 1.01, .97), smoothstep(-.1, .45, nl));
-      if (vTp > 1.5 && vTp < 2.5) outgoingLight += vec3(1., .96, .88) * smoothstep(.93, .965, dot(normal, normalize(sd + vw))) * .7;
+      vec3 sd = directionalLights[0].direction; float nl = dot(normal, sd); outgoingLight *= mix(vec3(.9, .91, 1.08), vec3(1.02), smoothstep(-.1, .45, nl));
+      if (vTp > 1.5 && vTp < 2.5) outgoingLight += vec3(1.) * smoothstep(.93, .965, dot(normal, normalize(sd + vw))) * .7;
       else outgoingLight += directionalLights[0].color * smoothstep(.3, .62, rim) * smoothstep(-.2, .5, nl) * .1;
 #endif
       outgoingLight += vec3(.42, .62, .8) * smoothstep(.35, .6, rim) * .42;
