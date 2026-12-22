@@ -1,6 +1,6 @@
 // The rooftop: court, rail, goals, skyline, crowd and weather. Everything that never moves is merged into a few meshes.
-import { L, W, GOAL_W, GOAL_H, CORNER, NET } from './sim.js?v=14';
-import { T, COLORS, geo, add, glow, mat, toon, paint, gather, pivot, softDot, halo } from './kit.js?v=14';
+import { L, W, GOAL_W, GOAL_H, CORNER, NET } from './sim.js?v=15';
+import { T, COLORS, geo, add, glow, mat, toon, paint, gather, pivot, softDot, halo } from './kit.js?v=15';
 const HX = L / 2, HZ = W / 2;
 export const THEMES = {
   dusk: { sky: ['#070b1c', '#101d45', '#1538a0', '#2b62ff', '#f52232', '#101d45'], fog: 0x14224e, hemi: [0xdfe8ff, 0x3a4260, 2], sun: [0xffffff, 2.5, -16, 34, 20], court: 0xffffff, city: 0xffffff, moon: 1, stars: .7, rain: 0 },
@@ -29,7 +29,7 @@ function court() {
   for (const d of [-1, 1]) { line(d * HX, -BZ, d * (HX - BOX), -BZ, d * (HX - BOX), BZ, d * HX, BZ); x.beginPath(); x.ellipse(X(d * (HX - BOX)), Z(0), 3.8 * s, 4.4 * s, 0, d < 0 ? -Math.PI / 2 : Math.PI / 2, d < 0 ? Math.PI / 2 : Math.PI * 1.5); x.stroke(); line(d * (HX - .05), -HZ, d * (HX - .05), HZ);
     x.save(); x.lineWidth = 5; x.strokeRect(X(d > 0 ? HX - 5 : -HX), Z(-5.6), 5 * s, 11.2 * s); x.fillStyle = '#ffffff'; x.beginPath(); x.arc(X(d * (HX - 9.4)), Z(0), .24 * s, 0, 7); x.fill(); x.restore();
     for (const e of [-1, 1]) { x.beginPath(); x.arc(X(d * (HX - CORNER)), Z(e * (HZ - CORNER)), (CORNER - .7) * s, Math.atan2(e, d) - .42, Math.atan2(e, d) + .42); x.lineWidth = 5; x.stroke(); x.lineWidth = 7; }
-    x.save(); x.translate(X(d * 17), Z(0)); x.rotate(d * Math.PI / 2); x.transform(1, 0, -.2, 1, 0, 0); x.fillStyle = 'rgba(255,255,255,.3)'; x.font = '900 135px Impact, "Arial Black", sans-serif'; x.textAlign = 'center'; x.fillText(d < 0 ? 'ALLEY' : 'LEDGE', 0, 48); x.restore(); }
+    x.save(); x.translate(X(d * 17), Z(0)); x.rotate(d * Math.PI / 2); x.transform(1, 0, -.2, 1, 0, 0); x.fillStyle = 'rgba(255,255,255,.3)'; x.font = '400 118px Ruckus, Impact, "Arial Black", sans-serif'; x.textAlign = 'center'; x.fillText(d < 0 ? 'ALLEY' : 'LEDGE', 0, 48); x.restore(); }
   x.globalCompositeOperation = 'source-atop'; // scuffs through the paint, and light falling off toward the edges
   for (let i = 0; i < 1200; i++) { const a = Math.random() * CW, b = Math.random() * CH; x.strokeStyle = `rgba(${i % 3 ? '74,82,102' : '30,34,46'},${.1 + Math.random() * .2})`; x.lineWidth = 1 + Math.random() * 3; x.beginPath(); x.moveTo(a, b); x.lineTo(a + (Math.random() - .5) * 60, b + (Math.random() - .5) * 24); x.stroke(); }
   for (let i = 0; i < 9; i++) for (const b of [60, CH - 60]) { const a = 150 + i * 283, q = x.createRadialGradient(a, b, 0, a, b, 220); q.addColorStop(0, 'rgba(220,235,255,.13)'); q.addColorStop(1, 'rgba(220,235,255,0)'); x.fillStyle = q; x.fillRect(a - 220, b - 220, 440, 440); } // under the string lights
@@ -106,7 +106,7 @@ export class Stage {
     this.moon = new T.Mesh(new T.CircleGeometry(6, 40), new T.MeshBasicMaterial({ color: 0xffffff, fog: false })); this.moon.position.set(52, 52, -120); this.moonGlow = halo(52, 52, -121, 46, 0xcfe0ff, .5); s.add(this.moon, this.moonGlow);
     const P = []; for (let i = 0; i < 160; i++) { const a = Math.random() * 6.3, e = .35 + Math.random() * 1.1; P.push(Math.cos(a) * Math.cos(e) * 180, Math.sin(e) * 180 - 20, Math.sin(a) * Math.cos(e) * 180); }
     this.stars = new T.Points(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(P, 3)), new T.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: .6, fog: false })); s.add(this.stars);
-    const n = document.createElement('canvas'); n.width = 1024; n.height = 256; const q = n.getContext('2d'); q.font = '900 170px Impact, "Arial Black", sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineJoin = 'round';
+    const n = document.createElement('canvas'); n.width = 1024; n.height = 256; const q = n.getContext('2d'); q.font = '400 176px Ruckus, Impact, "Arial Black", sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineJoin = 'round';
     for (const [w, k, b] of [[16, '#f52232', 46], [9, '#ff8a94', 18], [4, '#ffffff', 0]]) { q.lineWidth = w; q.strokeStyle = k; q.shadowColor = '#f52232'; q.shadowBlur = b; q.strokeText('RUCKUS', 512, 134); }
     const nt = new T.CanvasTexture(n); nt.colorSpace = T.SRGBColorSpace; this.neon = new T.Mesh(new T.PlaneGeometry(20, 5), new T.MeshBasicMaterial({ map: nt, transparent: true, depthWrite: false, fog: false })); this.neon.position.set(-3, 10.4, -HZ - 9); s.add(this.neon, halo(-3, 10.4, -HZ - 9.4, 24, 0xf52232, .28));
   }

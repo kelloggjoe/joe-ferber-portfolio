@@ -1,5 +1,5 @@
 // Item pictures for the scoreboard
-import { ITEM_NAMES } from './sim.js?v=14';
+import { ITEM_NAMES } from './sim.js?v=15';
 const P = {
   lid: '<ellipse cx="16" cy="18" rx="13" ry="7" fill="#93a0a9"/><ellipse cx="16" cy="16" rx="13" ry="7" fill="#c9d2d8"/><ellipse cx="16" cy="15" rx="8" ry="4" fill="#93a0a9"/><rect x="13" y="8" width="6" height="6" rx="2" fill="#4a555c"/>',
   puddle: '<ellipse cx="16" cy="25" rx="13" ry="4.5" fill="#9fe0ea"/><path d="M16 4l8 20H8z" fill="#f52232"/><path d="M15 11h2v7h-2zM15 20h2v2h-2z" fill="#090b10"/>',
