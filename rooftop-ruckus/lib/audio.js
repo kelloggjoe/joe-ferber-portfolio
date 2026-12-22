@@ -1,5 +1,5 @@
 // Sound effects are synthesised here, the music lives in music.js. No audio files.
-import { Music } from './music.js?v=10';
+import { Music } from './music.js?v=11';
 let ac, out, song, bus, fx, crowd, wet, wetOn = false, noiseBuf, dst, pans, on = true, vm = 2, vf = 2, scene_ = 'menu', roof_ = 'dusk', vary = 1, seen = {}, calmT = 0, calm = 0;
 const LV = [0, .45, .75, 1.1], hz = n => 440 * 2 ** ((n - 69) / 12);
 export function start() {
@@ -36,7 +36,7 @@ const GAP = { bounce: .07, thud: .08, bump: .12, wall: .08, clang: .08, bighit: 
 // how far the music drops and for how long
 const DIP = { goal: [.45, 1.6], super: [.35, .7], hold: [.12, .95], boom: [.5, .4], zap: [.6, .7], leap: [.6, .4], end: [.3, 1.5], meter: [.6, 1.4], overtime: [.4, .8] };
 export function play(e, M) {
-  if (!ac || ac.state !== 'running') return; const t = ac.currentTime, w = e.p || e.v || e.by || (e.x !== undefined ? e : null); dst = w ? pans[Math.max(0, Math.min(4, Math.round(w.x / 26 * 2 + 2)))] : fx;
+  if (!ac || ac.state !== 'running') return; const t = ac.currentTime, w = e.p || e.v || e.by || (e.x !== undefined ? e : null); dst = w ? pans[Math.max(0, Math.min(4, Math.round(w.x / 40 * 2 + 2)))] : fx;
   // The same sound twice at once is just louder, so repeats within a blink are dropped. Hits, kicks and bounces vary a little in pitch.
   if (GAP[e.type] && t - (seen[e.type] ?? -9) < GAP[e.type]) return; seen[e.type] = t; vary = LOOSE.has(e.type) ? .93 + Math.random() * .14 : 1; const d = DIP[e.type]; if (d) song.dip(...d);
   switch (e.type) {

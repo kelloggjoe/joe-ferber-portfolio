@@ -1,6 +1,6 @@
 // The rooftop: court, rail, goals, skyline, crowd and weather. Everything that never moves is merged into a few meshes.
-import { L, W, GOAL_W, GOAL_H, CORNER, NET } from './sim.js?v=10';
-import { T, COLORS, geo, add, glow, mat, toon, paint, gather, pivot, softDot, halo } from './kit.js?v=10';
+import { L, W, GOAL_W, GOAL_H, CORNER, NET } from './sim.js?v=11';
+import { T, COLORS, geo, add, glow, mat, toon, paint, gather, pivot, softDot, halo } from './kit.js?v=11';
 const HX = L / 2, HZ = W / 2;
 export const THEMES = {
   dusk: { sky: ['#0b1c2c', '#17384a', '#3f6473', '#c98a62', '#f0b06a', '#6b5a52'], fog: 0x4a6270, hemi: [0xbfe3f2, 0x7a4a3a, 1.7], sun: [0xffd9a8, 2.6, -16, 34, 20], court: 0xffffff, city: 0xffffff, moon: 1, stars: .6, rain: 0 },
@@ -8,22 +8,22 @@ export const THEMES = {
   dawn: { sky: ['#5c86a8', '#8fb0bd', '#d8b8a4', '#f4b183', '#ffd9a0', '#a58673'], fog: 0xd9b7a0, hemi: [0xffeedd, 0x9a6a58, 2], sun: [0xffe2b8, 3, 20, 26, 22], court: 0xfff0e2, city: 0xffd9c4, moon: 0, stars: 0, rain: 0 },
 };
 function court() {
-  const c = document.createElement('canvas'); c.width = 2048; c.height = 1184; const x = c.getContext('2d'), s = 2048 / L, X = v => (v + HX) * s, Z = v => (v + HZ) * s;
-  x.fillStyle = '#b05a44'; x.fillRect(0, 0, 2048, 1184);
-  for (let i = 0; i < 13; i++) if (i % 2) { x.fillStyle = 'rgba(70,15,10,.13)'; x.fillRect(i * 4 * s, 0, 4 * s, 1184); }
-  for (let i = 0; i < 5000; i++) { x.fillStyle = `rgba(${i % 2 ? '255,220,180' : '40,10,5'},.05)`; x.fillRect(Math.random() * 2048, Math.random() * 1184, 3 + Math.random() * 14, 2); }
-  // painted goal areas and centre spot
-  for (const d of [-1, 1]) { x.fillStyle = d < 0 ? 'rgba(242,160,40,.2)' : 'rgba(60,130,190,.26)'; x.beginPath(); x.arc(X(d * HX), Z(0), 8 * s, 0, 7); x.fill(); } x.fillStyle = 'rgba(60,14,10,.16)'; x.beginPath(); x.arc(X(0), Z(0), 5 * s, 0, 7); x.fill();
-  x.strokeStyle = '#f3e6cb'; x.lineWidth = 7; x.lineCap = 'round';
+  const CW = 2560, CH = Math.round(CW * W / L), c = document.createElement('canvas'); c.width = CW; c.height = CH; const x = c.getContext('2d'), s = CW / L, X = v => (v + HX) * s, Z = v => (v + HZ) * s, BOX = 13.8, BZ = 7, R = 5;
+  x.fillStyle = '#b05a44'; x.fillRect(0, 0, CW, CH);
+  for (let i = 0; i < 16; i++) if (i % 2) { x.fillStyle = 'rgba(70,15,10,.13)'; x.fillRect(i * 5 * s, 0, 5 * s, CH); }
+  for (let i = 0; i < 6500; i++) { x.fillStyle = `rgba(${i % 2 ? '255,220,180' : '40,10,5'},.05)`; x.fillRect(Math.random() * CW, Math.random() * CH, 3 + Math.random() * 14, 2); }
+  // painted penalty areas and centre spot
+  for (const d of [-1, 1]) { x.fillStyle = d < 0 ? 'rgba(242,160,40,.2)' : 'rgba(60,130,190,.26)'; x.fillRect(X(d < 0 ? -HX : HX - BOX), Z(-BZ), BOX * s, BZ * 2 * s); x.beginPath(); x.arc(X(d * (HX - BOX)), Z(0), 4, 0, 7); x.fill(); } x.fillStyle = 'rgba(60,14,10,.16)'; x.beginPath(); x.arc(X(0), Z(0), R * s, 0, 7); x.fill();
+  x.strokeStyle = '#f3e6cb'; x.lineWidth = 6; x.lineCap = 'round';
   const line = (...p) => { x.beginPath(); x.moveTo(X(p[0]), Z(p[1])); for (let i = 2; i < p.length; i += 2) x.lineTo(X(p[i]), Z(p[i + 1])); x.stroke(); };
-  line(0, -HZ, 0, HZ); x.beginPath(); x.arc(X(0), Z(0), 5 * s, 0, 7); x.stroke();
-  for (const d of [-1, 1]) { x.beginPath(); x.arc(X(d * HX), Z(0), 8 * s, 0, 7); x.stroke(); line(d * (HX - .05), -HZ, d * (HX - .05), HZ);
-    x.save(); x.lineWidth = 5; x.strokeRect(X(d > 0 ? HX - 3.4 : -HX), Z(-5), 3.4 * s, 10 * s); x.fillStyle = '#f3e6cb'; x.beginPath(); x.arc(X(d * (HX - 6)), Z(0), .22 * s, 0, 7); x.fill(); x.restore();
-    x.save(); x.translate(X(d * 13), Z(0)); x.rotate(-d * Math.PI / 2); x.fillStyle = d < 0 ? 'rgba(242,174,46,.34)' : 'rgba(89,183,232,.34)'; x.font = '900 200px Impact, "Arial Black", sans-serif'; x.textAlign = 'center'; x.fillText(d < 0 ? 'ALLEY' : 'LEDGE', 0, 70); x.restore(); }
+  line(0, -HZ, 0, HZ); x.beginPath(); x.arc(X(0), Z(0), R * s, 0, 7); x.stroke();
+  for (const d of [-1, 1]) { line(d * HX, -BZ, d * (HX - BOX), -BZ, d * (HX - BOX), BZ, d * HX, BZ); x.beginPath(); x.ellipse(X(d * (HX - BOX)), Z(0), 3.8 * s, 4.4 * s, 0, d < 0 ? -Math.PI / 2 : Math.PI / 2, d < 0 ? Math.PI / 2 : Math.PI * 1.5); x.stroke(); line(d * (HX - .05), -HZ, d * (HX - .05), HZ);
+    x.save(); x.lineWidth = 5; x.strokeRect(X(d > 0 ? HX - 5 : -HX), Z(-5.6), 5 * s, 11.2 * s); x.fillStyle = '#f3e6cb'; x.beginPath(); x.arc(X(d * (HX - 9.4)), Z(0), .24 * s, 0, 7); x.fill(); x.restore();
+    x.save(); x.translate(X(d * 15.5), Z(0)); x.rotate(d * Math.PI / 2); x.fillStyle = d < 0 ? 'rgba(242,174,46,.34)' : 'rgba(89,183,232,.34)'; x.font = '900 135px Impact, "Arial Black", sans-serif'; x.textAlign = 'center'; x.fillText(d < 0 ? 'ALLEY' : 'LEDGE', 0, 48); x.restore(); }
   x.globalCompositeOperation = 'source-atop'; // scuffs through the paint, and light falling off toward the edges
-  for (let i = 0; i < 900; i++) { const a = Math.random() * 2048, b = Math.random() * 1184; x.strokeStyle = `rgba(${i % 3 ? '150,70,52' : '90,36,26'},${.12 + Math.random() * .25})`; x.lineWidth = 1 + Math.random() * 3; x.beginPath(); x.moveTo(a, b); x.lineTo(a + (Math.random() - .5) * 60, b + (Math.random() - .5) * 24); x.stroke(); }
-  for (let i = 0; i < 7; i++) for (const b of [70, 1114]) { const a = 170 + i * 285, q = x.createRadialGradient(a, b, 0, a, b, 230); q.addColorStop(0, 'rgba(255,206,130,.2)'); q.addColorStop(1, 'rgba(255,206,130,0)'); x.fillStyle = q; x.fillRect(a - 230, b - 230, 460, 460); } // under the string lights
-  const v = x.createRadialGradient(1024, 520, 260, 1024, 592, 1250); v.addColorStop(0, 'rgba(255,214,160,.16)'); v.addColorStop(.55, 'rgba(255,214,160,0)'); v.addColorStop(1, 'rgba(24,10,20,.42)'); x.fillStyle = v; x.fillRect(0, 0, 2048, 1184);
+  for (let i = 0; i < 1200; i++) { const a = Math.random() * CW, b = Math.random() * CH; x.strokeStyle = `rgba(${i % 3 ? '150,70,52' : '90,36,26'},${.12 + Math.random() * .25})`; x.lineWidth = 1 + Math.random() * 3; x.beginPath(); x.moveTo(a, b); x.lineTo(a + (Math.random() - .5) * 60, b + (Math.random() - .5) * 24); x.stroke(); }
+  for (let i = 0; i < 9; i++) for (const b of [60, CH - 60]) { const a = 150 + i * 283, q = x.createRadialGradient(a, b, 0, a, b, 220); q.addColorStop(0, 'rgba(255,206,130,.2)'); q.addColorStop(1, 'rgba(255,206,130,0)'); x.fillStyle = q; x.fillRect(a - 220, b - 220, 440, 440); } // under the string lights
+  const v = x.createRadialGradient(CW / 2, CH * .45, 300, CW / 2, CH / 2, 1500); v.addColorStop(0, 'rgba(255,214,160,.14)'); v.addColorStop(.6, 'rgba(255,214,160,0)'); v.addColorStop(1, 'rgba(24,10,20,.36)'); x.fillStyle = v; x.fillRect(0, 0, CW, CH);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 function outline(grow = 0) { // rounded rectangle matching the engine's cage
@@ -36,27 +36,29 @@ export class Stage {
   constructor(scene) {
     this.s = scene; const S = this.fixed = new T.Group(); this.time = { value: 0 }; this.cheerU = { value: 0 };
     this.hemi = new T.HemisphereLight(); this.sun = new T.DirectionalLight(); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(this.sun.shadow.camera, { left: -31, right: 31, top: 24, bottom: -24, near: 5, far: 80 }); this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = .04; scene.add(this.hemi, this.sun);
+    Object.assign(this.sun.shadow.camera, { left: -31, right: 31, top: 26, bottom: -26, near: 5, far: 90 }); this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = .04; scene.add(this.hemi, this.sun, this.sun.target);
     this.sky(); this.roof(S); this.city(S); this.fans(); this.rainfall();
     for (const cast of [true, false]) { const m = new T.Mesh(gather(S, null, o => o.castShadow === cast), paint); m.castShadow = cast; m.receiveShadow = !cast; m.matrixAutoUpdate = false; scene.add(m); }
     this.theme('dusk');
   }
   theme(name) {
     const h = THEMES[name] || THEMES.dusk; this.name = name; const x = this.skyC.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); [0, .4, .62, .76, .84, 1].forEach((u, i) => g.addColorStop(u, h.sky[i])); x.fillStyle = g; x.fillRect(0, 0, 4, 256); this.skyT.needsUpdate = true;
-    this.s.fog.color.set(h.fog); this.hemi.color.set(h.hemi[0]); this.hemi.groundColor.set(h.hemi[1]); this.hemi.intensity = h.hemi[2]; this.sun.color.set(h.sun[0]); this.sun.intensity = h.sun[1]; this.sun.position.set(h.sun[2], h.sun[3], h.sun[4]);
+    this.s.fog.color.set(h.fog); this.hemi.color.set(h.hemi[0]); this.hemi.groundColor.set(h.hemi[1]); this.hemi.intensity = h.hemi[2]; this.sun.color.set(h.sun[0]); this.sun.intensity = h.sun[1]; this.sunAt = null; this.follow(0);
     this.floor.material.color.set(h.court); this.boxes.material.color.set(h.city); this.moon.visible = this.moonGlow.visible = !!h.moon; this.stars.visible = h.stars > 0; this.rain.visible = !!h.rain; this.gloss.visible = !!h.rain; this.bulbGlow.material.opacity = name === 'dawn' ? .2 : .55;
   }
+  // The sun's shadow map only covers the stretch of roof being looked at.
+  follow(x) { x = Math.round(x / 2) * 2; if (x === this.sunAt) return; this.sunAt = x; const h = THEMES[this.name]; this.sun.position.set(h.sun[2] + x, h.sun[3], h.sun[4]); this.sun.target.position.set(x, 0, 0); this.sun.target.updateMatrixWorld(); }
   static(g, kind, m, ...a) { const o = add(g, kind, m, ...a); o.castShadow = false; return o; }
   roof(S) {
     const s = this.s, pts = outline(), shape = new T.Shape(); pts.forEach((p, i) => i ? shape.lineTo(p[0], -p[1]) : shape.moveTo(p[0], -p[1]));
     const g = new T.ShapeGeometry(shape), uv = g.attributes.uv, ps = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (ps.getX(i) + HX) / L, (ps.getY(i) + HZ) / W);
     const f = this.floor = new T.Mesh(g, new T.MeshLambertMaterial({ map: court() })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; s.add(f);
-    this.static(S, 'b', 0x3b4a55, 0, -15.06, 0, 76, 30, 50); // the building
-    for (const z of [-24.6, 24.6]) this.static(S, 'b', 0x54646e, 0, .2, z, 76, .7, .8); for (const x of [-37.6, 37.6]) this.static(S, 'b', 0x54646e, x, .2, 0, .8, .7, 50);
+    this.static(S, 'b', 0x3b4a55, 0, -15.06, 0, 106, 30, 54); // the building
+    for (const z of [-26.6, 26.6]) this.static(S, 'b', 0x54646e, 0, .2, z, 106, .7, .8); for (const x of [-52.6, 52.6]) this.static(S, 'b', 0x54646e, x, .2, 0, .8, .7, 54);
     // rooftop clutter: vents, ducts, a hatch, planters
-    for (const [x, z, h] of [[-33, 6, 2.2], [-33, 9.5, 1.5], [33, 8, 2], [33.5, -8, 2.6], [-33.5, -8, 1.8]]) { add(S, 'b', 0x5d6e78, x, h / 2, z, 2.4, h, 2.4); add(S, 'c', 0x3a4750, x, h + .15, z, .85, .3, .85); this.static(S, 'c', 0x222b31, x, h + .31, z, .65, .05, .65); }
-    add(S, 'c', 0x6f808a, 33.4, .9, 0, .5, 13, .5, [Math.PI / 2, 0, 0]); add(S, 'c', 0x6f808a, -33.4, .9, 0, .5, 10, .5, [Math.PI / 2, 0, 0]);
-    for (const x of [-24, -14, 12, 24]) { this.static(S, 'b', 0x7a4a33, x, .5, 18.6, 4, .8, 1); for (let i = 0; i < 6; i++) this.static(S, 's', i % 2 ? 0x4f7d55 : 0x3d6a4b, x - 1.6 + i * .65, 1.1 + (i % 3) * .12, 18.6 + (i % 2 - .5) * .3, .5, .45, .45); }
+    for (const [x, z, h] of [[-47, 7, 2.2], [-47, 10.5, 1.5], [47, 9, 2], [47.5, -9, 2.6], [-47.5, -9, 1.8]]) { add(S, 'b', 0x5d6e78, x, h / 2, z, 2.4, h, 2.4); add(S, 'c', 0x3a4750, x, h + .15, z, .85, .3, .85); this.static(S, 'c', 0x222b31, x, h + .31, z, .65, .05, .65); }
+    add(S, 'c', 0x6f808a, 47.4, .9, 0, .5, 13, .5, [Math.PI / 2, 0, 0]); add(S, 'c', 0x6f808a, -47.4, .9, 0, .5, 10, .5, [Math.PI / 2, 0, 0]);
+    for (const x of [-37, -24, -10, 10, 24, 37]) { this.static(S, 'b', 0x7a4a33, x, .5, 21, 4, .8, 1); for (let i = 0; i < 6; i++) this.static(S, 's', i % 2 ? 0x4f7d55 : 0x3d6a4b, x - 1.6 + i * .65, 1.1 + (i % 3) * .12, 21 + (i % 2 - .5) * .3, .5, .45, .45); }
     // live rail: two tubes and posts, with a gap where each goal sits
     const R = new T.Group(), post = 0x27323b, inGap = p => Math.abs(p[1]) < GOAL_W + .3 && Math.abs(p[0]) > HX - 1, out = outline(.2);
     const seg = (to, a, b, y, r, m) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d < .01) return; this.static(to, 'b', m, (a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2, d + .04, r, r, [0, -Math.atan2(b[1] - a[1], b[0] - a[0]), 0]); };
@@ -93,17 +95,17 @@ export class Stage {
       for (let k = 0; k < 12; k++) { m.makeScale(.7, .95, 1).setPosition(x - wd / 2 + 1 + Math.floor(rnd(i * 31 + k) * (wd - 1.5) / 1.4) * 1.4, y + h - 1.6 - Math.floor(rnd(i * 17 + k) * 7) * 2, z + 3.56); win.setMatrixAt(w, m); win.setColorAt(w++, c.set(rnd(k + i) > .35 ? 0xffd48a : 0x7fb0bf)); }
     }
     win.count = w; s.add(box, win);
-    for (const [x, z] of [[-29, -19.5], [21, -20.5]]) { const g = pivot(S, x, 0, z); for (const a of [-1, 1]) for (const b of [-1, 1]) add(g, 'c', 0x27323b, a * 1.4, 1.5, b * 1.4, .12, 3, .12); add(g, 'c', 0x8a5a3c, 0, 4.6, 0, 2.3, 3.4, 2.3); add(g, 'k', 0x4a3428, 0, 7, 0, 2.6, 1.5, 2.6); for (const y of [3.6, 5.6]) add(g, 'c', 0x27323b, 0, y, 0, 2.34, .12, 2.34); }
+    for (const [x, z] of [[-40, -21.5], [33, -22.5]]) { const g = pivot(S, x, 0, z); for (const a of [-1, 1]) for (const b of [-1, 1]) add(g, 'c', 0x27323b, a * 1.4, 1.5, b * 1.4, .12, 3, .12); add(g, 'c', 0x8a5a3c, 0, 4.6, 0, 2.3, 3.4, 2.3); add(g, 'k', 0x4a3428, 0, 7, 0, 2.6, 1.5, 2.6); for (const y of [3.6, 5.6]) add(g, 'c', 0x27323b, 0, y, 0, 2.34, .12, 2.34); }
     for (const d of [-7, 7]) this.static(S, 'c', 0x1b252d, d - 3, 4.5, -HZ - 9.6, .14, 9, .14); this.static(S, 'b', 0x1b252d, -3, 8, -HZ - 9.6, 18, .16, .16);
-    for (let k = 0; k < 4; k++) this.static(S, 'b', 0x4d3b33, -3, .4 + k * .4, -HZ - 2.2 - k * 1.4, 36, .8 + k * .8, 1.4);
-    const L1 = [], bulbs = []; for (let i = 0; i < 60; i++) { const u = i / 59, x = -HX + u * L, y = 5.2 - Math.abs(Math.sin(u * Math.PI * 5)) * 1.1; L1.push(new T.Vector3(x, y, -HZ - .5)); if (i % 2) bulbs.push(x, y - .15, -HZ - .5); }
+    for (let k = 0; k < 4; k++) this.static(S, 'b', 0x4d3b33, -3, .4 + k * .4, -HZ - 2.2 - k * 1.4, 62, .8 + k * .8, 1.4);
+    const L1 = [], bulbs = []; for (let i = 0; i < 90; i++) { const u = i / 89, x = -HX + u * L, y = 5.2 - Math.abs(Math.sin(u * Math.PI * 8)) * 1.1; L1.push(new T.Vector3(x, y, -HZ - .5)); if (i % 2) bulbs.push(x, y - .15, -HZ - .5); }
     s.add(new T.Line(new T.BufferGeometry().setFromPoints(L1), new T.LineBasicMaterial({ color: 0x1a2229 }))); const BG = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(bulbs, 3));
     s.add(new T.Points(BG, new T.PointsMaterial({ map: softDot, color: 0xfff0c8, size: .8, transparent: true, depthWrite: false, alphaTest: .3 }))); this.bulbGlow = new T.Points(BG, new T.PointsMaterial({ map: softDot, color: 0xffc46b, size: 3, transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false })); s.add(this.bulbGlow);
-    for (let i = 0; i < 6; i++) this.static(S, 'c', 0x27323b, -HX + i * L / 5, 2.6, -HZ - .5, .07, 5.2, .07);
+    for (let i = 0; i < 9; i++) this.static(S, 'c', 0x27323b, -HX + i * L / 8, 2.6, -HZ - .5, .07, 5.2, .07);
   }
   // neighbours on the bleachers. Their bouncing happens on the graphics card.
   fans() {
-    const seats = []; for (let i = 0; i < 160; i++) { const k = i % 4; seats.push([-20 + (i / 4 | 0) * .87 + Math.random() * .3, .8 + k * .8, -HZ - 2.2 - k * 1.4]); }
+    const seats = []; for (let i = 0; i < 272; i++) { const k = i % 4; seats.push([-32.6 + (i / 4 | 0) * .87 + Math.random() * .3, .8 + k * .8, -HZ - 2.2 - k * 1.4]); }
     const kinds = [[0, 0xf2ae2e], [0, 0xe9e5da], [1, 0x59b7e8], [1, 0xe05a47]], m = new T.Matrix4(), c = new T.Color(), mt = toon({ vertexColors: true });
     mt.onBeforeCompile = sh => { sh.uniforms.uT = this.time; sh.uniforms.uC = this.cheerU; sh.vertexShader = 'uniform float uT, uC; attribute float ph;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; transformed.y += abs(sin(uT * (3. + mod(ph, 1.)) + ph)) * .07 + pow(abs(sin(uT * 7. + ph)), .8) * uC * .75; transformed.x += sin(uT * 1.7 + ph) * .04 * position.y;'); };
     kinds.forEach(([pig, shirt], n) => {
@@ -113,12 +115,12 @@ export class Stage {
     });
   }
   rainfall() {
-    const N = 700, P = [], E = []; for (let i = 0; i < N; i++) { const x = (Math.random() - .5) * 90, y = Math.random() * 34, z = -30 + Math.random() * 62; P.push(x, y, z, x, y, z); E.push(0, 1); }
+    const N = 700, P = [], E = []; for (let i = 0; i < N; i++) { const x = (Math.random() - .5) * 116, y = Math.random() * 34, z = -30 + Math.random() * 62; P.push(x, y, z, x, y, z); E.push(0, 1); }
     const G = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(P, 3)).setAttribute('e', new T.Float32BufferAttribute(E, 1));
     this.rain = new T.LineSegments(G, new T.ShaderMaterial({ uniforms: { uT: this.time }, transparent: true, depthWrite: false, vertexShader: 'uniform float uT; attribute float e; varying float a; void main(){ vec3 p = position; p.y = mod(p.y - uT * 38., 34.) + e * 1.1; p.x += e * .18; a = e; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }', fragmentShader: 'varying float a; void main(){ gl_FragColor = vec4(.75, .86, 1., .1 + .25 * a); }' })); this.rain.frustumCulled = false; this.s.add(this.rain);
     // wet court: long soft reflections of the bulbs and the sign
     const g = this.gloss = new T.Group(), M = c => new T.MeshBasicMaterial({ map: softDot, color: c, transparent: true, opacity: .16, blending: T.AdditiveBlending, depthWrite: false }), a = M(0xffc46b), b = M(0xff6a35), pl = new T.PlaneGeometry(1, 1);
-    for (let i = 0; i < 9; i++) { const o = new T.Mesh(pl, a); o.rotation.x = -Math.PI / 2; o.position.set(-24 + i * 6, .02, -8); o.scale.set(2.2, 17, 1); g.add(o); } const o = new T.Mesh(pl, b); o.rotation.x = -Math.PI / 2; o.position.set(-3, .025, -7); o.scale.set(24, 18, 1); g.add(o); this.s.add(g);
+    for (let i = 0; i < 13; i++) { const o = new T.Mesh(pl, a); o.rotation.x = -Math.PI / 2; o.position.set(-36 + i * 6, .02, -8); o.scale.set(2.2, 17, 1); g.add(o); } const o = new T.Mesh(pl, b); o.rotation.x = -Math.PI / 2; o.position.set(-3, .025, -7); o.scale.set(24, 18, 1); g.add(o); this.s.add(g);
   }
   // the lights drop while a Skyline Shot is building
   dim(u) { const h = THEMES[this.name]; if (Math.abs(u - (this.dimmed || 0)) < .004) return; this.dimmed = u; this.hemi.intensity = h.hemi[2] * (1 - .42 * u); this.sun.intensity = h.sun[1] * (1 - .3 * u); this.floor.material.color.set(h.court).multiplyScalar(1 - .3 * u); }

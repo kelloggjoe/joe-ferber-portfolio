@@ -60,10 +60,10 @@ export function pose(a, p, M, dt, t, calm) {
     set({ y: p.h, tz: .12 * (1 - up) - .16 * up * (1 - dn), sz: -.12, l0: .75 * up - .35 * dn, k0: -1.35 * up + .8 * dn, l1: -.3 * up + .5 * dn, k1: -.95 * up + .55 * dn, a0: bird ? 1.5 + sin(t * 26) * .55 : 2.3 - 1.1 * up + .3 * dn, a1: bird ? 1.5 + sin(t * 26) * .55 : 2.3 - 1.1 * up + .3 * dn, a0x: -1.05 + s * .08, a1x: 1.05 + s * .08, e0: .25, e1: .25, hz: has ? .3 : -.45, hy: 0, lid: 0, sq: .09 * (1 - up) }); k = 26; }
   if (st === 'volley') { volley(a, p, side); P.y += p.h || 0; }
   if (st === 'wind') { // over the ball, feet planted, building up. Nothing leaves the ground until the kick.
-    const u = M.meter ? Math.min(1, M.meter.t / 1.7) : 0, j = calm ? 0 : sin(t * 55) * (.012 + .035 * u);
+    const u = M.meter ? Math.min(1, M.meter.t / .9) : 0, j = calm ? 0 : sin(t * 55) * (.012 + .035 * u);
     set({ y: -.05 - .05 * u, tz: -.16 - .1 * u, tx: j, sz: -.1 + j, sy: -.4 - .3 * u + j, l0: .5, k0: -.75 - .2 * u, l1: -.55 - .3 * u, k1: -.85 - .3 * u, l0x: -.2, l1x: .2, a0: .9, a0x: -.8 - .3 * u, e0: 1, a1: -1.2 - .5 * u, a1x: .55, e1: .9, hz: -.05, hy: .35 + .2 * u, lid: .45, sq: -.05 - .05 * u + j }); k = 12;
   }
-  if (st === 'leap') { const m = M.meter, u = m && m.fire !== undefined ? clamp(1 - m.fire / .46, 0, 1) : 1, w = clamp((u - .55) / .45, 0, 1); set({ y: 1.95 * back(Math.min(1, u * 1.4)), ty: -PI * 2 * smooth(u * 1.35), tz: .35, sz: .2, sy: -.7 + w * .4, l1: -1.5 - .2 * w, k1: -1.7, l0: .6, k0: -1.1, a0: 1.8, a0x: -1, e0: .3, a1: -1.4, a1x: 1, e1: .3, hz: -.2, lid: .3, sq: .07 }); k = 26; }
+  if (st === 'leap') { const e = p.lt || 0, u = clamp(e / .34, 0, 1), w = clamp((e - .3) / .2, 0, 1); set({ y: p.h || 0, ty: -PI * 2 * smooth(u), tz: .35, sz: .2, sy: -.7 + w * .4, l1: -1.5 - .2 * w, k1: -1.7, l0: .6, k0: -1.1, a0: 1.8, a0x: -1, e0: .3, a1: -1.4, a1x: 1, e1: .3, hz: -.2, lid: .3, sq: .07 }); k = 26; }
   if (p.kickT > 0 && st === 'run') {
     if (p.keeper) { const u = 1 - p.kickT / .28; set({ a0: 2.7 - u * 2.4, a1: 2.7 - u * 2.4, a0x: -.1, a1x: .1, e0: .5 - u * .4, e1: .5 - u * .4, tz: .15 - u * .4 }); k = 32; }
     else { // through the ball, up, then back under control. Pigeons have short legs, so they throw the whole body and both wings into it.
@@ -84,7 +84,7 @@ export function pose(a, p, M, dt, t, calm) {
   const c = a.cur, vel = a.vel, W = k * 1.5, exact = st === 'volley' || st === 'air' || st === 'deke' || st === 'leap';
   if (Math.abs(c[I.ty]) > .01 && P.ty === 0) c[I.ty] = wrap(c[I.ty]); if (P.tz === 0 || Math.abs(c[I.tz]) > 3.2 && st !== 'volley') c[I.tz] = wrap(c[I.tz]);
   if (dt > 0) for (let i = 0; i < N; i++) {
-    const to = P[CH[i]]; if (exact && (i === I.ty || (i === I.tz || i === I.y) && (st === 'volley' || st === 'air' && i === I.y))) { vel[i] = 0; c[i] = to; continue; }
+    const to = P[CH[i]]; if (exact && (i === I.ty || (i === I.tz || i === I.y) && (st === 'volley' || (st === 'air' || st === 'leap') && i === I.y))) { vel[i] = 0; c[i] = to; continue; }
     spring(c, vel, i, to, i === I.y ? Math.max(W, 36) : i === I.sq ? Math.max(W, 26) : W, ZETA[i], dt); } if (c[I.lid] < 0) c[I.lid] = 0; for (const j of [I.k0, I.k1]) if (c[j] > .06) c[j] = .06; for (const j of [I.e0, I.e1]) if (c[j] < 0) c[j] = 0; // knees and elbows don't bend backward
   const r = (j, x, y, z) => j.rotation.set(x, y, z), sq = c[I.sq];
   a.root.position.set(p.x, 0, p.z); a.root.rotation.y = -(st === 'volley' && p.trick === 'overhead' ? (p.team ? 0 : PI) : p.face) + c[I.ty];

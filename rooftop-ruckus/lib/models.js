@@ -1,5 +1,5 @@
 // The players. Everyone faces +x and is built from simple shapes hung on a small skeleton, then merged into one mesh.
-import { T, COLORS, add, glow, pivot, rig } from './kit.js?v=10';
+import { T, COLORS, add, glow, pivot, rig } from './kit.js?v=11';
 const NIGHT = 0x2c2f38, CREAM = 0xe9e5da, SY = .62;
 const number = (n, dark) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.font = '900 52px Impact, "Arial Black", sans-serif'; x.textAlign = 'center'; x.fillStyle = dark; x.fillText(n, 32, 51); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return new T.Mesh(new T.PlaneGeometry(.42, .42), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); };
 // Joint tree: hips carry the legs and spine, the spine carries head, arms and tail.

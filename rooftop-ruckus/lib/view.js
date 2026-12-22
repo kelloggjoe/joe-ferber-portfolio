@@ -1,10 +1,10 @@
 // Draws a Match with three.js. Reads the engine's state and never changes it.
-import { L, W } from './sim.js?v=10';
-import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=10';
-import { Stage } from './stage.js?v=10';
-import { makePlayer } from './models.js?v=10';
-import { setup, pose } from './anim.js?v=10';
-import { Camera } from './camera.js?v=10';
+import { L, W } from './sim.js?v=11';
+import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=11';
+import { Stage } from './stage.js?v=11';
+import { makePlayer } from './models.js?v=11';
+import { setup, pose } from './anim.js?v=11';
+import { Camera } from './camera.js?v=11';
 export { COLORS };
 const HX = L / 2, N = 420, TRAIL = 30, WIDTH = [0, .24, .42, .5, 1.05], ALPHA = [0, .35, .7, .85, .95];
 const TC = [0xffffff, 0xffffff, 0xffb35c, 0x6dff9c].map(c => new T.Color(c)), TEAM = COLORS.map(c => new T.Color(c)), RAINBOW = [0xff7b9c, 0xffe27a, 0x7dffa6, 0x7fd4ff];
@@ -109,7 +109,7 @@ export class View {
       const a = this.act[p.id], sp = Math.hypot(p.vx, p.vz); pose(a, p, M, wdt, t, this.calm);
       const k = Math.max(.35, 1 - a.air * .3) * (p.keeper ? 1.3 : 1); this.blobs.setMatrixAt(p.id, m.makeScale(k, 1, k).setPosition(p.x, .03, p.z));
       if (wdt > 0) {
-        if (p.state === 'slide' || (p.turbo && sp > 8 && p.state === 'run')) { if (Math.random() < wdt * (p.state === 'slide' ? 45 : 14)) this.put(p.x - p.vx * .05, .15, p.z - p.vz * .05, (Math.random() - .5) * 2, 1 + Math.random() * 1.5, (Math.random() - .5) * 2, .35 + Math.random() * .2, this.stage.name === 'rain' ? 0x9fc4ee : 0xd9a58c, .16 + Math.random() * .16); }
+        if (p.state === 'slide' || (p.turbo && sp > 11 && p.state === 'run')) { if (Math.random() < wdt * (p.state === 'slide' ? 45 : 14)) this.put(p.x - p.vx * .05, .15, p.z - p.vz * .05, (Math.random() - .5) * 2, 1 + Math.random() * 1.5, (Math.random() - .5) * 2, .35 + Math.random() * .2, this.stage.name === 'rain' ? 0x9fc4ee : 0xd9a58c, .16 + Math.random() * .16); }
         if (p.state === 'shock') { if (Math.random() < .35) this.burst(p.x, .6 + Math.random() * 1.4, p.z, [0xff7b4a, 0xffe27a, 0xffffff], 2, 4, 4, .12); this.flash = Math.max(this.flash, .7); }
         if (p.star > 0 && sparkle && Math.random() < wdt * 40) this.put(p.x + (Math.random() - .5) * 1.2, .3 + Math.random() * 1.8, p.z + (Math.random() - .5) * 1.2, 0, 1.5, 0, .5, RAINBOW[Math.random() * 4 | 0], .17, 1.5);
         if (p.buff > 0 && Math.random() < wdt * 26) this.put(p.x - p.vx * .06, 1 + Math.random(), p.z - p.vz * .06, 0, 1.2, 0, .45, 0xf4ede0, .14, 1);
@@ -120,7 +120,7 @@ export class View {
     }
     this.blobs.setMatrixAt(10, m.makeScale(.42, 1, .42).setPosition(b.x, .032, b.z)); this.blobs.instanceMatrix.needsUpdate = true; this.stars.count = ns; if (ns) this.stars.instanceMatrix.needsUpdate = true; this.ices.count = ni; if (ni) this.ices.instanceMatrix.needsUpdate = true;
     // the ball rolls the way it travels
-    this.ball.position.set(b.x, b.y, b.z); const bv = Math.hypot(b.vx, b.vz); if (bv > .1 && wdt > 0) { q.setFromAxisAngle(v.set(b.vz / bv, 0, -b.vx / bv), bv * wdt * 2.2); this.ball.quaternion.premultiply(q); if (b.spin) { q.setFromAxisAngle(v.set(0, 1, 0), -b.spin * wdt * 14); this.ball.quaternion.premultiply(q); } }
+    this.ball.position.set(b.x, b.y, b.z); const bv = Math.hypot(b.vx, b.vz); if (bv > .1 && wdt > 0) { q.setFromAxisAngle(v.set(b.vz / bv, 0, -b.vx / bv), bv * wdt * 1.6); this.ball.quaternion.premultiply(q); if (b.spin) { q.setFromAxisAngle(v.set(0, 1, 0), -b.spin * wdt * 14); this.ball.quaternion.premultiply(q); } }
     this.trail(b, wdt); this.lightning(M);
     this.stage.nets.forEach((n, i) => { const d = i ? 1 : -1, hit = Math.sign(b.x) === d && Math.abs(b.x) > HX ? 1 : 0; n.sag = (n.sag || 0) + (hit * .55 - (n.sag || 0)) * Math.min(1, dt * 9); n.scale.x = 1 + n.sag * (1 + Math.sin(t * 22) * .18 * hit) + (this.rattle && this.rattleX === d ? Math.sin(t * 70) * .05 * this.rattle : 0); }); if (this.rattle) this.rattle = this.rattle < .02 ? 0 : this.rattle * Math.exp(-dt * 5);
     this.markers(M, menu, t); this.items(M, wdt, t);
@@ -128,14 +128,16 @@ export class View {
     this.dim = (this.dim || 0) + ((mt || b.shot?.super && M.phase === 'play' ? 1 : 0) - (this.dim || 0)) * Math.min(1, dt * 6); this.stage.dim(this.dim);
     this.particles(wdt, dt, b); this.flash = Math.max(0, this.flash - dt * 3); this.cheer = Math.max(0, this.cheer - dt * .3);
     for (const w of this.waves) if (w.visible) { w.life -= dt * 2.6; if (w.life <= 0) { w.visible = false; continue; } const u = 1 - w.life; w.scale.setScalar(.3 + w.size * (1 - (1 - u) ** 3)); w.material.opacity = w.life * .8; }
-    this.stage.tick(t, dt, this.calm ? 0 : this.cheer, this.flash); if (menu) this.cam3.menu(t, this.cam.aspect); else this.cam3.update(M, dt, t, shot); this.r.render(this.s, this.cam);
+    this.stage.tick(t, dt, this.calm ? 0 : this.cheer, this.flash); if (menu) this.cam3.menu(t, this.cam.aspect); else this.cam3.update(M, dt, t, shot); this.stage.follow(this.cam3.look.x); this.r.render(this.s, this.cam);
   }
+  // Puts a page element over a spot on the court.
+  spot(x, z, el) { const v = this.v.set(x, 0, z).project(this.cam), w = innerWidth, h = innerHeight; el.style.transform = `translate(${Math.max(80, Math.min(w - 80, (v.x + 1) / 2 * w))}px,${Math.max(90, Math.min(h - 70, (1 - v.y) / 2 * h))}px) translate(-50%,-34%)`; }
   trail(b, wdt) {
     const H = this.hist; if (wdt > 0) { const h = H.pop(); h[0] = b.x; h[1] = b.y; h[2] = b.z; h[3] = b.owner ? 0 : b.trail; H.unshift(h); }
     const lvl = b.owner ? 0 : b.pass && b.pass.perfect ? 3 : b.trail; this.ribbon.visible = lvl > 0; this.ballGlow.visible = lvl > 1; if (!lvl) return;
     const tc = lvl === 4 ? TEAM[b.shot ? b.shot.team : 0] : TC[lvl], P = this.ribbon.geometry.attributes.position, C = this.ribbon.geometry.attributes.color, side = this.v, eye = this.e;
     for (let i = 0; i < TRAIL; i++) {
-      const h = H[i], g = H[Math.min(i + 1, TRAIL - 1)], f = 1 - i / (TRAIL - 1), on = h[3] && i < TRAIL - 1 && Math.hypot(h[0] - g[0], h[2] - g[2]) < 3; side.set(h[0] - g[0], h[1] - g[1], h[2] - g[2]); eye.set(h[0], h[1], h[2]).sub(this.cam.position); side.cross(eye); if (side.lengthSq() < 1e-6) side.set(0, 1, 0); side.setLength(WIDTH[lvl] * f);
+      const h = H[i], g = H[Math.min(i + 1, TRAIL - 1)], f = 1 - i / (TRAIL - 1), on = h[3] && i < TRAIL - 1 && Math.hypot(h[0] - g[0], h[2] - g[2]) < 4.5; side.set(h[0] - g[0], h[1] - g[1], h[2] - g[2]); eye.set(h[0], h[1], h[2]).sub(this.cam.position); side.cross(eye); if (side.lengthSq() < 1e-6) side.set(0, 1, 0); side.setLength(WIDTH[lvl] * f);
       for (let k = -1; k < 2; k++) { const j = i * 3 + k + 1, mid = k === 0, w = mid ? .45 : 0; P.setXYZ(j, h[0] + side.x * k, h[1] + side.y * k, h[2] + side.z * k); C.setXYZW(j, tc.r + (1 - tc.r) * w * f, tc.g + (1 - tc.g) * w * f, tc.b + (1 - tc.b) * w * f, on && mid ? f * ALPHA[lvl] : 0); }
     }
     P.needsUpdate = C.needsUpdate = true; this.ballGlow.position.copy(this.ball.position); this.ballGlow.material.color.copy(tc); this.ballGlow.scale.setScalar(lvl === 4 ? 5 : 2.6);
@@ -148,7 +150,8 @@ export class View {
   }
   markers(M, menu, t) {
     const b = M.ball, ps = b.pass;
-    for (let tm = 0; tm < 2; tm++) { const kp = M.players[tm * 5 + 4], p = b.owner === kp ? kp : M.players[M.active[tm]], on = !menu && !this.shot && M.humans[tm] && !(M.meter && M.meter.fire !== undefined); this.rings[tm].visible = this.arrows[tm].visible = on; this.rings[tm].position.set(p.x, .05, p.z); this.rings[tm].scale.setScalar(p.keeper ? 1.3 : 1); this.arrows[tm].position.set(p.x, (p.keeper ? 3.3 : 2.85) + (p.captain ? .55 : 0) + Math.sin(t * 5) * .08 + this.act[p.id].air, p.z); }
+    for (let tm = 0; tm < 2; tm++) { const kp = M.players[tm * 5 + 4], p = b.owner === kp ? kp : M.players[M.active[tm]], on = !menu && !this.shot && M.humans[tm] && !(M.cine > 0 && M.meter); this.rings[tm].visible = this.arrows[tm].visible = on; this.rings[tm].position.set(p.x, .05, p.z); this.rings[tm].scale.setScalar(p.keeper ? 1.3 : 1); this.arrows[tm].position.set(p.x, (p.keeper ? 3.3 : 2.85) + (p.captain ? .55 : 0) + Math.sin(t * 5) * .08 + this.act[p.id].air, p.z);
+      if (on) { const a = this.arrows[tm].position; a.project(this.cam); if (a.z > 1) { a.x *= -1; a.y = -9; a.z = .9; } a.x = Math.max(-.95, Math.min(.95, a.x)); a.y = Math.max(this.cam3.upright ? -.3 : -.92, Math.min(.86, a.y)); a.unproject(this.cam); } } // stays on the edge of the screen, pointing out where you are
     const show = ps && !b.owner && M.humans[ps.to.team] && !menu; this.catchRing.visible = !!show;
     if (show) { const eta = Math.hypot(ps.to.x - b.x, ps.to.z - b.z) / (Math.hypot(b.vx, b.vz) + .1); this.catchRing.position.set(ps.to.x, .06, ps.to.z); this.catchRing.scale.setScalar(1 + Math.min(3, eta * 4.5)); this.catchRing.material.color.set(eta < .28 ? 0x7dffa6 : 0xffffff); }
     this.spotRing.visible = !b.owner && b.y > 1.2; if (this.spotRing.visible) { const T1 = (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 40 * Math.max(0, b.y - .35)))) / 20; this.spotRing.position.set(b.x + b.vx * T1, .06, b.z + b.vz * T1); }
@@ -161,7 +164,7 @@ export class View {
     const g = M.magnet; this.magnet.visible = !!g; if (g) { this.magnet.position.set(g.p.x, 1, g.p.z); this.magnet.scale.setScalar(1 + (1 - (t * 1.8) % 1) * 3.2); this.magnet.material.opacity = (t * 1.8) % 1 * .6; }
   }
   particles(wdt, dt, b) {
-    if (this.confetti > 0 && !this.calm) { this.confetti -= dt; const s = Math.sign(b.x) || 1; for (let i = 0; i < 2; i++) this.put(s * (8 + Math.random() * 18), 9 + Math.random() * 3, (Math.random() - .5) * 24, Math.random() - .5, 0, Math.random() - .5, 2.4, this.confC[i + (Math.random() * 2 | 0)], .17, -3.2); }
+    if (this.confetti > 0 && !this.calm) { this.confetti -= dt; const s = Math.sign(b.x) || 1; for (let i = 0; i < 2; i++) this.put(s * (20 + Math.random() * 20), 9 + Math.random() * 3, (Math.random() - .5) * 24, Math.random() - .5, 0, Math.random() - .5, 2.4, this.confC[i + (Math.random() * 2 | 0)], .17, -3.2); }
     const A = this.parts, m = this.m, pool = this.pool; let n = 0;
     for (let i = 0; i < A.length; i++) { const p = A[i]; if ((p.t -= wdt) <= 0) { this.free.push(p); continue; } if (p.slow) p.vy = p.slow; else p.vy -= 18 * wdt; p.x += p.vx * wdt; p.y = Math.max(.08, p.y + p.vy * wdt); p.z += p.vz * wdt; const s = p.s * Math.min(1, p.t * 3), c = Math.cos(p.t * 9) * s, d = Math.sin(p.t * 9) * s; m.set(c, 0, d, p.x, 0, s, 0, p.y, -d, 0, c, p.z, 0, 0, 0, 1); pool.setMatrixAt(n, m); pool.setColorAt(n, p.c); A[n++] = p; }
     A.length = n; pool.count = n; if (n) { pool.instanceMatrix.needsUpdate = true; pool.instanceColor.needsUpdate = true; }
