@@ -1,7 +1,7 @@
-import { Match, ITEM_NAMES, METER, TEAMS } from './lib/sim.js?v=1';
-import { View } from './lib/view.js?v=1';
-import * as input from './lib/input.js?v=1';
-import * as audio from './lib/audio.js?v=1';
+import { Match, ITEM_NAMES, METER, TEAMS } from './lib/sim.js?v=2';
+import { View } from './lib/view.js?v=2';
+import * as input from './lib/input.js?v=2';
+import * as audio from './lib/audio.js?v=2';
 
 const $ = id => document.getElementById(id), KEY = 'rooftop-ruckus', STEP = 1 / 120;
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -14,7 +14,7 @@ const demo = () => new Match({ level: 'normal', humans: [false, false], minutes:
 const two = () => opt.mode === '2';
 
 function show(s) {
-  state = s; for (const id of ['title', 'how', 'paused', 'over']) $(id).hidden = id !== s;
+  state = s; document.body.classList.toggle('live', s === 'play'); for (const id of ['title', 'how', 'paused', 'over']) $(id).hidden = id !== s;
   $('hud').hidden = s === 'title' || s === 'over' || (s === 'how' && howFrom === 'title'); $('pause').hidden = s !== 'play'; $('pad').hidden = !(coarse && s === 'play');
   input.clear(); if (s === 'play') document.activeElement?.blur(); else $(s).querySelector('.go')?.focus({ preventScroll: true });
 }
@@ -89,6 +89,10 @@ $('pause').onclick = pause; $('resume').onclick = resume; const menu = () => { a
 $('mute').onclick = () => { opt.sound = !opt.sound; save(); paint(); audio.mute(!opt.sound); $('mute').blur(); };
 addEventListener('keydown', e => { if (e.code === 'Escape' && !e.repeat) state === 'play' ? pause() : state === 'paused' ? resume() : state === 'how' ? show(howFrom) : 0; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('blur', () => { if (!navigator.webdriver) pause(); });
+
+// Safari on iPhone zooms on fast repeated taps unless the touch itself is cancelled. Buttons keep working because they use pointer events.
+document.addEventListener('touchstart', e => { if (state === 'play' && !e.target.closest('.sys')) e.preventDefault(); }, { passive: false });
+for (const t of ['gesturestart', 'dblclick']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
 
 paint(); M = demo();
 try { view = new View($('view')); } catch (e) { console.error(e); }
