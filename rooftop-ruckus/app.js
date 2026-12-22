@@ -1,10 +1,10 @@
-import { Match, METER, TEAMS } from './lib/sim.js?v=6';
-import { View } from './lib/view.js?v=6';
-import { Replay } from './lib/replay.js?v=6';
-import { Practice, DRILLS } from './lib/practice.js?v=6';
-import { icon } from './lib/icons.js?v=6';
-import * as input from './lib/input.js?v=6';
-import * as audio from './lib/audio.js?v=6';
+import { Match, METER, TEAMS } from './lib/sim.js?v=7';
+import { View } from './lib/view.js?v=7';
+import { Replay } from './lib/replay.js?v=7';
+import { Practice, DRILLS } from './lib/practice.js?v=7';
+import { icon } from './lib/icons.js?v=7';
+import * as input from './lib/input.js?v=7';
+import * as audio from './lib/audio.js?v=7';
 
 const $ = id => document.getElementById(id), KEY = 'rooftop-ruckus', STEP = 1 / 120, SCREENS = ['title', 'setup', 'how', 'settings', 'paused', 'over'];
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -37,7 +37,7 @@ function setup() {
 function begin() {
   audio.start(); volumes(); call(''); const cup = kind === 'cup' ? CUP[opt.cup] : null, prac = kind === 'practice';
   M = new Match({ minutes: cup || prac ? 3 : +opt.minutes, level: cup ? cup.level : prac ? 'easy' : opt.level, humans: two() ? [true, true] : [me() === 0, me() === 1], practice: prac, items: !prac });
-  view.stage.theme(cup ? cup.roof : prac ? 'dawn' : opt.roof); view.clear(); tape.clear(); $('tag').hidden = true; $('pad').style.opacity = ''; drills = prac ? new Practice(M, me()) : null; intro = prac ? 0 : 3.1; M.phaseT = Math.max(M.phaseT, prac ? 0 : 3.4);
+  view.stage.theme(cup ? cup.roof : prac ? 'dawn' : opt.roof); audio.rain(view.stage.name === 'rain'); view.clear(); tape.clear(); $('tag').hidden = true; $('pad').style.opacity = ''; drills = prac ? new Practice(M, me()) : null; intro = prac ? 0 : 3.1; M.phaseT = Math.max(M.phaseT, prac ? 0 : 3.4);
   const k = input.label; hints = two() || prac || opt.played > 2 ? [] : [...(coarse && innerHeight > innerWidth ? ['Turn your phone sideways to see more'] : []), coarse ? 'Push the stick past its edge to sprint' : 'WASD to move, Shift to sprint', `${k('pass')} passes, hold ${k('shoot')} to shoot`, `Without the ball: ${k('pass')} switches, ${k('shoot')} slides, ${k('act')} hits`, `Press ${k('pass')} or ${k('shoot')} as a pass arrives for a one-touch`];
   hintT = 0; acc = 0; overT = 0; for (const k in shown) delete shown[k]; $('drill').hidden = !prac; show('play'); if (intro) call('Raccoons v Pigeons', 1, cup ? `Rooftop Cup, round ${opt.cup + 1}` : ''); mark();
 }
@@ -47,7 +47,7 @@ function call(text, small, sub) { const c = $('call'); c.className = 'call' + (s
 const mine = tm => M.humans[tm];
 function onEvent(e) {
   view.onEvent(e, M); if (state !== 'play') return; audio.play(e, M); const t = e.type;
-  if (t === 'goal') { call(e.pts === 2 ? 'Double goal!' : 'Goal!', 0, e.by ? e.by.name : e.team === undefined ? '' : 'Own goal'); input.rumble(1, 400); }
+  if (t === 'goal') { if (e.team !== undefined) { const s = $('s' + e.team); s.classList.remove('up'); void s.offsetWidth; s.classList.add('up'); } call(e.pts === 2 ? 'Double goal!' : 'Goal!', 0, e.by ? e.by.name : e.team === undefined ? '' : 'Own goal'); input.rumble(1, 400); }
   if (t === 'overtime') call('Next goal wins');
   if (t === 'super') { call(e.grade === 4 ? 'Perfect!' : 'Skyline Shot', 1); input.rumble(1, 260); }
   if (t === 'denied') call('Denied', 1);
@@ -60,6 +60,7 @@ function over() {
   overT = 0; const w = M.score[0] > M.score[1] ? 0 : 1, solo = !two(), won = mine(w); opt.played++; if (solo && won) opt.wins++;
   let h = `${solo ? (won ? 'You win' : 'You lose') : TEAMS[w].name.split(' ')[1] + ' win'}, ${M.score[w]} to ${M.score[1 - w]}`, sub = '', again = 'Play again';
   if (kind === 'cup') { if (won && opt.cup === 2) { h = 'You won the Rooftop Cup'; sub = `The final finished ${M.score[w]} to ${M.score[1 - w]}.`; opt.cup = 0; opt.cups++; again = 'Defend it'; audio.play({ type: 'cup' }); } else if (won) { opt.cup++; sub = `Next up: ${CUP[opt.cup].at}, ${CUP[opt.cup].level} opponent.`; again = 'Next round'; } else { sub = 'You keep your place. Try this round again.'; again = 'Try again'; } }
+  if (h !== 'You won the Rooftop Cup') audio.play({ type: solo && !won ? 'lose' : 'win' });
   save(); $('overH').textContent = h; $('overP').textContent = sub; $('overP').hidden = !sub; $('again').textContent = again;
   const best = M.players.filter(p => p.goals).sort((a, b) => b.goals - a.goals); $('scorers').textContent = best.length ? 'Scored: ' + best.map(p => p.name + (p.goals > 1 ? ` ${p.goals}` : '')).join(', ') : '';
   const rows = [['Shots', 'shots'], ['Saves', 'saves'], ['Tackles', 'tackles'], ['Perfect passes', 'perfect'], ['Skyline Shots', 'supers'], ['Knocked into the rail', 'zaps']];
@@ -111,7 +112,7 @@ function frame(now) {
 function finishPractice() { drills = null; $('drill').hidden = true; $('overH').textContent = 'Practice done'; $('overP').textContent = "That's every move in the game."; $('overP').hidden = false; $('scorers').textContent = ''; $('overT').innerHTML = ''; $('again').textContent = 'Go again'; show('over'); }
 function pause() { if (state === 'play') { show('paused'); audio.pause(true); } }
 function resume() { audio.pause(false); show('play'); }
-const open = (s, from) => { backTo = from; show(s); }, quit = () => { audio.pause(false); drills = null; $('drill').hidden = true; M = demo(); view.clear(); backTo = 'title'; show('title'); };
+const open = (s, from) => { backTo = from; show(s); }, quit = () => { audio.pause(false); drills = null; $('drill').hidden = true; M = demo(); audio.rain(false); view.clear(); backTo = 'title'; show('title'); };
 // arrow keys and gamepads move between buttons
 function nav(k) {
   const box = $(state); if (!box) return; if (k === 'back') return state === 'paused' ? resume() : state === 'title' ? 0 : state === 'over' ? quit() : show(backTo); const all = [...box.querySelectorAll('button,a')].filter(b => b.offsetParent), a = document.activeElement, i = all.indexOf(a); if (k === 'ok') { all[Math.max(0, i)]?.click(); return; } if (i < 0) return all[0]?.focus();

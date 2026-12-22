@@ -48,7 +48,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .meter i{position:absolute;top:0;bottom:0}.meter .y{background:#d9a62b}.meter .g{background:#37c46d}
 .meter .n{width:6px;margin-left:-3px;background:#fff}.meter .mk{width:4px;margin-left:-2px;background:#14181c}
 .veil{position:fixed;inset:0;display:grid;align-items:center;overflow:auto;background:linear-gradient(90deg,rgb(14 28 36/.93) 0,rgb(14 28 36/.8) 46%,rgb(14 28 36/.12) 80%);padding:max(24px,env(safe-area-inset-top)) clamp(20px,6vw,88px)}
-.menu{max-width:560px}
+.menu{max-width:560px;animation:in .28s cubic-bezier(.16,1,.3,1)}@keyframes in{from{opacity:0;transform:translateX(-22px)}}
+.board span.up{animation:up .5s cubic-bezier(.16,1,.3,1)}@keyframes up{30%{transform:scale(1.9)}}
 h1{font:400 clamp(44px,7vw,88px)/.95 var(--big);margin:0 0 14px;text-wrap:balance}h2{font:400 clamp(32px,4.4vw,52px)/1 var(--big);margin:0 0 14px}
 .menu p{margin:0 0 20px;font-size:19px;color:var(--soft);max-width:46ch}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;border:0;padding:0}.row legend{float:left;width:92px;color:var(--soft);padding:0}
@@ -86,7 +87,7 @@ h1{font:400 clamp(44px,7vw,88px)/.95 var(--big);margin:0 0 14px;text-wrap:balanc
 @media (max-width:480px){.board{left:12px;transform:none}.board small{display:none}}
 @media (max-height:480px){.meter{bottom:10%}h1{font-size:40px}.drill{top:62px}#squadBox{display:none}#setup{align-items:start;background:linear-gradient(90deg,rgb(14 28 36/.95) 50%,rgb(14 28 36/.15) 80%)}.pad .i{right:200px;bottom:30px}}
 @media (pointer:coarse){.hint{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 100px)}.tag{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 100px)}}
-@media (prefers-reduced-motion:reduce){.items .it{animation:none}.list button{transition:none}.list button:hover,.list button:focus-visible{transform:none}.call.on{animation-timing-function:step-end}}
+@media (prefers-reduced-motion:reduce){.items .it,.menu,.board span.up{animation:none}.list button{transition:none}.list button:hover,.list button:focus-visible{transform:none}.call.on{animation-timing-function:step-end}}
 </style>
 </head>
 <body>
@@ -158,6 +159,6 @@ h1{font:400 clamp(44px,7vw,88px)/.95 var(--big);margin:0 0 14px;text-wrap:balanc
 <section class="veil solid" id="paused" hidden><div class="menu"><h2>Paused</h2><button class="go" id="resume">Resume</button><button class="alt" id="pauseHow">How to play</button> <button class="alt" id="pauseSet">Settings</button> <button class="alt" id="quit">End match</button></div></section>
 <section class="veil" id="over" hidden><div class="menu end"><h2 id="overH"></h2><p id="overP" hidden></p><p id="scorers"></p><table id="overT"></table><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Main menu</button></div></section>
 <section class="veil solid" id="nogl" hidden><div class="menu"><h2>This needs WebGL</h2><p>Your browser couldn't start 3D graphics. Try turning on hardware acceleration, or open the page in another browser.</p><a class="back" href="/">Back to joeferber.com</a></div></section>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>
