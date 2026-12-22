@@ -1,10 +1,10 @@
-import { Match, METER, TEAMS } from './lib/sim.js?v=7';
-import { View } from './lib/view.js?v=7';
-import { Replay } from './lib/replay.js?v=7';
-import { Practice, DRILLS } from './lib/practice.js?v=7';
-import { icon } from './lib/icons.js?v=7';
-import * as input from './lib/input.js?v=7';
-import * as audio from './lib/audio.js?v=7';
+import { Match, METER, TEAMS } from './lib/sim.js?v=8';
+import { View } from './lib/view.js?v=8';
+import { Replay } from './lib/replay.js?v=8';
+import { Practice, DRILLS } from './lib/practice.js?v=8';
+import { icon } from './lib/icons.js?v=8';
+import * as input from './lib/input.js?v=8';
+import * as audio from './lib/audio.js?v=8';
 
 const $ = id => document.getElementById(id), KEY = 'rooftop-ruckus', STEP = 1 / 120, SCREENS = ['title', 'setup', 'how', 'settings', 'paused', 'over'];
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -48,12 +48,13 @@ const mine = tm => M.humans[tm];
 function onEvent(e) {
   view.onEvent(e, M); if (state !== 'play') return; audio.play(e, M); const t = e.type;
   if (t === 'goal') { if (e.team !== undefined) { const s = $('s' + e.team); s.classList.remove('up'); void s.offsetWidth; s.classList.add('up'); } call(e.pts === 2 ? 'Double goal!' : 'Goal!', 0, e.by ? e.by.name : e.team === undefined ? '' : 'Own goal'); input.rumble(1, 400); }
+  if (t === 'post' && e.near && e.v > 9) call('Off the post', 1);
   if (t === 'overtime') call('Next goal wins');
   if (t === 'super') { call(e.grade === 4 ? 'Perfect!' : 'Skyline Shot', 1); input.rumble(1, 260); }
   if (t === 'denied') call('Denied', 1);
   if (t === 'pass' && e.perfect && mine(e.p.team)) call('Perfect pass', 1);
   if (t === 'shot' && mine(e.p.team)) { const trick = { overhead: 'Overhead kick', scissor: 'Scissor kick', header: 'Header' }[e.trick]; if (e.perfect || trick) call(e.perfect ? (trick ? 'Perfect ' + trick.toLowerCase() : 'Perfect strike') : trick, 1); input.rumble(.3 + e.power * .4, 90); }
-  if ((t === 'bighit' || t === 'zap' || t === 'tackle') && M.players.some(p => M.isHuman(p) && (p === e.p || p === e.v))) input.rumble(t === 'zap' ? 1 : .7, t === 'zap' ? 350 : 140);
+  if ((t === 'bighit' || t === 'zap' || t === 'tackle' || t === 'trade') && M.players.some(p => M.isHuman(p) && (p === e.p || p === e.v))) input.rumble(t === 'zap' ? 1 : .7, t === 'zap' ? 350 : 140);
   if (t === 'end') { overT = 2.6; call('Full time', 1); }
 }
 function over() {

@@ -1,5 +1,5 @@
 // Sound effects are synthesised here, the music lives in music.js. No audio files.
-import { Music } from './music.js?v=7';
+import { Music } from './music.js?v=8';
 let ac, out, song, bus, fx, crowd, wet, wetOn = false, noiseBuf, dst, pans, on = true, vm = 2, vf = 2, scene_ = 'menu', calmT = 0, calm = 0;
 const LV = [0, .45, .75, 1.1], hz = n => 440 * 2 ** ((n - 69) / 12);
 export function start() {
@@ -45,6 +45,12 @@ export function play(e, M) {
     case 'wall': case 'clang': tone(520, 430, .14, 'square', .1); hiss(3000, .1, .2); break;
     case 'save': case 'catch': hiss(420, .12, 1.1); tone(170, 90, .1, 'sine', .4); if (e.type === 'save') roar(.12, .5); break;
     case 'blown': case 'beaten': tone(200, 40, .4, 'sawtooth', .4); hiss(2600, .3, .4); break;
+    case 'post': { const g = Math.min(1, e.v / 20); tone(1180, 1120, .5, 'triangle', .3 * g); tone(1870, 1800, .32, 'sine', .22 * g); tone(240, 160, .09, 'square', .3 * g); if (e.near) roar(.16, .5); break; }
+    case 'trade': tone(150, 45, .2, 'square', .36); hiss(900, .12, .7); tone(420, 160, .12, 'triangle', .25); roar(.08, .3); break;
+    case 'thud': hiss(360, .09, .6); tone(150, 80, .08, 'sine', .35); break;
+    case 'poke': hiss(1200, .06, .3); tone(230, 110, .09, 'sine', .45); break;
+    case 'bump': hiss(500, .07, .25); break;
+    case 'bounce': if (e.hard) { tone(150 + 60 * e.hard, 80, .07, 'sine', .3 * e.hard); hiss(700, .04, .2 * e.hard); } break;
     case 'leap': tone(180, 900, .4, 'sawtooth', .22); hiss(1800, .35, .4); break;
     case 'hold': tone(1320, 1320, 1, 'sine', .16); tone(990, 990, 1, 'sine', .12); break;
     case 'freeze': [2100, 2700, 3300].forEach((f, i) => tone(f, f * .8, .25, 'sine', .14, t + i * .04)); break;
