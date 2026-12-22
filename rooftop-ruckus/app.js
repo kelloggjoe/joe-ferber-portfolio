@@ -1,10 +1,10 @@
-import { Match, METER, TEAMS } from './lib/sim.js?v=10';
-import { View } from './lib/view.js?v=10';
-import { Replay } from './lib/replay.js?v=10';
-import { Practice, DRILLS } from './lib/practice.js?v=10';
-import { icon } from './lib/icons.js?v=10';
-import * as input from './lib/input.js?v=10';
-import * as audio from './lib/audio.js?v=10';
+import { Match, METER, TEAMS } from './lib/sim.js?v=11';
+import { View } from './lib/view.js?v=11';
+import { Replay } from './lib/replay.js?v=11';
+import { Practice, DRILLS } from './lib/practice.js?v=11';
+import { icon } from './lib/icons.js?v=11';
+import * as input from './lib/input.js?v=11';
+import * as audio from './lib/audio.js?v=11';
 
 const $ = id => document.getElementById(id), KEY = 'rooftop-ruckus', STEP = 1 / 120, SCREENS = ['title', 'setup', 'how', 'settings', 'paused', 'over'];
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -66,16 +66,17 @@ function over() {
   const rows = [['Shots', 'shots'], ['Saves', 'saves'], ['Tackles', 'tackles'], ['Perfect passes', 'perfect'], ['Skyline Shots', 'supers'], ['Knocked into the rail', 'zaps']];
   $('overT').innerHTML = '<tr><th></th><th>Raccoons</th><th>Pigeons</th></tr>' + rows.map(([n, k]) => { const [a, b] = [M.stats[0][k], M.stats[1][k]]; return `<tr><th>${n}</th><td${a > b ? ' class="top"' : ''}>${a}</td><td${b > a ? ' class="top"' : ''}>${b}</td></tr>`; }).join(''); show('over');
 }
-const itemsKey = ['', ''], shown = {}, text = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } }, hide = (id, v) => { const k = id + '?'; if (shown[k] !== v) { shown[k] = v; $(id).hidden = v; } };
+const itemsKey = ['', ''], shown = {}, text = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } }, hide = (id, v) => { const k = id + "?"; if (shown[k] !== v) { shown[k] = v; $(id).toggleAttribute("hidden", v); } };
 function hud(dt) {
   text('s0', M.score[0]); text('s1', M.score[1]); const c = Math.ceil(M.clock); text('clock', drills ? `${drills.i + 1}/${DRILLS.length}` : M.overtime ? 'Extra' : `${c / 60 | 0}:${String(c % 60).padStart(2, '0')}`); const hot = !drills && (M.overtime || c <= 30); if (shown.hot !== hot) { shown.hot = hot; $('clock').classList.toggle('ot', hot); audio.heat(hot); }
   for (const t of [0, 1]) { const s = M.items[t].join(); if (s !== itemsKey[t]) { itemsKey[t] = s; $('i' + t).innerHTML = M.items[t].map(icon).join(''); if (mine(t) && coarse) $('padItem').innerHTML = M.items[t].length ? icon(M.items[t][0]) : 'Item'; } }
   if (coarse) { const tm = me(), o = M.ball.owner, ball = o && o.team === tm, kp = ball && o.keeper; text('padPass', kp ? 'Throw' : ball ? 'Pass' : 'Switch'); text('padShoot', kp ? 'Boot' : ball || M.meter?.p.team === tm || M.ball.pass?.from.team === tm ? 'Shoot' : 'Slide'); text('padAct', ball && !kp ? 'Trick' : 'Hit'); $('padItem').classList.toggle('none', !M.items[tm].length); }
-  const m = M.meter && M.meter.fire === undefined ? M.meter : null; hide('meter', !m);
-  if (m) { // the needle starts on the right, runs out to the left green, then comes home to a second green on the right
-    const zone = (id, z, w) => { $(id).style.left = (1 - z - w) * 100 + '%'; $(id).style.width = w * 200 + '%'; }, second = m.first !== null || m.t > METER.out;
-    zone('y1', METER.z1, METER.yellow); zone('g1', METER.z1, METER.green); $('y2').hidden = $('g2').hidden = !second; if (second) { zone('y2', METER.z2, m.g2 + METER.yellow - METER.green); zone('g2', METER.z2, m.g2); }
-    $('needle').style.left = (1 - m.u) * 100 + '%'; $('mk').hidden = m.first === null; if (m.first !== null && !m.mk) m.mk = 1 - m.u; if (m.mk) $('mk').style.left = m.mk * 100 + '%';
+  // The meter lies at the captain's feet. The needle starts on the right, runs down and round to the left green, then comes back to a second green on the right.
+  const m = M.meter && !(M.cine > 0) ? M.meter : null; hide('meter', !m);
+  if (m) {
+    const arc = (id, a, b) => { a = Math.max(0, a); b = Math.min(1, b); const e = $(id); e.style.strokeDasharray = `${b - a} 2`; e.style.strokeDashoffset = -a; }, n = m.t - METER.lead, second = m.first !== null || n > METER.out, g = METER.green, y = METER.yellow, y2 = m.g2 + y - g, pin = (id, u) => { hide(id, u === undefined); if (u !== undefined) arc(id, u - .008, u + .008); };
+    if (m.on !== 1) { m.on = 1; arc('y1', METER.z1 - y, METER.z1 + y); arc('g1', METER.z1 - g, METER.z1 + g); } hide('y2', !second); hide('g2', !second); if (second) { arc('y2', METER.z2 - y2, METER.z2 + y2); arc('g2', METER.z2 - m.g2, METER.z2 + m.g2); }
+    pin('mk1', m.at1); pin('mk2', m.at2); arc('needle', m.u - .013, m.u + .013); view.spot(m.p.x, m.p.z, $('meter'));
   }
   if (drills) { const D = drills.drill; text('drillN', D.name); text('drillS', drills.wait > 0 ? 'Got it' : (me() && D.alt || D.say)(input.label, view.cam3.upright)); text('drillC', D.need > 1 ? `${Math.min(drills.done, D.need)} of ${D.need}` : ''); }
 }
@@ -113,7 +114,7 @@ function frame(now) {
     if (live && !drills && opt.replays === 'on') { if (M.phase === 'play' || M.phase === 'goal' && M.phaseT > 2.3) tape.add(M, dt); else if (M.phase === 'goal' && M.phaseT < 1.7 && tape.n && tape.start(M, 3.3)) { hide('tag', false); $('pad').style.opacity = 0; view.cut(); } }
     if (state === 'title' && M.phase === 'end') M = demo();
   }
-  if (live) { hud(dt); audio.crowdAt(Math.abs(M.ball.x) / 26, M.phase === 'play'); } const go = live || idle; between(go ? acc / STEP : 1, () => view.render(M, go ? dt : 0, !live && idle && state !== 'over', now / 1000, intro > 0 && live ? 'intro' : null));
+  if (live) { hud(dt); audio.crowdAt(Math.abs(M.ball.x) / 40, M.phase === 'play'); } const go = live || idle; between(go ? acc / STEP : 1, () => view.render(M, go ? dt : 0, !live && idle && state !== 'over', now / 1000, intro > 0 && live ? 'intro' : null));
 }
 function finishPractice() { drills = null; $('drill').hidden = true; $('overH').textContent = 'Practice done'; $('overP').textContent = "That's every move in the game."; $('overP').hidden = false; $('scorers').textContent = ''; $('overT').innerHTML = ''; $('again').textContent = 'Go again'; show('over'); }
 function pause() { if (state === 'play') { show('paused'); audio.pause(true); } }

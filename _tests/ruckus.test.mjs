@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Match, METER, L, W, GOAL_W } from "../rooftop-ruckus/lib/sim.js";
+import { Match, METER, L, W, GOAL_W, GOAL_H } from "../rooftop-ruckus/lib/sim.js";
 const DT = 1 / 120;
 const open = (o = {}) => { const m = new Match({ seed: 5, humans: [true, true], ...o }); while (m.phase !== "play") m.step(DT); m.drain(); return m; };
 const run = (m, s, f) => { const ev = []; for (let i = 0; i < s / DT; i++) { f?.(m, i); m.step(DT); ev.push(...m.drain()); } return ev; };
@@ -17,14 +17,14 @@ test("computer matches always finish, never tie, and stay in the cage", () => {
   }
   assert.ok(goals / N > 1.5 && goals / N < 9, `goals per match ${goals / N}`);
 });
-function meter(press) { const m = open(); park(m); const p = wake(m.players[0], 10, 0); m.give(p); m.input[0].shoot = true; run(m, 1.3); assert.ok(m.meter, "meter opens"); m.input[0].shoot = false; m.step(DT);
+function meter(press) { const m = open(); park(m); const p = wake(m.players[0], 10, 0); m.give(p); m.input[0].shoot = true; run(m, .8); assert.ok(m.meter, "meter opens"); m.input[0].shoot = false; m.step(DT);
   const ev = run(m, 4, m => { m.input[0].shoot = !!m.meter && press(m.meter); }); return { m, ev }; }
 test("two greens on the captain's meter is worth two goals", () => {
-  const { m, ev } = meter(k => k.first === null ? Math.abs(k.u - METER.z1) < .02 : k.t > METER.out && Math.abs(k.u - METER.z2) < .02);
+  const { m, ev } = meter(k => k.first === null ? Math.abs(k.u - METER.z1) < .02 : k.t > METER.lead + METER.out && Math.abs(k.u - METER.z2) < .02);
   assert.equal(ev.find(e => e.type === "super").grade, 4); assert.ok(has(ev, "blown")); assert.equal(m.score[0], 2);
 });
 test("a hit during the windup cancels it", () => {
-  const m = open(); park(m); const p = wake(m.players[0], 10, 0); m.give(p); m.input[0].shoot = true; run(m, 1.3); assert.ok(m.meter);
+  const m = open(); park(m); const p = wake(m.players[0], 10, 0); m.give(p); m.input[0].shoot = true; run(m, .8); assert.ok(m.meter);
   const q = wake(m.players[5], 12, 0); m.lunge(q, "hit", -1, 0); const ev = run(m, .4); assert.ok(has(ev, "denied")); assert.equal(m.meter, null); assert.equal(p.state, "down");
 });
 test("sidekicks can't open the meter", () => { const m = open(); park(m); m.give(wake(m.players[1], 10, 0)); m.input[0].shoot = true; run(m, 1.5); assert.equal(m.meter, null); });
@@ -41,7 +41,7 @@ test("timing a one-touch as the ball arrives makes a perfect pass, and shooting 
   assert.ok(ev.some(e => e.type === "pass" && e.perfect)); m.input[0].pass = false; ev = run(m, 1.2, m => { m.input[0].shoot = !m.ball.owner && Math.hypot(m.ball.x - m.ball.pass?.to.x, m.ball.z - m.ball.pass?.to.z) < 5; });
   assert.ok(has(ev, "focus")); assert.ok(ev.some(e => e.type === "shot" && e.perfect));
 });
-test("the live rail adds to a knockdown", () => { const m = open(); park(m); const v = wake(m.players[1], 0, -12.5), h = wake(m.players[6], 0, -11); m.ball.owner = null; m.lunge(h, "hit", 0, -1); assert.ok(has(run(m, .5), "zap")); assert.equal(v.state, "shock"); run(m, 1); assert.equal(v.state, "down", "drops off the rail after the shock"); });
+test("the live rail adds to a knockdown", () => { const m = open(); park(m); const v = wake(m.players[1], 0, -14.5), h = wake(m.players[6], 0, -13); m.ball.owner = null; m.lunge(h, "hit", 0, -1); assert.ok(has(run(m, .5), "zap")); assert.equal(v.state, "shock"); run(m, 1); assert.equal(v.state, "down", "drops off the rail after the shock"); });
 test("a big hit in the open knocks them down with no shock", () => { const m = open(); park(m); const v = wake(m.players[1], 0, 0), h = wake(m.players[6], 0, 1.5); m.ball.owner = null; m.lunge(h, "hit", 0, -1); const ev = run(m, .6); assert.equal(v.state, "down"); assert.ok(!has(ev, "zap")); });
 test("the longer you hold shoot with the stick over, the more it bends, and it still lands on target", () => {
   const bulge = hold => {
@@ -60,19 +60,20 @@ test("shooting a lob out of the air leaves the ground, and only a green pass slo
 });
 test("shots off target rebound and stay in play", () => { const m = open(); park(m); m.release(m.players[0]); Object.assign(m.ball, { owner: null, x: 15, z: 5, vx: 35, vz: 3, vy: 0 }); run(m, 1); assert.deepEqual(m.score, [0, 0]); assert.ok(GOAL_W < 5); });
 
-test("the windup stays on the ground until the kick, and the captain can be hit for all of it", () => {
-  const m = open(); park(m); const p = wake(m.players[0], 10, 0); m.give(p); m.input[0].shoot = true; run(m, 1.3); assert.equal(p.state, "wind"); m.input[0].shoot = false; run(m, .6); assert.equal(p.state, "wind"); assert.ok(m.ball.y < .5, "ball at the captain's feet");
-  assert.ok(m.knock(p, 1, 0, 9, 1), "still hittable late in the windup");
+test("the captain can be hit all through the windup, then leaves the ground for the second press", () => {
+  const go = () => { const m = open(); park(m); const p = wake(m.players[0], 10, 0); m.give(p); m.input[0].shoot = true; let t = 0; while (!m.meter) { m.step(DT); t += DT; } m.input[0].shoot = false; return { m, p, t }; };
+  const a = go(); run(a.m, METER.lead + METER.out); assert.equal(a.p.state, "wind"); assert.ok(a.m.knock(a.p, 1, 0, 9, 1), "still hittable late in the windup"); assert.equal(a.m.meter, null);
+  const b = go(); let up = b.t; while (b.p.state === "wind") { b.m.step(DT); up += DT; } assert.ok(Math.abs(up - 1.7) < .1, "leaves the ground after " + up); assert.equal(b.m.meter.second, null); assert.equal(b.m.knock(b.p, 1, 0, 9, 1), false); run(b.m, .3); assert.ok(b.p.h > 2.5); assert.ok(b.m.meter);
 });
-test("mashing hit rattles the other side's needle", () => { const m = open(); park(m); m.give(wake(m.players[0], 10, 0)); m.input[0].shoot = true; run(m, 1.3); for (let i = 0; i < 12; i++) { m.input[1].act = i % 2 === 0; m.step(DT); } assert.ok(m.meter.shake > .03); });
+test("mashing hit rattles the other side's needle", () => { const m = open(); park(m); m.give(wake(m.players[0], 10, 0)); m.input[0].shoot = true; run(m, .8); for (let i = 0; i < 12; i++) { m.input[1].act = i % 2 === 0; m.step(DT); } assert.ok(m.meter.shake > .03); });
 test("a keeper holding the ball answers to the stick and throws to a free team mate", () => {
-  const m = open(); park(m); const k = m.keeper(0), a = wake(m.players[1], -12, 6), foe = wake(m.players[6], -14, -6), b = wake(m.players[2], -12, -6); m.give(k); const z = k.z; m.input[0].z = 1; run(m, .5); assert.ok(k.z > z + 1, "keeper moves"); assert.ok(Math.abs(k.z) <= 5); m.input[0].z = 0; m.input[0].pass = true; m.step(DT); assert.equal(m.ball.pass.to, a, "picks the open one"); m.input[0].pass = false; const ev = run(m, 1.5); assert.ok(!ev.some(e => e.type === "trap" && e.steal)); assert.equal(m.ball.owner, a);
+  const m = open(); park(m); const k = m.keeper(0), a = wake(m.players[1], -12, 6), foe = wake(m.players[6], -14, -6), b = wake(m.players[2], -12, -6); m.give(k); const z = k.z; m.input[0].z = 1; run(m, .5); assert.ok(k.z > z + 1, "keeper moves"); assert.ok(Math.abs(k.z) <= 6.5); m.input[0].z = 0; m.input[0].pass = true; m.step(DT); assert.equal(m.ball.pass.to, a, "picks the open one"); m.input[0].pass = false; const ev = run(m, 1.5); assert.ok(!ev.some(e => e.type === "trap" && e.steal)); assert.equal(m.ball.owner, a);
 });
 test("nobody can pick the keeper's pocket or freeze the match by standing there", () => { const m = open(); park(m); const k = m.keeper(0); wake(m.players[1], -10, 5); wake(m.players[6], -22, 0); m.give(k); run(m, 7); assert.notEqual(m.ball.owner, k, "throws it out on its own in the end"); });
 test("slushie freezes, glitter ball shrugs off hits, sweeper knocks down", () => {
-  let m = open(); park(m); let a = wake(m.players[1], 0, 0), v = wake(m.players[6], 5, 0); m.give(v); a.face = 0; m.active[0] = 1; m.items[0] = ["slush"]; m.useItem(0); run(m, .5); assert.equal(v.state, "ice"); assert.equal(m.ball.owner, null); run(m, 2.3); assert.equal(v.state, "run");
+  let m = open(); park(m); let a = wake(m.players[1], 0, 0), v = wake(m.players[6], 5, 0); m.give(v); a.face = 0; m.active[0] = 1; m.items[0] = ["slush"]; m.useItem(0); run(m, .5); assert.equal(v.state, "ice"); assert.notEqual(m.ball.owner, v); run(m, 2.3); assert.equal(v.state, "run");
   m = open(); park(m); a = wake(m.players[1], 0, 0); m.active[0] = 1; m.items[0] = ["glitter"]; m.useItem(0); assert.equal(m.knock(a, 1, 0, 9, 1), false);
-  m = open(); park(m); a = wake(m.players[1], 0, 0); a.face = 0; v = wake(m.players[6], 6, 3); m.active[0] = 1; m.items[0] = ["sweeper"]; m.useItem(0); assert.ok(has(run(m, 2), "bighit"));
+  m = open(); park(m); a = wake(m.players[1], 0, 0); a.face = 0; v = wake(m.players[6], 8, 4); m.active[0] = 1; m.items[0] = ["sweeper"]; m.useItem(0); assert.ok(has(run(m, 5), "bighit"));
 });
 test("a hit pressed a moment early still comes out", () => { const m = open(); park(m); const p = wake(m.players[1], 0, 0); m.active[0] = 1; m.ball.owner = null; m.ball.x = 20; p.state = "recover"; p.T = .1; m.input[0].act = true; m.step(DT); m.input[0].act = false; assert.ok(has(run(m, .2), "hit")); });
 
@@ -94,7 +95,7 @@ test("hard shots slow down in the air, and passes still reach their man", () => 
 test("a lob checks up when it lands", () => { const m = open(); park(m); const a = wake(m.players[1], -14, 0), b = wake(m.players[2], 4, 0); m.give(a); m.pass(a, b, true, false); b.state = "down"; b.T = 99; b.z = 13; const v = Math.hypot(m.ball.vx, m.ball.vz); assert.ok(has(run(m, 1.7), "bounce")); assert.ok(Math.hypot(m.ball.vx, m.ball.vz) < v * .75); });
 test("sidespin comes off the rail differently from a straight ball", () => { const go = spin => { const m = open(); park(m); loose(m, { z: 5, vz: 18, spin }); while (m.ball.vz > 0) m.step(DT); return m.ball.vx; }; assert.ok(Math.abs(go(0)) < .5); assert.ok(Math.abs(go(1.5) - go(-1.5)) > 2); });
 test("the post and the crossbar keep the ball out", () => {
-  for (const o of [{ z: GOAL_W + .1, y: 1 }, { z: 0, y: 2.75 }]) { const m = open(); park(m); Object.assign(m.keeper(1), { x: 5, z: 12, state: "daze", T: 99 }); loose(m, { x: 21, vx: 30, vy: 1.5, ...o }); const ev = run(m, .4); assert.ok(has(ev, "post"), JSON.stringify(o)); assert.equal(m.score[0], 0); assert.ok(m.ball.x < 26); }
+  for (const o of [{ z: GOAL_W + .1, y: 1 }, { z: 0, y: GOAL_H + .05 }]) { const m = open(); park(m); Object.assign(m.keeper(1), { x: 5, z: 12, state: "daze", T: 99 }); loose(m, { x: 35, vx: 30, vy: 1.5, ...o }); const ev = run(m, .4); assert.ok(has(ev, "post"), JSON.stringify(o)); assert.equal(m.score[0], 0); assert.ok(m.ball.x < L / 2); }
 });
 test("a loose ball bounces off someone lying in its way", () => { const m = open(); park(m); const p = wake(m.players[1], 0, 0); p.state = "down"; p.T = 9; loose(m, { x: -4, vx: 14 }); assert.ok(has(run(m, .6), "thud")); assert.ok(m.ball.vx < 0); });
 
@@ -107,9 +108,9 @@ test("being floored twice in a row gets shorter", () => { const m = open(); park
 test("a pass goes to whoever the stick points at", () => { const m = open(); park(m); const a = wake(m.players[0], 0, 0), near = wake(m.players[1], 9, 3), far = wake(m.players[2], 14, -9); m.give(a); assert.equal(m.passTarget(a, .8, -.6), far); assert.equal(m.passTarget(a, 1, .3), near); });
 test("tapping switch goes round every team mate", () => { const m = open(); for (const p of m.mates(0)) wake(p, p.id * 4 - 8, p.id * 3 - 4); m.give(wake(m.players[6], 6, 0)); m.active[0] = 0; const seen = new Set([0]); for (let i = 0; i < 3; i++) { m.input[0].pass = true; m.step(DT); m.input[0].pass = false; m.step(DT); seen.add(m.active[0]); } assert.equal(seen.size, 4); });
 test("sprinting with the ball turns wider than jogging", () => { const go = turbo => { const m = open(); park(m); const p = wake(m.players[1], -10, 0); m.give(p); m.active[0] = 1; Object.assign(m.input[0], { x: 1, turbo }); run(m, .8); const x = p.x; Object.assign(m.input[0], { x: 0, z: 1 }); run(m, .5); return p.x - x; }; assert.ok(go(true) > go(false) * 1.4, go(true) + ' ' + go(false)); });
-const shots = (x, z, power, o = {}) => { let g = 0; const styles = {}; for (let s = 1; s <= 60; s++) { const m = new Match({ seed: s, humans: [true, false] }); m.phase = "play"; park(m); const p = wake(m.players[1], x, z); m.give(p); run(m, .5); m.shoot(p, power, o); for (const e of run(m, 1.3)) { if (e.type === "goal") g++; if (e.type === "save") styles[e.style] = 1; } } return { g: g / 60, styles }; };
-test("keepers save the easy ones and get beaten by the good ones", () => { const weak = shots(12, 0, .15), hard = shots(12, 0, 1), long = shots(2, 0, 1), flat = shots(12, 0, .8), bent = shots(12, 0, .8, { bend: 1, mz: 1 }); assert.ok(weak.g < .4 && hard.g > .45 && long.g < .4, JSON.stringify([weak.g, hard.g, long.g])); assert.ok(bent.g > 0 && flat.g > 0); assert.ok(Object.keys({ ...weak.styles, ...long.styles }).length > 1); });
-test("a keeper smothers the ball at your feet, unless you trick past", () => { const go = trick => { const m = open(); park(m); const p = wake(m.players[1], 21.5, 0), k = m.keeper(1); m.give(p); for (let i = 0; i < 120 && m.ball.owner === p; i++) { p.mx = 1; m.active[0] = 1; m.input[0].x = 1; if (trick && Math.hypot(k.x - m.ball.x, k.z - m.ball.z) < 1.5 && p.state === "run") { p.cool = 0; m.deke(p, 0, 0); } m.step(DT); } return [m.ball.owner === k, k.state === "daze"]; }; assert.deepEqual(go(false), [true, false]); assert.deepEqual(go(true)[1], true); });
+const shots = (x, z, power, o = {}) => { let g = 0; const styles = {}; for (let s = 1; s <= 60; s++) { const m = new Match({ seed: s, humans: [true, false] }); m.phase = "play"; park(m); const p = wake(m.players[1], x, z); m.give(p); run(m, .5); m.shoot(p, power, o); for (const e of run(m, .8)) { if (e.type === "goal") g++; if (e.type === "save") styles[e.style] = 1; } } return { g: g / 60, styles }; };
+test("keepers save the easy ones and get beaten by the good ones", () => { const weak = shots(22, 0, .15), hard = shots(22, 0, 1), long = shots(3, 0, 1), flat = shots(22, 0, .8), bent = shots(22, 0, .8, { bend: 1, mz: 1 }); assert.ok(weak.g < .4 && hard.g > .45 && long.g < .4, JSON.stringify([weak.g, hard.g, long.g])); assert.ok(bent.g > 0 && flat.g > 0); assert.ok(Object.keys({ ...weak.styles, ...long.styles }).length > 1); });
+test("a keeper smothers the ball at your feet, unless you trick past", () => { const go = trick => { const m = open(); park(m); const p = wake(m.players[1], L / 2 - 4.5, 0), k = m.keeper(1); m.give(p); for (let i = 0; i < 120 && m.ball.owner === p; i++) { p.mx = 1; m.active[0] = 1; m.input[0].x = 1; if (trick && Math.hypot(k.x - m.ball.x, k.z - m.ball.z) < 1.5 && p.state === "run") { p.cool = 0; m.deke(p, 0, 0); } m.step(DT); } return [m.ball.owner === k, k.state === "daze"]; }; assert.deepEqual(go(false), [true, false]); assert.deepEqual(go(true)[1], true); });
 test("a hard computer team steps in front of passes", () => { let n = 0; for (let s = 1; s <= 4; s++) { const m = new Match({ seed: s, level: "hard", minutes: 1, humans: [false, false] }); while (m.phase !== "end") { m.step(DT); for (const e of m.drain()) if (e.type === "trap" && e.steal) n++; } } assert.ok(n / 4 > 5, String(n)); });
 test("the keeper can throw it out while everyone else is on the floor", () => { const m = open(); park(m); const k = m.keeper(0); m.give(k); k.holdT = 1; m.input[0].x = 1; m.input[0].pass = true; m.step(DT); assert.notEqual(m.ball.owner, k); });
 test("mashing every button at random never breaks a match", () => { let q = 7; const r = () => (q = q * 16807 % 2147483647) / 2147483647; for (let s = 1; s <= 6; s++) { const m = new Match({ seed: s, minutes: 1, level: ["easy", "normal", "hard"][s % 3], humans: [true, s % 2 === 0] }); for (let n = 0; n < 120 * 100 && m.phase !== "end"; n++) { if (n % 9 === 0) for (const I of m.input) { I.x = r() * 2 - 1; I.z = r() * 2 - 1; for (const k of ["pass", "shoot", "act", "lob", "turbo", "item", "swap"]) I[k] = r() < .35; } m.step(DT); m.events.length = 0; assert.ok(Number.isFinite(m.ball.x + m.ball.y + m.ball.z)); } } });

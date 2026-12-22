@@ -43,10 +43,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .call{position:fixed;top:25%;left:0;right:0;text-align:center;font:400 clamp(38px,8vw,104px)/1 var(--big);color:var(--ink);text-shadow:0 4px 0 #14181c;pointer-events:none;opacity:0}
 .call.on{animation:pop 1.3s cubic-bezier(.16,1,.3,1) both}.call.small{font-size:clamp(24px,3.6vw,44px);top:17%}
 @keyframes pop{0%{opacity:0;transform:scale(1.5)}14%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
-.meter{position:fixed;left:50%;bottom:14%;transform:translateX(-50%);width:min(620px,88vw);text-align:center;font-weight:700;font-size:19px;text-shadow:0 1px 4px #14181c,0 0 10px #14181c}
-.meter .bar{position:relative;height:42px;border-radius:8px;background:var(--night);overflow:hidden;margin-bottom:8px}
-.meter i{position:absolute;top:0;bottom:0}.meter .y{background:#d9a62b}.meter .g{background:#37c46d}
-.meter .n{width:6px;margin-left:-3px;background:#fff}.meter .mk{width:4px;margin-left:-2px;background:#14181c}
+.meter{position:fixed;left:0;top:0;width:clamp(150px,15vw,230px);pointer-events:none;overflow:visible}
+.meter path{fill:none;stroke-width:15}.meter .rim{stroke:#f3e6cb;stroke-width:19;stroke-linecap:round}.meter .bg{stroke:#10191f;stroke-linecap:round}.meter .y{stroke:#d9a62b}.meter .g{stroke:#2fc065}.meter .mk{stroke:#10191f;stroke-width:17}.meter .n{stroke:#fff;stroke-width:23}
 .veil{position:fixed;inset:0;display:grid;align-items:center;overflow:auto;background:linear-gradient(90deg,rgb(14 28 36/.93) 0,rgb(14 28 36/.8) 46%,rgb(14 28 36/.12) 80%);padding:max(24px,env(safe-area-inset-top)) clamp(20px,6vw,88px)}
 .menu{max-width:560px;animation:in .28s cubic-bezier(.16,1,.3,1)}@keyframes in{from{opacity:0;transform:translateX(-22px)}}
 .board span.up{animation:up .5s cubic-bezier(.16,1,.3,1)}@keyframes up{30%{transform:scale(1.9)}}
@@ -82,11 +80,11 @@ h1{font:400 clamp(44px,7vw,88px)/.95 var(--big);margin:0 0 14px;text-wrap:balanc
 .stick i{width:62px;height:62px;border-radius:50%;background:var(--ink);opacity:.9}.stick i.fast{background:var(--hot)}
 .pad button{--r:max(14px,env(safe-area-inset-right));--b:max(18px,env(safe-area-inset-bottom));position:absolute;width:72px;height:72px;border-radius:50%;background:rgb(18 36 46/.72);font-weight:700;font-size:16px;touch-action:none;pointer-events:none}.pad button.on{background:var(--ink);color:#14181c}
 .pad .s{right:var(--r);bottom:calc(var(--b) + 62px);width:90px;height:90px;background:rgb(255 123 74/.85);color:#14181c}.pad .q{right:calc(var(--r) + 88px);bottom:var(--b);width:82px;height:82px}.pad .h{right:calc(var(--r) + 102px);bottom:calc(var(--b) + 94px)}.pad .l{right:calc(var(--r) + 8px);bottom:calc(var(--b) + 164px);width:64px;height:64px}.pad .i{right:calc(var(--r) + 88px);bottom:calc(var(--b) + 178px);width:64px;height:64px}.pad .i .it{justify-content:center}.pad .i .it b{display:none}.pad .i svg{width:38px;height:38px}.pad .i.none{opacity:.35}
-@media (max-width:760px),(max-height:480px){.board{font-size:18px}.board>*{padding:8px 10px;gap:7px}.board time{font-size:16px;min-width:64px}.items.a,.items.b{top:calc(max(12px,env(safe-area-inset-top)) + 52px)}.items.b{right:16px}.items .it{height:36px;font-size:15px}.items .it b{display:none}.drill{top:112px;font-size:16px}.row legend{width:76px}#settings .row legend{width:118px}.row{gap:6px}.row button{padding:0 12px}#setup{align-items:end;background:linear-gradient(0deg,rgb(14 28 36/.95) 62%,rgb(14 28 36/.1) 88%)}.veil{align-items:start;background:rgb(14 28 36/.88)}.menu p{font-size:17px;margin-bottom:14px}.how{font-size:15px}.meter{bottom:300px}}
+@media (max-width:760px),(max-height:480px){.board{font-size:18px}.board>*{padding:8px 10px;gap:7px}.board time{font-size:16px;min-width:64px}.items.a,.items.b{top:calc(max(12px,env(safe-area-inset-top)) + 52px)}.items.b{right:16px}.items .it{height:36px;font-size:15px}.items .it b{display:none}.drill{top:112px;font-size:16px}.row legend{width:76px}#settings .row legend{width:118px}.row{gap:6px}.row button{padding:0 12px}#setup{align-items:end;background:linear-gradient(0deg,rgb(14 28 36/.95) 62%,rgb(14 28 36/.1) 88%)}.veil{align-items:start;background:rgb(14 28 36/.88)}.menu p{font-size:17px;margin-bottom:14px}.how{font-size:15px}}
 @media (max-width:480px){.board{left:12px;transform:none}.board small{display:none}}
 @media (max-width:400px) and (orientation:portrait){.zl{right:60%}.zr{left:40%}}
 @media (max-width:380px){.stick{left:6px;width:116px;height:116px}.pad .q{width:76px;height:76px}}
-@media (max-height:480px){.meter{bottom:10%}h1{font-size:40px}.drill{top:62px}#squadBox{display:none}#setup{align-items:start;background:linear-gradient(90deg,rgb(14 28 36/.95) 50%,rgb(14 28 36/.15) 80%)}.pad .i{right:calc(var(--r) + 184px);bottom:calc(var(--b) + 6px)}}
+@media (max-height:480px){h1{font-size:40px}.drill{top:62px}#squadBox{display:none}#setup{align-items:start;background:linear-gradient(90deg,rgb(14 28 36/.95) 50%,rgb(14 28 36/.15) 80%)}.pad .i{right:calc(var(--r) + 184px);bottom:calc(var(--b) + 6px)}}
 @media (pointer:coarse){.tag{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 100px)}}
 @media (prefers-reduced-motion:reduce){.items .it,.menu,.board span.up{animation:none}.list button{transition:none}.list button:hover,.list button:focus-visible{transform:none}.call.on{animation-timing-function:step-end}}
 </style>
@@ -96,7 +94,7 @@ h1{font:400 clamp(44px,7vw,88px)/.95 var(--big);margin:0 0 14px;text-wrap:balanc
 <div id="hud" hidden>
   <div class="board" aria-live="off"><div class="r"><small>RAC</small><span id="s0">0</span></div><time id="clock">3:00</time><div class="p"><small>PIG</small><span id="s1">0</span></div></div>
   <div class="items a" id="i0"></div><div class="items b" id="i1"></div>
-  <div class="meter" id="meter" hidden><div class="bar"><i class="y" id="y2"></i><i class="g" id="g2"></i><i class="y" id="y1"></i><i class="g" id="g1"></i><i class="mk" id="mk" hidden></i><i class="n" id="needle"></i></div></div>
+  <svg class="meter" id="meter" viewBox="-6 -2 136 72" hidden aria-hidden="true"><path class="rim" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/><path class="bg" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/><path class="y" id="y1" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/><path class="y" id="y2" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/><path class="g" id="g1" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/><path class="g" id="g2" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/><path class="mk" id="mk1" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/><path class="mk" id="mk2" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/><path class="n" id="needle" pathLength="1" d="M116 12 A54 44 0 0 1 8 12"/></svg>
   <div class="drill" id="drill" hidden><b id="drillN"></b><span id="drillS"></span><em id="drillC"></em></div>
   <div class="tag" id="tag" hidden>Replay</div>
   <div class="pad" id="pad" hidden><div class="zl"><div class="stick"><i></i></div></div><div class="zr"><button class="q" id="padPass" data-k="pass">Pass</button><button class="s" id="padShoot" data-k="shoot">Shoot</button><button class="h" id="padAct" data-k="act">Hit</button><button class="l" data-k="lob">Lob</button><button class="i" id="padItem" data-k="item">Item</button></div></div>
@@ -147,7 +145,7 @@ h1{font:400 clamp(44px,7vw,88px)/.95 var(--big);margin:0 0 14px;text-wrap:balanc
     <li><b>Green pass, then shoot.</b> Time slows until you strike it, and the keeper dives the wrong way.</li>
     <li><b>Out of the air.</b> A lob sends the catcher up to meet it, and nobody can touch them until they land. Shoot from up there, pass down to a team mate, or land and carry on.</li>
     <li><b>Tricks.</b> With the ball, the trick button spins on the spot. Hold a direction to hop that way instead. Time it and a tackle misses.</li>
-    <li><b>Skyline Shot.</b> In the other half, hold shoot with your captain past a full charge. Stop the needle on the left green, then on the right green that appears, and it counts for two goals. Your captain stays on the ground until the kick, so a hit during the windup ends it. Defenders can mash hit to rattle the needle.</li>
+    <li><b>Skyline Shot.</b> In the other half, hold shoot with your captain past a full charge. Press on the left green, then on the right green as they hang in the air, and it counts for two goals. Until they jump, a hit ends it. Defenders can mash hit to rattle the needle.</li>
     <li><b>Keeper.</b> When yours catches it, you control them. Move, throw with pass, or boot it with shoot.</li>
     <li><b>Sprinting</b> pushes the ball further ahead, so it's easier to lose.</li>
     <li><b>Hitting</b> someone who doesn't have the ball gives their team an item. Knock them into the live rail and they stay down longer. A slide from behind takes you both down.</li>
@@ -159,6 +157,6 @@ h1{font:400 clamp(44px,7vw,88px)/.95 var(--big);margin:0 0 14px;text-wrap:balanc
 <section class="veil solid" id="paused" hidden><div class="menu"><h2>Paused</h2><button class="go" id="resume">Resume</button><button class="alt" id="pauseHow">How to play</button> <button class="alt" id="pauseSet">Settings</button> <button class="alt" id="quit">End match</button></div></section>
 <section class="veil" id="over" hidden><div class="menu end"><h2 id="overH"></h2><p id="overP" hidden></p><p id="scorers"></p><table id="overT"></table><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Main menu</button></div></section>
 <section class="veil solid" id="nogl" hidden><div class="menu"><h2>This needs WebGL</h2><p>Your browser couldn't start 3D graphics. Try turning on hardware acceleration, or open the page in another browser.</p><a class="back" href="/">Back to joeferber.com</a></div></section>
-<script type="module" src="app.js?v=10"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>
