@@ -1,7 +1,7 @@
-import { Match, ITEM_NAMES, METER, TEAMS } from './lib/sim.js?v=3';
-import { View } from './lib/view.js?v=3';
-import * as input from './lib/input.js?v=3';
-import * as audio from './lib/audio.js?v=3';
+import { Match, ITEM_NAMES, METER, TEAMS } from './lib/sim.js?v=4';
+import { View } from './lib/view.js?v=4';
+import * as input from './lib/input.js?v=4';
+import * as audio from './lib/audio.js?v=4';
 
 const $ = id => document.getElementById(id), KEY = 'rooftop-ruckus', STEP = 1 / 120;
 const coarse = matchMedia('(pointer: coarse)').matches;
