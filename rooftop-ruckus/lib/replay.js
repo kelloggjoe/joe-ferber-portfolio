@@ -13,7 +13,7 @@ export class Replay {
   start(M, seconds) {
     let k = 0, t = 0; while (k < this.n && t < seconds) { t += this.at(this.n - 1 - k).dt; k++; } if (k < 30) return false;
     this.i = this.n - k; this.acc = 0; this.on = true; this.side = Math.sign(M.ball.x) || 1; this.kind = (this.kind || 0) + 1;
-    this.M = { players: M.players.map(p => ({ id: p.id, team: p.team, idx: p.idx, keeper: p.keeper, captain: p.captain })), ball: {}, props: [], magnet: null, meter: null, phase: 'play', cine: 0, timeScale: 1, active: M.active, humans: [false, false], score: M.score, isHuman: () => false, dir: M.dir, replay: this }; this.load(); return true;
+    this.M = { players: M.players.map(p => ({ id: p.id, team: p.team, idx: p.idx, keeper: p.keeper, captain: p.captain })), ball: {}, props: [], meter: null, phase: 'play', cine: 0, timeScale: 1, active: M.active, humans: [false, false], score: M.score, isHuman: () => false, dir: M.dir, replay: this }; this.load(); return true;
   }
   at(i) { return this.ring[(this.head - this.n + i + N * 2) % N]; }
   load() {

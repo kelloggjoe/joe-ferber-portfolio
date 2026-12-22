@@ -1,11 +1,11 @@
 // Draws a Match with three.js. Reads the engine's state and never changes it.
-import { L, W } from './sim.js?v=16';
-import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=16';
-import { Stage } from './stage.js?v=16';
-import { makePlayer } from './models.js?v=16';
-import { setup, pose } from './anim.js?v=16';
-import { makeBall, rollBall } from './ball.js?v=16';
-import { Camera } from './camera.js?v=16';
+import { L, W } from './sim.js?v=17';
+import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=17';
+import { Stage } from './stage.js?v=17';
+import { makePlayer } from './models.js?v=17';
+import { setup, pose } from './anim.js?v=17';
+import { makeBall, rollBall } from './ball.js?v=17';
+import { Camera } from './camera.js?v=17';
 export { COLORS };
 const HX = L / 2, N = 420, TRAIL = 30, WIDTH = [0, .24, .66, .56, 1.05], ALPHA = [0, .4, .95, .9, .95];
 const TC = [0xffffff, 0xffffff, 0xff2438, 0x39d353].map(c => new T.Color(c)), TEAM = COLORS.map(c => new T.Color(c)), Z = new T.Vector3(0, 0, 1), RAINBOW = [0xf52232, 0x00d8ff, 0x39d353, 0x175cff];
@@ -65,7 +65,6 @@ export class View {
     this.pool = new T.InstancedMesh(new T.BoxGeometry(1.15, .7, .1), new T.MeshBasicMaterial(), N); this.pool.frustumCulled = false; this.pool.count = 0; this.pool.setColorAt(0, col(0xffffff)); s.add(this.pool); this.parts = []; this.free = Array.from({ length: N }, () => ({}));
     this.puffs = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: cloud(), transparent: true, opacity: .72, depthWrite: false }), 110); this.puffs.frustumCulled = false; this.puffs.count = 0; this.puffs.setColorAt(0, col(0xffffff)); s.add(this.puffs);
     this.props = {}; for (const [k, n] of Object.entries({ lid: 3, puddle: 9, alarm: 3, slush: 3, sweeper: 2 })) this.props[k] = Array.from({ length: n }, () => { const g = this.propMesh(k); g.visible = false; s.add(g); return g; });
-    this.magnet = add(new T.Group(), 't', 0xf52232, 0, 0, 0, .5); this.magnet.material = new T.MeshBasicMaterial({ color: 0xf52232, transparent: true, opacity: .5, depthWrite: false }); this.magnet.rotation.x = Math.PI / 2; this.magnet.visible = false; this.magnet.castShadow = false; s.add(this.magnet);
   }
   propMesh(k) {
     const g = new T.Group();
@@ -177,7 +176,6 @@ export class View {
   items(M, wdt, t) {
     for (const k in this.props) { const L = this.props[k]; let n = 0; for (const q of M.props) if (q.kind === k && n < L.length) { const g = L[n++]; g.visible = true; g.position.set(q.x, k === 'alarm' ? Math.abs(Math.sin(q.T * 9)) * .6 : 0, q.z);
       if (k === 'sweeper') { g.rotation.y = -Math.atan2(q.vz, q.vx); g.position.y = Math.abs(Math.sin(t * 24)) * .05; if (wdt > 0 && Math.random() < wdt * 30) this.put(q.x, .1, q.z, (Math.random() - .5) * 5, 2, (Math.random() - .5) * 5, .4, 0xb8c0d0, .15); } else if (k === 'alarm') g.scale.setScalar(1 + Math.max(0, .5 - q.T) * .6 * Math.abs(Math.sin(t * 30))); else if (k !== 'puddle') g.rotation.y += wdt * 12; } for (; n < L.length; n++) L[n].visible = false; }
-    const g = M.magnet; this.magnet.visible = !!g; if (g) { this.magnet.position.set(g.p.x, 1, g.p.z); this.magnet.scale.setScalar(1 + (1 - (t * 1.8) % 1) * 3.2); this.magnet.material.opacity = (t * 1.8) % 1 * .6; }
   }
   particles(wdt, dt, b) {
     if (this.confetti > 0 && !this.calm) { this.confetti -= dt; const s = Math.sign(b.x) || 1; for (let i = 0; i < 2; i++) this.put(s * (20 + Math.random() * 20), 9 + Math.random() * 3, (Math.random() - .5) * 24, Math.random() - .5, 0, Math.random() - .5, 2.4, this.confC[i + (Math.random() * 2 | 0)], .17, -3.2); }

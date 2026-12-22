@@ -17,7 +17,7 @@ export class Practice {
   get drill() { return DRILLS[this.i]; }
   set() {
     const M = this.M, d = M.dir(this.me), D = this.drill, put = (p, x, z) => Object.assign(p, { x: x * d, z, vx: 0, vz: 0, state: 'run', T: 0, cool: 0, charge: -1, want: null, face: d > 0 ? 0 : Math.PI, safe: 0, h: 0, hv: 0, star: 0, buff: 0, kickT: 0 });
-    M.phase = 'play'; M.meter = null; M.cine = 0; M.props = []; M.magnet = null; M.focus = null; M.items = [[], []]; this.idle = 0;
+    M.phase = 'play'; M.meter = null; M.cine = 0; M.props = []; M.focus = null; M.items = [[], []]; this.idle = 0;
     const us = M.mates(this.me), them = M.mates(1 - this.me); put(us[0], D.cap ? 16 : D.wide || D.green ? 12 : 6, D.wide ? 11 : 0); put(us[1], D.cap ? 6 : D.green ? 24 : 18, -5.5); put(us[2], D.cap ? 6 : D.green ? 24 : 18, 5.5); put(us[3], -8, 0); them.forEach((p, i) => put(p, -33, -9 + i * 6)); put(M.keeper(1 - this.me), 38.6, 0); put(M.keeper(this.me), -38.6, 0);
     if (D.foe) { put(them[1], 7, -14.6); put(us[0], 0, -7); Object.assign(M.ball, { owner: null, x: -14 * d, z: 9, y: .35, vx: 0, vz: 0, vy: 0, pass: null, shot: null, trail: 0 }); M.active[this.me] = us[0].id; } else { M.give(us[0]); }
   }
