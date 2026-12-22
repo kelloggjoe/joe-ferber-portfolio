@@ -1,29 +1,34 @@
-// All sound is synthesised here, including the music: a drum loop and a walking bass written for this game.
-let ac, out, music, crowd, noiseBuf, next = 0, beat = 0, timer, on = true;
+// Sound effects are synthesised here, the music lives in music.js. No audio files.
+import { Music } from './music.js?v=6';
+let ac, out, song, bus, fx, crowd, room, noiseBuf, dst, pans, on = true, vm = 2, vf = 2, scene_ = 'menu', calmT = 0, calm = 0;
+const LV = [0, .45, .75, 1.1], hz = n => 440 * 2 ** ((n - 69) / 12);
 export function start() {
-  if (ac) { ac.resume(); return; }
-  ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = on ? .6 : 0; const cmp = ac.createDynamicsCompressor(); out.connect(cmp).connect(ac.destination);
-  noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  music = ac.createGain(); music.gain.value = .22; music.connect(out);
-  crowd = ac.createGain(); crowd.gain.value = .035; const n = ac.createBufferSource(), f = ac.createBiquadFilter(); n.buffer = noiseBuf; n.loop = true; f.type = 'bandpass'; f.frequency.value = 650; f.Q.value = .6; n.connect(f).connect(crowd).connect(out); n.start();
-  next = ac.currentTime + .1; timer = setInterval(sched, 60);
+  if (ac) { if (ac.state !== 'running') ac.resume(); return; }
+  ac = new (window.AudioContext || window.webkitAudioContext)(); build(ac, ac.destination); setInterval(() => { if (ac.state === 'running') song.tick(); }, 60);
 }
-export function mute(m) { on = !m; if (out) out.gain.setTargetAtTime(on ? .6 : 0, ac.currentTime, .03); }
-export function pause(p) { if (ac) p ? ac.suspend() : ac.resume(); }
-function tone(f0, f1, len, type, vol, at = ac.currentTime, to = out) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), at + len); g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.001, at + len); o.connect(g).connect(to); o.start(at); o.stop(at + len + .02); }
-function hiss(freq, len, vol, at = ac.currentTime, to = out, type = 'bandpass') { const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = noiseBuf; f.type = type; f.frequency.value = freq; g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.001, at + len); n.connect(f).connect(g).connect(to); n.start(at, Math.random()); n.stop(at + len + .02); }
-const BASS = [40, 0, 40, 47, 0, 45, 43, 0, 38, 0, 38, 45, 0, 43, 42, 0], hz = n => 440 * 2 ** ((n - 69) / 12);
-function sched() {
-  if (ac.state !== 'running') return; if (next < ac.currentTime - .5) next = ac.currentTime;
-  while (next < ac.currentTime + .2) {
-    const s = beat % 16; if (s % 8 === 0 || s === 6 || s === 11) tone(130, 45, .16, 'sine', .9, next, music); if (s % 8 === 4) hiss(1800, .13, .6, next, music); hiss(8000, s % 4 === 2 ? .09 : .03, .2, next, music, 'highpass');
-    const n = BASS[s]; if (n) tone(hz(n + ((beat >> 5) % 4 === 3 ? 5 : 0)), hz(n), .2, 'triangle', .8, next, music);
-    beat++; next += .134 + (beat % 2 ? .02 : -.02);
-  }
+function build(c, dest) {
+  out = c.createGain(); out.gain.value = on ? .7 : 0; const cmp = c.createDynamicsCompressor(); cmp.threshold.value = -14; cmp.ratio.value = 5; out.connect(cmp).connect(dest);
+  noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  bus = c.createGain(); bus.gain.value = .42 * LV[vm]; bus.connect(out); song = new Music(c, bus, noiseBuf); song.set(scene_);
+  fx = c.createGain(); fx.gain.value = LV[vf]; fx.connect(out); dst = fx; pans = [-.55, -.28, 0, .28, .55].map(v => { const p = c.createStereoPanner(); p.pan.value = v; p.connect(fx); return p; });
+  crowd = c.createGain(); crowd.gain.value = .02; crowd.connect(fx); for (const [f, q, g] of [[520, .7, 1], [1150, 1.4, .5]]) { const n = c.createBufferSource(), b = c.createBiquadFilter(), v = c.createGain(); n.buffer = noiseBuf; n.loop = true; n.playbackRate.value = q; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; v.gain.value = g; n.connect(b).connect(v).connect(crowd); n.start(); }
 }
-function roar(v, len) { const t = ac.currentTime; crowd.gain.cancelScheduledValues(t); crowd.gain.setTargetAtTime(v, t, .08); crowd.gain.setTargetAtTime(.035, t + len, .7); }
-export function play(e) {
-  if (!ac || ac.state !== 'running') return; const t = ac.currentTime;
+export function mute(m) { on = !m; if (out) out.gain.setTargetAtTime(on ? .7 : 0, ac.currentTime, .03); }
+export function volume(m, f) { vm = m; vf = f; if (bus) { bus.gain.setTargetAtTime(.42 * LV[m], ac.currentTime, .05); fx.gain.setTargetAtTime(LV[f], ac.currentTime, .05); } }
+export function scene(s) { scene_ = s; if (song) { song.set(s); if (s !== 'match') { song.hot = false; crowd.gain.setTargetAtTime(s === 'menu' ? .012 : .006, ac.currentTime, .3); calm = 0; } } }
+export function heat(h) { if (song) song.hot = h; }
+export function pause() { /* the music thins out by itself, see scene() */ }
+// the crowd leans in as the ball nears either goal
+export function crowdAt(u, playing) { if (!ac) return; const t = ac.currentTime; if (t < calmT || t < calm + .25) return; calm = t; crowd.gain.setTargetAtTime(.018 + (playing ? Math.max(0, u - .45) * .075 : 0), t, .45); }
+const now = () => ac.currentTime;
+function tone(f0, f1, len, type, vol, at = now(), to = dst) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), at + len); g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + .003); g.gain.exponentialRampToValueAtTime(.001, at + len); o.connect(g).connect(to); o.start(at); o.stop(at + len + .02); }
+function hiss(freq, len, vol, at = now(), to = dst, type = 'bandpass') { const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = noiseBuf; f.type = type; f.frequency.value = freq; g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.001, at + len); n.connect(f).connect(g).connect(to); n.start(at, Math.random()); n.stop(at + len + .02); }
+function roar(v, len) { const t = now(); calmT = t + len + .8; crowd.gain.cancelScheduledValues(t); crowd.gain.setTargetAtTime(v, t, .08); crowd.gain.setTargetAtTime(.02, t + len, .7); }
+// voices: a chirp for raccoons, a coo for pigeons
+function voice(tm, up, at = now()) { if (tm) { tone(up ? 420 : 520, up ? 560 : 330, .16, 'triangle', .2, at); tone(up ? 520 : 400, up ? 430 : 280, .2, 'triangle', .16, at + .15); } else for (let i = 0; i < 3; i++) tone((up ? 900 : 800) + i * (up ? 170 : -140), (up ? 1300 : 560) + i * 60, .065, 'sawtooth', .07, at + i * .075); }
+function brass(list, step, len, vol = .1) { list.forEach((ch, i) => ch.forEach((n, k) => song.note(n, now() + i * step, i === list.length - 1 ? len * 3 : len, 'sawtooth', vol * 1.9, 2800, { det: k * 6 - 6, fall: .6, sus: .75, to: fx }))); }
+export function play(e, M) {
+  if (!ac || ac.state !== 'running') return; const t = ac.currentTime, w = e.p || e.v || e.by || (e.x !== undefined ? e : null); dst = w ? pans[Math.max(0, Math.min(4, Math.round(w.x / 26 * 2 + 2)))] : fx;
   switch (e.type) {
     case 'pass': tone(e.perfect ? 420 : 240, e.perfect ? 700 : 110, .1, 'sine', .5); hiss(1500, .04, .25); if (e.perfect) tone(880, 1320, .16, 'triangle', .22); break;
     case 'shot': tone(190, 50, .18 + e.power * .1, 'sine', .9); hiss(900, .1, .5); if (e.perfect) tone(660, 1760, .3, 'triangle', .25); if (e.trick) { hiss(2200, .22, .35); tone(500, 1100, .16, 'triangle', .25); } if (e.bend > .3) tone(1200, 500, .35, 'sine', .1); break;
@@ -33,10 +38,10 @@ export function play(e) {
     case 'focus': tone(900, 260, .35, 'sine', .3); break;
     case 'slide': case 'hit': case 'deke': hiss(1300, .16, .18); break;
     case 'tackle': hiss(500, .14, .6); tone(140, 60, .12, 'sine', .6); break;
-    case 'bighit': case 'block': tone(120, 38, .22, 'square', .4); hiss(700, .12, .6); roar(.07, .3); break;
-    case 'zap': for (let i = 0; i < 14; i++) tone(1500 - (i % 5) * 170, 180, .06, 'sawtooth', .2 - i * .009, t + i * .07); break;
+    case 'bighit': case 'block': tone(120, 38, .22, 'square', .4); hiss(700, .12, .6); roar(.07, .3); if (e.type === 'bighit') voice(e.v.team, false, t + .1); break;
+    case 'zap': for (let i = 0; i < 14; i++) tone(1500 - (i % 5) * 170, 180, .06, 'sawtooth', .34 - i * .015, t + i * .07); break;
     case 'wall': case 'clang': tone(520, 430, .14, 'square', .1); hiss(3000, .1, .2); break;
-    case 'save': case 'catch': hiss(420, .1, .5); if (e.type === 'save') roar(.1, .5); break;
+    case 'save': case 'catch': hiss(420, .12, 1.1); tone(170, 90, .1, 'sine', .4); if (e.type === 'save') roar(.12, .5); break;
     case 'blown': case 'beaten': tone(200, 40, .4, 'sawtooth', .4); hiss(2600, .3, .4); break;
     case 'leap': tone(180, 900, .4, 'sawtooth', .22); hiss(1800, .35, .4); break;
     case 'hold': tone(1320, 1320, 1, 'sine', .16); tone(990, 990, 1, 'sine', .12); break;
@@ -47,8 +52,16 @@ export function play(e) {
     case 'award': tone(660, 660, .07, 'triangle', .3); tone(990, 990, .12, 'triangle', .3, t + .08); break;
     case 'item': tone(400, 900, .15, 'triangle', .3); break;
     case 'slip': tone(900, 200, .3, 'sine', .3); break;
-    case 'whistle': case 'overtime': tone(2300, 2250, .22, 'square', .1); break;
-    case 'end': for (const d of [0, .3, .6]) tone(2300, 2200, d === .6 ? .6 : .2, 'square', .1, t + d); roar(.2, 2); break;
-    case 'goal': roar(.32, 2.2); [0, 4, 7, 12].forEach((n, i) => tone(hz(64 + n), hz(64 + n), .3, 'square', .13, t + i * .1)); break;
+    case 'whistle': tone(2300, 2250, .22, 'square', .07); tone(2380, 2330, .22, 'square', .05); break;
+    case 'overtime': brass([[59, 63, 66], [59, 63, 66], [63, 66, 71]], .16, .14); break;
+    case 'ui': tone(700, 880, .05, 'triangle', .16); break;
+    case 'cup': brass([[67, 71, 74], [67, 71, 74], [69, 72, 76], [71, 74, 79], [74, 79, 83]], .19, .17, .12); roar(.2, 4); break;
+    case 'end': song.hot = false; for (const d of [0, .3, .6]) tone(2300, 2200, d === .6 ? .6 : .2, 'square', .1, t + d); roar(.2, 2); break;
+    case 'goal': roar(.26, 2.4); hiss(420, .5, .5); brass(e.pts === 2 ? [[64, 67, 71], [66, 69, 74], [67, 71, 76], [71, 76, 79]] : [[64, 67, 71], [64, 67, 71], [67, 71, 76]], .13, .12); if (e.team !== undefined) { voice(e.team, true, t + .45); voice(e.team, true, t + .95); } break;
   }
+}
+// Used by checks: renders seconds of a scene to a buffer so levels can be measured without speakers.
+export async function measure(s, seconds, events = [], hot = false) {
+  const keep = [ac, out, song, bus, fx, crowd, noiseBuf, dst, pans], c = new OfflineAudioContext(2, 44100 * seconds, 44100); ac = { __proto__: c }; scene_ = s; let clock = 0; const C = new Proxy(c, { get: (o, k) => k === 'currentTime' ? clock : k === 'state' ? 'running' : typeof o[k] === 'function' ? o[k].bind(o) : o[k] }); ac = C; build(C, c.destination); song.set(s); song.hot = hot;
+  for (clock = 0; clock < seconds - .3; clock += .1) { song.tick(); while (events.length && events[0][0] <= clock) play(events.shift()[1]); } const b = await c.startRendering(); [ac, out, song, bus, fx, crowd, noiseBuf, dst, pans] = keep; return b;
 }

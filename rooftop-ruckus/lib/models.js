@@ -1,5 +1,5 @@
 // The players. Everyone faces +x and is built from simple shapes hung on a small skeleton, then merged into one mesh.
-import { T, COLORS, add, glow, pivot, rig } from './kit.js?v=5';
+import { T, COLORS, add, glow, pivot, rig } from './kit.js?v=6';
 const NIGHT = 0x2c2f38, CREAM = 0xe9e5da, SY = .62;
 const number = (n, dark) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.font = '900 52px Impact, "Arial Black", sans-serif'; x.textAlign = 'center'; x.fillStyle = dark; x.fillText(n, 32, 51); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return new T.Mesh(new T.PlaneGeometry(.42, .42), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); };
 // Joint tree: hips carry the legs and spine, the spine carries head, arms and tail.
@@ -24,7 +24,7 @@ function raccoon(k, n) {
   for (let i = 0; i < 3; i++) add(t1, 's', i % 2 ? NIGHT : fur, -.12 - i * .15, i * .1, 0, .19 - Math.abs(i - 2) * .015); for (let i = 3; i < 6; i++) add(t2, 's', i % 2 ? NIGHT : fur, -.12 - i * .15 + .42, i * .1 - .3, 0, .19 - Math.abs(i - 2) * .015);
   limbs(r, fur, NIGHT, w);
   if (k === 'cap') { H('c', 0x7c1f2b, -.02, .43, 0, .4, .05, .4); H('c', 0x7c1f2b, -.02, .64, 0, .25, .4, .25); H('c', 0xf6e7c1, -.02, .5, 0, .262, .09, .262); H('t', 0xf5c542, .45, .07, .19, .15, .15, .12, [0, Math.PI / 2, 0]); }
-  if (k === 'quick') { H('b', 0x2b6f73, -.02, .2, 0, .8, .13, .88); for (const s of [-1, 1]) { H('c', 0x20242e, .3, .3, s * .17, .13, .1, .13, [0, 0, -Math.PI / 2]); H('c', glow(0x9fe0ea), .35, .3, s * .17, .095, .03, .095, [0, 0, -Math.PI / 2]); } }
+  if (k === 'quick') { H('t', 0x2b6f73, -.02, .22, 0, .37, .4, .3, [Math.PI / 2, 0, 0]); for (const s of [-1, 1]) { H('c', 0x20242e, .3, .3, s * .17, .13, .1, .13, [0, 0, -Math.PI / 2]); H('c', glow(0x9fe0ea), .35, .3, s * .17, .095, .03, .095, [0, 0, -Math.PI / 2]); } }
   if (k === 'maker') { b('t', 0xc4452f, .02, 1.38, 0, .27, .29, .3, [Math.PI / 2, 0, 0]); b('b', 0xc4452f, .3, 1.14, .16, .07, .42, .15, [0, 0, .15]); b('b', CREAM, .32, .98, .16, .075, .06, .155, [0, 0, .15]); }
   if (k === 'heavy') { H('s', 0x44597a, -.05, .22, 0, .44, .27, .47); H('c', 0x3a4c69, -.02, .19, 0, .46, .11, .485); H('s', CREAM, -.05, .5, 0, .11); H('b', 0xf4ede0, .53, -.17, .06, .03, .09, .06); }
   rig(g); r.k = k === 'cap' ? 1.18 : BUILD[k][1]; return r;

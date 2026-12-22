@@ -1,10 +1,10 @@
 // Draws a Match with three.js. Reads the engine's state and never changes it.
-import { L, W } from './sim.js?v=5';
-import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=5';
-import { Stage } from './stage.js?v=5';
-import { makePlayer } from './models.js?v=5';
-import { setup, pose } from './anim.js?v=5';
-import { Camera } from './camera.js?v=5';
+import { L, W } from './sim.js?v=6';
+import { T, COLORS, geo, add, glow, solid, softDot, halo, skin } from './kit.js?v=6';
+import { Stage } from './stage.js?v=6';
+import { makePlayer } from './models.js?v=6';
+import { setup, pose } from './anim.js?v=6';
+import { Camera } from './camera.js?v=6';
 export { COLORS };
 const HX = L / 2, N = 420, TRAIL = 30, WIDTH = [0, .16, .3, .34, .75], ALPHA = [0, .35, .7, .85, .95];
 const TC = [0xffffff, 0xffffff, 0xffb35c, 0x6dff9c].map(c => new T.Color(c)), TEAM = COLORS.map(c => new T.Color(c)), RAINBOW = [0xff7b9c, 0xffe27a, 0x7dffa6, 0x7fd4ff];
@@ -68,6 +68,8 @@ export class View {
   burst(x, y, z, c, n, sp, up = 5, size = .16) { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = sp * (.3 + Math.random()); this.put(x, y, z, Math.cos(a) * v, up * Math.random() + 1, Math.sin(a) * v, .4 + Math.random() * .6, Array.isArray(c) ? c[i % c.length] : c, size * (.6 + Math.random())); } }
   wave(x, z, c, size, y = .07) { const w = this.waves.reduce((a, b) => a.life < b.life ? a : b); w.life = 1; w.size = size; w.position.set(x, y, z); w.material.color.set(c); w.visible = true; }
   jolt(v) { if (!this.calm && !this.noShake) this.cam3.shake = Math.max(this.cam3.shake, v); }
+  cut() { this.cam3.snap = true; this.hist.forEach(h => { h[3] = 0; }); for (const a of this.act) a.face = null; }
+  clear() { this.cut(); while (this.parts.length) this.free.push(this.parts.pop()); this.pool.count = 0; for (const w of this.waves) { w.life = 0; w.visible = false; } this.confetti = this.cheer = this.flash = 0; }
   onEvent(e, M) {
     const p = e.p, b = M.ball, t = e.type;
     if (t === 'bighit') { this.burst(e.v.x, 1.2, e.v.z, [0xffffff, 0xffe27a], 14, 7); this.wave(e.v.x, e.v.z, 0xffffff, 2.6); this.jolt(.35); }
@@ -86,9 +88,9 @@ export class View {
     if (t === 'bounce') this.wave(b.x, b.z, 0xe0b9a4, .8);
     if (t === 'kickoff') { this.hist.forEach(h => { h[3] = 0; }); }
   }
-  // extra: { menu, t, hold }  menu hides match markers
+  // menu hides match markers. shot is null for play, or 'intro', 'replay', 'lineup'.
   render(M, dt, menu, now = performance.now() / 1000, shot = null) {
-    const t = now, b = M.ball, wdt = M.cine > 0 ? 0 : dt * M.timeScale, m = this.m, eu = this.eu, q = this.q, v = this.v;
+    this.shot = shot; const t = now, b = M.ball, wdt = M.cine > 0 ? 0 : dt * M.timeScale, m = this.m, eu = this.eu, q = this.q, v = this.v;
     let ns = 0, ni = 0; const sparkle = !this.calm;
     for (const p of M.players) {
       const a = this.act[p.id], sp = Math.hypot(p.vx, p.vz); pose(a, p, M, wdt, t, this.calm);
@@ -133,7 +135,7 @@ export class View {
   }
   markers(M, menu, t) {
     const b = M.ball, ps = b.pass;
-    for (let tm = 0; tm < 2; tm++) { const kp = M.players[tm * 5 + 4], p = b.owner === kp ? kp : M.players[M.active[tm]], on = !menu && M.humans[tm] && !(M.meter && M.meter.fire !== undefined); this.rings[tm].visible = this.arrows[tm].visible = on; this.rings[tm].position.set(p.x, .05, p.z); this.rings[tm].scale.setScalar(p.keeper ? 1.3 : 1); this.arrows[tm].position.set(p.x, (p.keeper ? 3.3 : 2.85) + (p.captain ? .55 : 0) + Math.sin(t * 5) * .08 + this.act[p.id].air, p.z); }
+    for (let tm = 0; tm < 2; tm++) { const kp = M.players[tm * 5 + 4], p = b.owner === kp ? kp : M.players[M.active[tm]], on = !menu && !this.shot && M.humans[tm] && !(M.meter && M.meter.fire !== undefined); this.rings[tm].visible = this.arrows[tm].visible = on; this.rings[tm].position.set(p.x, .05, p.z); this.rings[tm].scale.setScalar(p.keeper ? 1.3 : 1); this.arrows[tm].position.set(p.x, (p.keeper ? 3.3 : 2.85) + (p.captain ? .55 : 0) + Math.sin(t * 5) * .08 + this.act[p.id].air, p.z); }
     const show = ps && !b.owner && M.humans[ps.to.team] && !menu; this.catchRing.visible = !!show;
     if (show) { const eta = Math.hypot(ps.to.x - b.x, ps.to.z - b.z) / (Math.hypot(b.vx, b.vz) + .1); this.catchRing.position.set(ps.to.x, .06, ps.to.z); this.catchRing.scale.setScalar(1 + Math.min(3, eta * 4.5)); this.catchRing.material.color.set(eta < .28 ? 0x7dffa6 : 0xffffff); }
     this.spotRing.visible = !b.owner && b.y > 1.2; if (this.spotRing.visible) { const T1 = (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 40 * Math.max(0, b.y - .35)))) / 20; this.spotRing.position.set(b.x + b.vx * T1, .06, b.z + b.vz * T1); }
