@@ -1,7 +1,7 @@
-import { Match, ITEM_NAMES, METER, TEAMS } from './lib/sim.js?v=2';
-import { View } from './lib/view.js?v=2';
-import * as input from './lib/input.js?v=2';
-import * as audio from './lib/audio.js?v=2';
+import { Match, ITEM_NAMES, METER, TEAMS } from './lib/sim.js?v=3';
+import { View } from './lib/view.js?v=3';
+import * as input from './lib/input.js?v=3';
+import * as audio from './lib/audio.js?v=3';
 
 const $ = id => document.getElementById(id), KEY = 'rooftop-ruckus', STEP = 1 / 120;
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -21,7 +21,7 @@ function show(s) {
 function begin() {
   audio.start(); audio.mute(!opt.sound); call('');
   M = new Match({ minutes: +opt.minutes, level: opt.level, humans: two() ? [true, true] : [opt.mode === '0', opt.mode === '1'] });
-  hints = two() || coarse ? [] : ['WASD to move, Shift to sprint', 'J passes, hold K to shoot', 'Without the ball: J switches, K slides, L hits', 'Press J or K as a pass arrives for a one-touch'];
+  hints = two() || coarse ? [] : ['WASD to move, Shift to sprint', 'J passes, hold K to shoot', 'Without the ball: J switches, K slides, L hits', 'Press J or K as a pass arrives for a one-touch', 'Hold K and steer up or down to bend a shot', 'I with J lobs it. Press K to hit it out of the air'];
   hintT = 0; acc = 0; show('play');
 }
 let callT;
@@ -35,7 +35,7 @@ function onEvent(e) {
   if (e.type === 'super') call(e.grade === 4 ? 'Perfect!' : 'Skyline Shot', true);
   if (e.type === 'denied') call('Denied', true);
   if (e.type === 'pass' && e.perfect && mine(e.p.team)) call('Perfect pass', true);
-  if (e.type === 'shot' && e.perfect && mine(e.p.team)) call('Perfect strike', true);
+  if (e.type === 'shot' && mine(e.p.team)) { const trick = { overhead: 'Overhead kick', scissor: 'Scissor kick', header: 'Header' }[e.trick]; if (e.perfect || trick) call(e.perfect ? (trick ? 'Perfect ' + trick.toLowerCase() : 'Perfect strike') : trick, true); }
   if (e.type === 'end') setTimeout(over, 1800);
 }
 function over() {
@@ -77,8 +77,8 @@ function pause() { if (state === 'play') { show('paused'); audio.pause(true); } 
 function resume() { audio.pause(false); show('play'); }
 function openHow(from) { howFrom = from; show('how'); }
 
-const touchKeys = [['Stick', 'Move. Push past the edge to sprint'], ['Pass', 'Pass, or switch player'], ['Shoot', 'Hold and release, or slide tackle'], ['Hit', 'Dodge with the ball, big hit without it'], ['Lob', 'Hold with pass or shoot'], ['Item', 'Use your item']];
-const keyRows = [['', 'Keyboard', 'Gamepad', '2P left', '2P right'], ['Move', 'WASD', 'Stick', 'WASD', 'Arrows'], ['Sprint', 'Shift', 'RB', 'L Shift', 'R Shift'], ['Pass, or switch player', 'J', 'A', 'F', ','], ['Shoot, or slide tackle', 'K', 'X', 'G', '.'], ['Dodge, or big hit', 'L', 'Y', 'H', '/'], ['Hold for a lob', 'I', 'LB', 'R', 'L'], ['Use item', 'U', 'B', 'T', ';'], ['Swap items', 'O', 'View', 'Y', "'"]];
+const touchKeys = [['Stick', 'Move. Push past the edge to sprint'], ['Pass', 'Pass, or switch player'], ['Shoot', 'Hold and release, or slide tackle'], ['Hit', 'Spin or hop with the ball, big hit without it'], ['Lob', 'Hold with pass or shoot'], ['Item', 'Use your item']];
+const keyRows = [['', 'Keyboard', 'Gamepad', '2P left', '2P right'], ['Move', 'WASD', 'Stick', 'WASD', 'Arrows'], ['Sprint', 'Shift', 'RB', 'L Shift', 'R Shift'], ['Pass, or switch player', 'J', 'A', 'F', ','], ['Shoot, or slide tackle', 'K', 'X', 'G', '.'], ['Trick, or big hit', 'L', 'Y', 'H', '/'], ['Hold for a lob', 'I', 'LB', 'R', 'L'], ['Use item', 'U', 'B', 'T', ';'], ['Swap items', 'O', 'View', 'Y', "'"]];
 $('keys').innerHTML = coarse ? touchKeys.map(([k, v]) => `<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('') : keyRows.map((r, i) => `<tr>${r.map((c, j) => i && j ? `<td><kbd>${c}</kbd></td>` : `<th>${c}</th>`).join('')}</tr>`).join('');
 
 function paint() { for (const f of document.querySelectorAll('[data-opt]')) for (const b of f.querySelectorAll('button')) b.setAttribute('aria-pressed', opt[f.dataset.opt] === b.dataset.v); document.querySelector('[data-opt=level]').hidden = two(); $('mute').setAttribute('aria-pressed', opt.sound); $('waves').style.display = opt.sound ? '' : 'none'; }
