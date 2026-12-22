@@ -1,5 +1,5 @@
 // The players. Everyone faces +x and is built from simple shapes hung on a small skeleton, then merged into one mesh.
-import { T, COLORS, add, glow, pivot, rig, fur, shiny, shirt, rbox, pill } from './kit.js?v=16';
+import { T, COLORS, add, glow, pivot, rig, fur, shiny, shirt, rbox, pill } from './kit.js?v=17';
 const NIGHT = 0x23262f, CREAM = 0xffffff, RED = 0xf52232, BLUE = 0x175cff, NAVY = 0x101d45, STEEL = 0xaeb8c8, JET = 0x14171f, CYAN = 0x00d8ff, SY = .62, PI = Math.PI;
 // Kits: main colour, darker panels, shorts
 const KIT = [[COLORS[0], 0xb3101f, JET], [COLORS[1], 0x0d3fc0, NAVY]];

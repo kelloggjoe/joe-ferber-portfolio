@@ -1,5 +1,5 @@
 // All camera work lives here: play, the Skyline Shot, goals, replays, the walk-on and the menus.
-import { T } from './kit.js?v=16';
+import { T } from './kit.js?v=17';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 export class Camera {
   constructor(calm) { this.calm = calm; this.cam = new T.PerspectiveCamera(36, 1, .5, 260); this.look = new T.Vector3(); this.pos = new T.Vector3(0, 16, 24); this.P = new T.Vector3(); this.K = new T.Vector3(); this.shake = 0; this.lead = 0; this.shot = null; this.st = 0; this.snap = true; this.side = 0; }
