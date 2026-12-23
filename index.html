@@ -574,6 +574,36 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 .pd-vis .v-gk .trk{left:20px;right:auto;top:20px;width:min(58%,420px)}.pd-vis .v-gk .gp{right:20px;bottom:20px}.pd-vis .v-gk .chip{left:20px;bottom:20px}
 @media (min-width:701px){.v-gk .chip{display:none}}
 @media (max-width:700px){.v-gk .gp{width:min(64%,210px)}.v-gk .gr:nth-of-type(3){display:none}}
+/* Space Cowboy */
+.sc-c{--g1:#fe9615;--g2:#ff7a8a;--g3:#c5c0ff}
+.v-sc .can{position:absolute;left:0;bottom:0;width:100%;height:100%;z-index:1;overflow:visible}
+.v-sc path{stroke-linejoin:round;stroke-linecap:round}
+.v-sc .pl{fill:#ffe3c2}.v-sc .pb{fill:#ffd0a0}.v-sc .rg{fill:none;stroke:#c5c0ff;stroke-width:5}
+.v-sc .fr{fill:#eceaff}
+.v-sc .ms .l{fill:#c9c7fb}.v-sc .ms .b1{fill:#b7b4f8}.v-sc .ms .b2{fill:#a9a5f5}.v-sc .ms .tp{fill:#f3f1ff;stroke:#d9d7fb}
+.v-sc .cc{fill:none;stroke:#1fb5a0;stroke-width:5}
+.v-sc .wr2{fill:none;stroke:#8f88ff;stroke-width:2.5}.v-sc .rt{stroke:#c5c0ff;stroke-width:3.5}.v-sc .bo{fill:#f3f1ff;stroke:#8f88ff;stroke-width:2.5}.v-sc .le{fill:#ff7a8a}.v-sc .fs{fill:#f3c9a5;stroke:var(--ink-deep);stroke-width:1.2}.v-sc .hk{fill:none;stroke:var(--ink-deep);stroke-width:3}
+.v-sc .rp{stroke:#b8741a;stroke-width:2.4}
+.v-sc .lg{fill:none;stroke:#3c4257;stroke-width:5}.v-sc .bt{stroke:#8a4b24;stroke-width:5}.v-sc .pc0{fill:#fff;stroke:var(--ink-deep);stroke-width:1.5}.v-sc .st{fill:none;stroke:#e5484d;stroke-width:3}.v-sc .ar{fill:none;stroke:#f3c9a5;stroke-width:4}
+.v-sc .fc{fill:#f3c9a5;stroke:var(--ink-deep);stroke-width:1.3}.v-sc .bn{fill:#e5484d}.v-sc .ey{fill:var(--ink-deep)}
+.v-sc .ch .br,.v-sc .ch .cr{fill:#9a5b2c;stroke:var(--ink-deep);stroke-width:1.3}
+.v-sc .gh .br,.v-sc .gh .cr{fill:#f7b92e;stroke:#b8741a;stroke-width:1.3}.v-sc .gh .bd{fill:#b8741a}
+.v-sc .po{fill:none;stroke:#7a72f0;stroke-width:6}.v-sc .dr{fill:#635bff;transform-box:fill-box;transform-origin:50% 0;transition:transform .7s var(--ease-out) .35s}.v-sc .sk{fill:#fff;transition:opacity .2s}
+.v-sc .lp circle{fill:#f0b429;stroke:#fff;stroke-width:1}.v-sc .lp circle:last-child{fill:#c9c7fb;transition:fill .3s var(--ease)}
+.live .v-sc .lp circle:last-child{fill:#f0b429}.live .v-sc .dr{transform:scaleY(.1)}.live .v-sc .sk{opacity:0}
+.v-sc .sw{transform-origin:214px 64px;transform:rotate(26deg)}
+.live .v-sc .sw{animation:sc-sw 1.5s ease-in-out infinite alternate}.live .v-sc .gd{animation:sc-gd 1s ease-in-out infinite alternate}
+@keyframes sc-sw{from{transform:rotate(26deg)}to{transform:rotate(-34deg)}}@keyframes sc-gd{to{transform:translateY(-5px)}}
+.v-sc .t{display:flex;gap:10px;white-space:nowrap;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:500;color:var(--ink-deep);margin-bottom:8px}
+.v-sc .hs{left:4%;top:4%;width:206px;padding:12px 14px 12px}.v-sc .ht{display:flex;gap:4px;padding-top:9px;border-top:1px solid var(--rule)}.v-sc .ht svg{width:32px}
+.v-sc .ht .nx{opacity:.28;filter:grayscale(1);transition:opacity .4s var(--ease),filter .4s var(--ease)}.live .v-sc .ht .nx{opacity:1;filter:none}
+.v-sc .lv{right:4%;bottom:7%;width:206px;padding:12px 14px 6px}
+.v-sc .rw{display:grid;grid-template-columns:6px 1fr auto;gap:10px;align-items:center;font-size:12px;color:var(--ink-2);padding:6px 0;border-top:1px solid var(--rule)}
+.v-sc .rw i{height:16px;border-radius:3px;background:#e07b3a}.v-sc .rw.s i{background:#1fb3a5}.v-sc .rw.n i{background:#f44bcc}.v-sc .rw b{font:500 12px var(--mono);color:var(--ink-deep)}
+.v-sc .chip{left:4%;bottom:8%}
+.pgrid .v-sc .lv{display:none}.pgrid .v-sc .can{width:112%;left:-8%}
+.pd-vis .v-sc .can{left:auto;right:-3%;width:80%}.pd-vis .v-sc .hs{left:20px;top:20px}.pd-vis .v-sc .lv{left:20px;right:auto;bottom:20px}.pd-vis .v-sc .chip{display:none}
+@media (max-width:700px){.v-sc .hs{width:190px;padding:10px 12px}.v-sc .ht svg{width:29px}.v-sc .chip{display:none}.pgrid .v-sc .can{width:118%;left:-11%}.pd-vis .v-sc .lv{display:none}.pd-vis .v-sc .can{width:112%;right:-6%}}
 .rr-c{--g1:#ff9dab;--g2:#635bff;--g3:#c5c0ff}
 .v-rr .roof{position:absolute;left:0;bottom:0;width:100%;height:100%;z-index:1;overflow:visible}
 .v-rr polygon,.v-rr path{stroke-linejoin:round;stroke-linecap:round}
@@ -1093,6 +1123,19 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
       </article>
       <div class="games reveal" role="region" aria-roledescription="carousel" aria-label="Games and simulations">
         <div class="game-row" id="game-row">
+      <article class="pc sc-c" data-p="space-cowboy" data-g="games">
+        <div class="pc-head"><p class="k">Space Cowboy</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">A 3D platformer with a lasso and 45 golden hats</button></h3></div>
+        <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
+        <div class="vis v-sc" aria-hidden="true"><div class="field"></div>
+          <svg class="can" viewBox="0 0 440 250" preserveAspectRatio="xMidYMax meet"><g class="pn"><path class="rg" d="M252 60C242 47 300 40 352 58C398 74 398 92 356 88"/><circle class="pl" cx="318" cy="66" r="40"/><path class="pb" d="M281 52Q318 62 355 51L357.500 60Q318 72 278.500 61ZM279 76Q318 88 356.500 75L353 85Q318 96 283.500 86Z"/><path class="rg" d="M356 88C318 86 268 78 252 60"/></g><path class="fr" d="M-10 262V176L22 172L30 150H78L88 178L150 184L158 160H206L216 186L292 180L300 156H360L372 180L450 176V262Z"/><g class="ms "><path class="l" d="M-14 170L-8.0 208L-18 216L-10 262L124 262L133 216L122.0 208L128 170Z"/><path class="b1" d="M-11.6 185L125.6 185L124.0 195L-10.0 195Z"/><path class="b2" d="M-18 216L133 216L132.0 226L-17 226Z"/><path class="tp" d="M-17 170Q-17 163 -8 163L122 163Q131 163 131 170Z"/></g><g class="ms "><path class="l" d="M286 178L292.0 216L282 224L290 262L462 262L471 224L460.0 216L466 178Z"/><path class="b1" d="M288.4 193L463.6 193L462.0 203L290.0 203Z"/><path class="b2" d="M282 224L471 224L470.0 234L283 234Z"/><path class="tp" d="M283 178Q283 171 292 171L460 171Q469 171 469 178Z"/></g><path class="cc" transform="translate(24 164) scale(0.9)" d="M0 0V-26M0-9H-8V-18M0-13H8V-22"/><path class="cc" transform="translate(420 172) scale(1.05)" d="M0 0V-26M0-9H-8V-18M0-13H8V-22"/><g class="gt" transform="translate(-14 0)"><path class="po" d="M352 172V118M400 172V118M344 118H408"/><rect class="dr" x="355" y="124" width="42" height="48"/><path class="sk" d="M376 154l-6-8c-9 0-12-5-13-10c4 4 8 4 13 4h12c5 0 9 0 13-4c-1 5-4 10-13 10z"/><g class="lp"><circle cx="356" cy="113" r="2.700"/><circle cx="366" cy="113" r="2.700"/><circle cx="376" cy="113" r="2.700"/><circle cx="386" cy="113" r="2.700"/><circle cx="396" cy="113" r="2.700"/></g></g><g class="dn"><path class="rt" d="M184 40H206M222 40H244"/><path class="wr2" d="M195 41V48M233 41V48M195 48H233"/><rect class="bo" x="201" y="42" width="26" height="15" rx="6"/><circle class="le" cx="214" cy="49.500" r="3.500"/><circle class="hk" cx="214" cy="64" r="6"/></g><g class="sw"><path class="rp" d="M214 70V112"/><g class="cb" transform="translate(-13 8)"><path class="lg" d="M209 158l-5 13M218 158l6 11"/><path class="bt" d="M201 171h6M221 169.500h6"/><path class="pc0" d="M214 132C204 134 197 146 197 157Q214 163 231 157C231 146 224 134 214 132Z"/><path class="st" d="M198 151Q214 157 230 151"/><path class="ar" d="M222 141Q234 128 227.500 103"/><circle class="fs" cx="227.500" cy="103" r="3.400"/><circle class="fc" cx="214" cy="126.500" r="8"/><path class="bn" d="M206 131Q214 137 222 131L219 136H209Z"/><circle class="ey" cx="216.500" cy="126" r="1.200"/><circle class="ey" cx="220" cy="126" r="1.100"/><g class="ch" transform="translate(214 119) scale(1.06)"><path class="br" d="M-17 0Q-12 7 0 7T17 0Q13 2 9 1.5L-9 1.5Q-13 2-17 0Z"/><path class="cr" d="M-9.5 2L-7.5-9Q-5.5-12.5-2.5-10.5Q0-9 2.500-10.500Q5.500-12.500 7.500-9L9.500 2Q0 5-9.500 2Z"/></g></g></g><g class="gd"><g class="gh" transform="translate(306 152) scale(0.95)"><path class="br" d="M-17 0Q-12 7 0 7T17 0Q13 2 9 1.5L-9 1.5Q-13 2-17 0Z"/><path class="cr" d="M-9.5 2L-7.5-9Q-5.5-12.5-2.5-10.5Q0-9 2.5-10.5Q5.5-12.5 7.5-9L9.5 2Q0 5-9.5 2Z"/><path class="bd" d="M-9.2 0L-8.8-2.6Q0 0 8.8-2.6L9.2 0Q0 3-9.2 0Z"/></g></g></svg>
+          <div class="fl hs"><div class="t"><span>Boss gate</span><span class="mono" data-alt="open">4 of 5 hats</span></div><div class="ht"><svg viewBox="-19 -14 38 24" class="on"><g class="gh" transform="translate(0 0) scale(1)"><path class="br" d="M-17 0Q-12 7 0 7T17 0Q13 2 9 1.5L-9 1.5Q-13 2-17 0Z"/><path class="cr" d="M-9.5 2L-7.5-9Q-5.5-12.5-2.5-10.5Q0-9 2.5-10.5Q5.5-12.5 7.5-9L9.5 2Q0 5-9.5 2Z"/><path class="bd" d="M-9.2 0L-8.8-2.6Q0 0 8.8-2.6L9.2 0Q0 3-9.2 0Z"/></g></svg><svg viewBox="-19 -14 38 24" class="on"><g class="gh" transform="translate(0 0) scale(1)"><path class="br" d="M-17 0Q-12 7 0 7T17 0Q13 2 9 1.5L-9 1.5Q-13 2-17 0Z"/><path class="cr" d="M-9.5 2L-7.5-9Q-5.5-12.5-2.5-10.5Q0-9 2.5-10.5Q5.5-12.5 7.5-9L9.5 2Q0 5-9.5 2Z"/><path class="bd" d="M-9.2 0L-8.8-2.6Q0 0 8.8-2.6L9.2 0Q0 3-9.2 0Z"/></g></svg><svg viewBox="-19 -14 38 24" class="on"><g class="gh" transform="translate(0 0) scale(1)"><path class="br" d="M-17 0Q-12 7 0 7T17 0Q13 2 9 1.5L-9 1.5Q-13 2-17 0Z"/><path class="cr" d="M-9.5 2L-7.5-9Q-5.5-12.5-2.5-10.5Q0-9 2.5-10.5Q5.5-12.5 7.5-9L9.5 2Q0 5-9.5 2Z"/><path class="bd" d="M-9.2 0L-8.8-2.6Q0 0 8.8-2.6L9.2 0Q0 3-9.2 0Z"/></g></svg><svg viewBox="-19 -14 38 24" class="on"><g class="gh" transform="translate(0 0) scale(1)"><path class="br" d="M-17 0Q-12 7 0 7T17 0Q13 2 9 1.5L-9 1.5Q-13 2-17 0Z"/><path class="cr" d="M-9.5 2L-7.5-9Q-5.5-12.5-2.5-10.5Q0-9 2.5-10.5Q5.5-12.5 7.5-9L9.5 2Q0 5-9.5 2Z"/><path class="bd" d="M-9.2 0L-8.8-2.6Q0 0 8.8-2.6L9.2 0Q0 3-9.2 0Z"/></g></svg><svg viewBox="-19 -14 38 24" class="nx"><g class="gh" transform="translate(0 0) scale(1)"><path class="br" d="M-17 0Q-12 7 0 7T17 0Q13 2 9 1.5L-9 1.5Q-13 2-17 0Z"/><path class="cr" d="M-9.5 2L-7.5-9Q-5.5-12.5-2.5-10.5Q0-9 2.5-10.5Q5.5-12.5 7.5-9L9.5 2Q0 5-9.5 2Z"/><path class="bd" d="M-9.2 0L-8.8-2.6Q0 0 8.8-2.6L9.2 0Q0 3-9.2 0Z"/></g></svg></div></div>
+          <div class="fl lv"><div class="t"><span>Levels</span><span class="mono">3 bosses</span></div>
+            <div class="rw"><i></i><span>The Golden Frontier</span><b>17</b></div>
+            <div class="rw s"><i></i><span>Sunport</span><b>14</b></div>
+            <div class="rw n"><i></i><span>The Lonesome Strip</span><b>14</b></div></div>
+          <div class="chip pop">Swing, then let go</div>
+        </div>
+      </article>
       <article class="pc rr-c" data-p="rooftop-ruckus" data-g="games">
         <div class="pc-head"><p class="k">Rooftop Ruckus</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Arcade soccer with raccoons, pigeons and no referee</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
@@ -1395,6 +1438,11 @@ const PROJECTS={
     l:['A combo tree where pausing between strikes branches into different moves, with named combos for landing a full sequence','Parries and perfect dodges, plus ducks and hops that only beat one attack height','A focus meter that pays for an unblockable strike','An opponent that notices mashing and starts parrying it','Exhibition mode, with a directed camera that cuts between angles','Mannequin fighters animated from about 140 poses written in code, with sound that is also made in code'],
     cta:[['Play Open Palm','/open-palm/']],
     f:[['Built with','three.js and plain JavaScript with no build step'],['Controls','Keyboard and mouse, or a gamepad. On a phone you can watch Exhibition mode'],['Modes','Four difficulty levels, plus Exhibition']]},
+  'space-cowboy':{k:'Browser game',t:'Space Cowboy',
+    p:"A 3D platformer in the browser. You're a cowboy a long way from Earth, collecting golden hats across three open levels: a desert town in a canyon, a harbor railway, and a casino strip at night. Find any five hats in a level and the gate to its boss opens.",
+    l:['Swing from a lasso, triple jump, wall jump, dive and roll like a tumbleweed','45 hats in all, each one a different challenge, with a few hidden well out of the way','Three bosses: a bull, a train you race down the track, and a vulture that runs the casino','Beat a boss for new gear. The boots let you grind rails and run along walls, and the poncho lets you glide','Four timed obstacle courses with medals and a ghost of your best run'],
+    cta:[['Play Space Cowboy','/space-cowboy/']],
+    f:[['Built with','three.js and TypeScript, in a single HTML file'],['Controls','Keyboard and mouse, a gamepad, or an on-screen stick and buttons on a phone'],['Saves','Your hats stay in this browser']]},
   'rooftop-ruckus':{k:'Browser game',t:'Rooftop Ruckus',
     p:"A five-a-side arcade soccer game on a city rooftop. Raccoons play pigeons, the keepers are vending machines, and there are no fouls. It's fast and physical, so you can knock someone into the rail and score off a one-touch pass a second later.",
     l:['A campaign with a map to walk, six stadiums and six teams, and champions you can play as once you beat them','Time a one-touch pass as the ball arrives and the next shot is much harder to save','A captain-only Skyline Shot with a timing meter, worth two goals','Slide tackles, big hits and dodges, with a live rail around the pitch','Seven items, and hitting someone off the ball gives their team one','A three-round cup, a practice mode with eight drills, and two players on one computer'],
