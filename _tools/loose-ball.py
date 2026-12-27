@@ -36,6 +36,8 @@ for folder in ('src', 'vendor', 'textures', 'models', 'fonts', 'images'):
     if any(f.name != '.gitkeep' for f in (src / folder).glob('*')):
         shutil.copytree(src / folder, out / folder)
 
+shutil.copy(src / 'sw.js', out / 'sw.js')  # keeps the game on the player's device, one copy per ?v= address
+
 urls = {}
 for f in sorted([*(out / 'src').glob('*.js'), *(out / 'vendor').glob('*.js')]):
     path = './' + f.relative_to(out).as_posix()
