@@ -90,7 +90,8 @@ body[data-mode=menu][data-screen=season] #menu{display:flex}
 #cardStars{font-size:clamp(56px,11vw,96px);line-height:1;margin:14px 0 -6px}#cardStars .on{animation:pop .45s backwards}#cardStars .on:nth-child(2){animation-delay:.18s}#cardStars .on:nth-child(3){animation-delay:.36s}
 @keyframes pop{0%{transform:scale(0) rotate(-40deg)}65%{transform:scale(1.3)}100%{transform:none}}@media(prefers-reduced-motion:reduce){.stars .on{animation:none!important}}
 #fixture b{font:400 17px/1.2 var(--mid)}
-#levels{display:grid;grid-template:repeat(7,auto)/repeat(5,minmax(0,1fr));grid-auto-flow:column;column-gap:26px}
+/* Seven and a half rows show, so the cut-off one says there are more below. */
+#levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));column-gap:26px;max-height:233px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#fff #0003;padding:0 14px 0 7px;margin:0 -7px}
 #levels button{display:flex;align-items:baseline;gap:9px;min-height:31px;padding:9px 7px 0;margin:0 -7px;font:400 15.5px/1 var(--txt);text-align:left;color:#fff;background:none;box-shadow:inset 0 -1px #ffffff47}
 #levels button:hover{background:var(--deep)}#levels i{font:400 14px/1 var(--mid);width:24px;flex:none}
 #levels b{flex:1;white-space:nowrap}#levels .stars{font-size:13px;transform:translateY(1px)}
@@ -100,11 +101,11 @@ body[data-mode=menu][data-screen=season] #menu{display:flex}
 .keys b{font-family:var(--mid);margin-left:14px}.keys b:first-child{margin-left:0}
 #back{background:var(--deep);color:#fff;margin-left:auto}#back:hover{background:#fff;color:var(--club)}
 .byTouch{display:none}
-@media(max-width:1000px){#levels{grid-template:repeat(11,auto)/repeat(3,minmax(0,1fr))}}
+@media(max-width:1000px){#levels{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px),(max-height:560px){.foot .row{position:sticky;bottom:0;background:var(--club);padding:8px 0 12px;margin-bottom:-14px}}
 /* On a phone the list shrinks to squad numbers. */
-@media(max-width:640px){#menu .name{font-size:14.6vw}#tagline{font-size:15px}#fixture{min-height:2.9em;font-size:15px}.foot{gap:4px}#levels{grid-template:none/repeat(6,minmax(0,1fr));grid-auto-flow:row;column-gap:0}#levels button{justify-content:center;align-items:center;min-height:44px;margin:0;padding:4px 0 0;box-shadow:none}#levels b{display:none}#levels button{flex-direction:column;gap:3px}#levels .stars{font-size:11px}#levels i{font:400 23px/1 var(--fat);width:auto}.go{font-size:26px;min-height:56px}}
-@media(max-height:480px){#menu .name{font-size:46px}#levels button{min-height:44px}#levels{grid-template:repeat(17,auto)/repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){#menu .name{font-size:14.6vw}#tagline{font-size:15px}#fixture{min-height:2.9em;font-size:15px}.foot{gap:4px}#levels{grid-template-columns:repeat(6,minmax(0,1fr));column-gap:0;max-height:279px}#levels button{justify-content:center;align-items:center;min-height:44px;margin:0;padding:4px 0 0;box-shadow:none}#levels b{display:none}#levels button{flex-direction:column;gap:3px}#levels .stars{font-size:11px}#levels i{font:400 23px/1 var(--fat);width:auto}.go{font-size:26px;min-height:56px}}
+@media(max-height:480px){#menu{gap:8px}#menu .name{font-size:46px}#tagline{display:none}#levels button{min-height:44px}#levels{grid-template-columns:repeat(2,minmax(0,1fr));max-height:152px}}
 
 /* The title and the options sit inside a giant ball, with the stadium showing round the edge. Same family as Rooftop Ruckus. */
 @property --R{syntax:"<length>";inherits:false;initial-value:0px}
@@ -165,7 +166,7 @@ body[data-mode=over] #over,body[data-mode=paused] #paused{display:grid}
   .byTouch{display:block;order:3}.byKeys,.solid dl.byKeys{display:none}.solid dl.byTouch{display:grid}
 }
 </style>
-<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js?v=08fd7545", "./src/assets.js": "./src/assets.js?v=af2a7aa2", "./src/audio.js": "./src/audio.js?v=b38d430f", "./src/ball.js": "./src/ball.js?v=5496b2e7", "./src/build.js": "./src/build.js?v=8eb2f972", "./src/crowd.js": "./src/crowd.js?v=69e309c5", "./src/egg.js": "./src/egg.js?v=4c4c7836", "./src/footballer.js": "./src/footballer.js?v=5866f6c9", "./src/gadgets.js": "./src/gadgets.js?v=67d8d14c", "./src/gait.js": "./src/gait.js?v=a5189d94", "./src/goal.js": "./src/goal.js?v=cc01a0dc", "./src/holes.js": "./src/holes.js?v=da1cc7e4", "./src/input.js": "./src/input.js?v=5cea8705", "./src/levels.js": "./src/levels.js?v=8294ec2d", "./src/light.js": "./src/light.js?v=9e024d82", "./src/look.js": "./src/look.js?v=87a1fbb0", "./src/main.js": "./src/main.js?v=fc12c350", "./src/materials.js": "./src/materials.js?v=1888a1e6", "./src/motion.js": "./src/motion.js?v=f07697ac", "./src/people.js": "./src/people.js?v=7494f97d", "./src/props.js": "./src/props.js?v=0e211a4a", "./src/sim.js": "./src/sim.js?v=4c9f1b1d", "./src/stadium.js": "./src/stadium.js?v=9c830ba8", "./src/turf.js": "./src/turf.js?v=bc848333", "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=08fd7545"}}</script>
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js?v=08fd7545", "./src/assets.js": "./src/assets.js?v=af2a7aa2", "./src/audio.js": "./src/audio.js?v=b38d430f", "./src/ball.js": "./src/ball.js?v=9816d4a7", "./src/build.js": "./src/build.js?v=8eb2f972", "./src/crowd.js": "./src/crowd.js?v=69e309c5", "./src/egg.js": "./src/egg.js?v=4c4c7836", "./src/footballer.js": "./src/footballer.js?v=5866f6c9", "./src/gadgets.js": "./src/gadgets.js?v=67d8d14c", "./src/gait.js": "./src/gait.js?v=a5189d94", "./src/goal.js": "./src/goal.js?v=cc01a0dc", "./src/holes.js": "./src/holes.js?v=da1cc7e4", "./src/input.js": "./src/input.js?v=5cea8705", "./src/levels.js": "./src/levels.js?v=5bbac44a", "./src/light.js": "./src/light.js?v=9e024d82", "./src/look.js": "./src/look.js?v=87a1fbb0", "./src/main.js": "./src/main.js?v=5875c20f", "./src/materials.js": "./src/materials.js?v=1888a1e6", "./src/motion.js": "./src/motion.js?v=f07697ac", "./src/people.js": "./src/people.js?v=7494f97d", "./src/plans.js": "./src/plans.js?v=efe7eae6", "./src/props.js": "./src/props.js?v=0e211a4a", "./src/sim.js": "./src/sim.js?v=4c9f1b1d", "./src/stadium.js": "./src/stadium.js?v=9c830ba8", "./src/turf.js": "./src/turf.js?v=bc848333", "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=08fd7545"}}</script>
 </head>
 <body data-mode="menu" data-screen="title" data-game="soccer">
 <canvas id="view" tabindex="-1" aria-label="Game view"></canvas>
@@ -234,6 +235,6 @@ body[data-mode=over] #over,body[data-mode=paused] #paused{display:grid}
 <section id="over" class="sheet"><div id="cardStars"></div><h2 id="cardTitle"></h2><p id="cardText"></p><div class="row"><button id="primary" class="go"></button><button id="retry">Play again</button><button data-menu>Menu</button></div></section>
 <section id="paused" class="sheet"><h2>Paused</h2><div class="row"><button id="resume" class="go">Resume</button><button id="pauseRetry">Restart level</button><button data-menu>Menu</button></div></section>
 
-<script type="module" src="./src/main.js?v=fc12c350"></script>
+<script type="module" src="./src/main.js?v=5875c20f"></script>
 </body>
 </html>
