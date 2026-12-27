@@ -43,7 +43,8 @@ body[data-mode=game] #hud,body[data-mode=paused] #hud{display:block}
 #hud header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px 18px}
 #hud header>div{flex:1}#hud header>:nth-child(2){text-align:center}#hud header>:last-child{text-align:right}
 #levelName{font:400 21px/1.1 var(--mid)}
-#distance{font:400 50px/.9 var(--fat)}
+#distance{display:block;font:400 50px/.9 var(--fat)}#unit{display:inline-block;margin-top:4px;background:var(--club);padding:2px 8px 1px;text-shadow:none}
+#hud header>div,#boost,#pause{transition:opacity .2s}body[data-scored] #hud header>:nth-child(n+2),body[data-scored] #boost{opacity:0}
 #kicks{display:flex;gap:6px;margin-top:6px}
 #kicks i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#1a1d25 0 30%,#fff 33%);box-shadow:0 1px 3px #0008}
 #kicks i.gone{background:none;border:2px solid #fff9}
@@ -53,17 +54,17 @@ body[data-mode=game] #hud,body[data-mode=paused] #hud{display:block}
 #boostFill{height:100%;background:#fff;transform-origin:left;will-change:transform}
 .winded #boostFill{background:#ff5148}
 #impact{position:fixed;inset:0;width:100%;height:100%;display:none;pointer-events:none}#impact path{display:none}
-body[data-impact="1"] #view{filter:grayscale(1) contrast(7) brightness(1.15)}body[data-impact="2"] #view{filter:grayscale(1) contrast(7) invert(1)}body:is([data-impact="1"],[data-impact="2"],[data-impact="3"]) #impact{display:block}
+body[data-impact="1"] #view{filter:grayscale(1) brightness(var(--flash,1.15)) contrast(7)}body[data-impact="2"] #view{filter:grayscale(1) contrast(7) invert(1)}body:is([data-impact="1"],[data-impact="2"],[data-impact="3"]) #impact{display:block}
 body[data-impact="1"] #impact path:nth-child(1){display:block;fill:#090b10}body[data-impact="2"] #impact path:nth-child(2){display:block;fill:#f52232}body[data-impact="3"] #impact path:nth-child(3){display:block;fill:#fff}
 #sparks i{position:fixed;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#39d353;border:3px solid #fff}
-#boost.fed>div{animation:fed 1.25s .34s}#boost.fed #boostFill{animation:fedFill 1.25s .34s}@keyframes fed{0%{transform:none}14%{transform:scale(1.22,2.5);border-color:#fff;box-shadow:0 0 0 7px #39d353}45%{transform:scale(1.1,1.8);box-shadow:0 0 0 4px #39d353}70%{box-shadow:0 0 0 14px #39d35300}100%{transform:none;box-shadow:0 0 0 0 #39d35300}}@keyframes fedFill{0%,75%{background:#39d353}100%{background:#fff}}
+#boost.fed>div{animation:fed 1.25s .34s}#boost.fed #boostFill{animation:fedFill 1.25s .34s}@keyframes fed{0%{transform:none}14%{transform:scale(1.07,1.55);border-color:#fff;box-shadow:0 0 0 3px #39d353}45%{transform:scale(1.03,1.25);box-shadow:0 0 0 2px #39d353}70%{box-shadow:0 0 0 10px #39d35300}100%{transform:none;box-shadow:0 0 0 0 #39d35300}}@keyframes fedFill{0%,75%{background:#39d353}100%{background:#fff}}
 #boostBtn.fed{animation:fedBtn 1.25s .34s}@keyframes fedBtn{0%,60%{background:#39d353;color:#090b10}18%{scale:1.22}}
 @media(prefers-reduced-motion:reduce){#boost.fed>div,#boostBtn.fed{animation:none}}
 #banner{position:absolute;top:21%;left:16px;right:16px;text-align:center;opacity:0;transition:opacity .2s}
 #banner.on{opacity:1}#bannerTitle{font:400 clamp(34px,7.4vw,74px)/1 var(--fat)}#bannerSub{font-size:17px;text-wrap:balance;line-height:1.72;margin-top:9px;text-shadow:none}#bannerSub span{background:var(--club);padding:5px 10px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}#bannerSub span:empty{display:none}
 #arrows{position:absolute;inset:0;contain:strict}#arrows i{position:absolute;left:0;top:0;will-change:transform;width:0;height:0;margin:-15px;border:15px solid transparent;border-left:24px solid #fff;border-right:0;filter:drop-shadow(0 1px 2px #0009)}
 #arrows i.near{border-left-color:#ff4336}
-#arrows i.fast{border-left-color:#19d65b;border-width:21px 0 21px 33px;margin:-21px}
+#arrows i.fast{border-left-color:#ff4336;border-width:19px 0 19px 27px;margin:-19px}#arrows i.fast::after{content:'';position:absolute;left:-49px;top:-19px;border:19px solid transparent;border-left:27px solid #ff4336;border-right:0;animation:dart .3s infinite alternate}@keyframes dart{to{opacity:.25}}
 .pow{position:absolute;left:0;top:0;will-change:transform;width:min(146px,32vw);text-shadow:none}.pow svg{display:block;overflow:visible}
 .pow polygon{fill:#fff;stroke:var(--ink);stroke-width:6;stroke-linejoin:round}.pow text{font:400 30px var(--fat);text-anchor:middle;fill:var(--club)}
 #slope{display:flex;align-items:center;gap:8px;margin-top:10px}
@@ -166,7 +167,7 @@ body[data-mode=over] #over,body[data-mode=paused] #paused{display:grid}
   .byTouch{display:block;order:3}.byKeys,.solid dl.byKeys{display:none}.solid dl.byTouch{display:grid}
 }
 </style>
-<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js?v=08fd7545", "./src/assets.js": "./src/assets.js?v=846b7473", "./src/audio.js": "./src/audio.js?v=f55b350a", "./src/ball.js": "./src/ball.js?v=db5c27cb", "./src/balls.js": "./src/balls.js?v=d1087a01", "./src/between.js": "./src/between.js?v=a0fa6751", "./src/bones.js": "./src/bones.js?v=652426d4", "./src/build.js": "./src/build.js?v=8979ddf4", "./src/crowd.js": "./src/crowd.js?v=ee8166e8", "./src/egg.js": "./src/egg.js?v=4c4c7836", "./src/footballer.js": "./src/footballer.js?v=b2afa0b8", "./src/gadgets.js": "./src/gadgets.js?v=343075ef", "./src/gait.js": "./src/gait.js?v=10baff76", "./src/game.js": "./src/game.js?v=9d0f013f", "./src/goal.js": "./src/goal.js?v=b90a06ae", "./src/holes.js": "./src/holes.js?v=055556e3", "./src/input.js": "./src/input.js?v=a1c4f69e", "./src/levels.js": "./src/levels.js?v=5bbac44a", "./src/light.js": "./src/light.js?v=941d19dc", "./src/look.js": "./src/look.js?v=58df59be", "./src/main.js": "./src/main.js?v=24def504", "./src/materials.js": "./src/materials.js?v=0c56fd40", "./src/menu.js": "./src/menu.js?v=918ceaec", "./src/motion.js": "./src/motion.js?v=2e9ea9c2", "./src/people.js": "./src/people.js?v=d654fa4a", "./src/plans.js": "./src/plans.js?v=efe7eae6", "./src/props.js": "./src/props.js?v=76805b0a", "./src/saved.js": "./src/saved.js?v=7bf8ebd4", "./src/sim.js": "./src/sim.js?v=e437db5b", "./src/stadium.js": "./src/stadium.js?v=9f3debf6", "./src/turf.js": "./src/turf.js?v=90ab2e70", "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=08fd7545"}}</script>
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js?v=08fd7545", "./src/assets.js": "./src/assets.js?v=846b7473", "./src/audio.js": "./src/audio.js?v=ab183c60", "./src/ball.js": "./src/ball.js?v=50a6b193", "./src/balls.js": "./src/balls.js?v=d1087a01", "./src/between.js": "./src/between.js?v=a0fa6751", "./src/bones.js": "./src/bones.js?v=652426d4", "./src/build.js": "./src/build.js?v=8979ddf4", "./src/crowd.js": "./src/crowd.js?v=b6129438", "./src/egg.js": "./src/egg.js?v=4c4c7836", "./src/footballer.js": "./src/footballer.js?v=692a677d", "./src/gadgets.js": "./src/gadgets.js?v=1df0552c", "./src/gait.js": "./src/gait.js?v=10baff76", "./src/game.js": "./src/game.js?v=b9bed06a", "./src/goal.js": "./src/goal.js?v=b90a06ae", "./src/holes.js": "./src/holes.js?v=055556e3", "./src/input.js": "./src/input.js?v=a1c4f69e", "./src/levels.js": "./src/levels.js?v=5bbac44a", "./src/light.js": "./src/light.js?v=9d2723fc", "./src/look.js": "./src/look.js?v=10d67cb4", "./src/main.js": "./src/main.js?v=24def504", "./src/materials.js": "./src/materials.js?v=0c56fd40", "./src/menu.js": "./src/menu.js?v=918ceaec", "./src/motion.js": "./src/motion.js?v=2e9ea9c2", "./src/people.js": "./src/people.js?v=7f3c5e06", "./src/plans.js": "./src/plans.js?v=efe7eae6", "./src/props.js": "./src/props.js?v=76805b0a", "./src/saved.js": "./src/saved.js?v=7bf8ebd4", "./src/sim.js": "./src/sim.js?v=e437db5b", "./src/stadium.js": "./src/stadium.js?v=9e133917", "./src/turf.js": "./src/turf.js?v=6a3a55b9", "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=08fd7545"}}</script>
 <!-- Every script, asked for at once. The menus come first, as they work without the rest. -->
 <link rel="modulepreload" href="./src/main.js?v=24def504">
 <link rel="modulepreload" href="./src/menu.js?v=918ceaec">
@@ -177,28 +178,28 @@ body[data-mode=over] #over,body[data-mode=paused] #paused{display:grid}
 <link rel="modulepreload" href="./src/levels.js?v=5bbac44a">
 <link rel="modulepreload" href="./src/plans.js?v=efe7eae6">
 <link rel="modulepreload" href="./src/motion.js?v=2e9ea9c2">
-<link rel="modulepreload" href="./src/audio.js?v=f55b350a">
+<link rel="modulepreload" href="./src/audio.js?v=ab183c60">
 <link rel="modulepreload" href="./src/assets.js?v=846b7473">
 <link rel="modulepreload" href="./vendor/three.module.min.js?v=08fd7545" fetchpriority="low">
-<link rel="modulepreload" href="./src/ball.js?v=db5c27cb" fetchpriority="low">
+<link rel="modulepreload" href="./src/ball.js?v=50a6b193" fetchpriority="low">
 <link rel="modulepreload" href="./src/between.js?v=a0fa6751" fetchpriority="low">
 <link rel="modulepreload" href="./src/bones.js?v=652426d4" fetchpriority="low">
 <link rel="modulepreload" href="./src/build.js?v=8979ddf4" fetchpriority="low">
-<link rel="modulepreload" href="./src/crowd.js?v=ee8166e8" fetchpriority="low">
-<link rel="modulepreload" href="./src/footballer.js?v=b2afa0b8" fetchpriority="low">
-<link rel="modulepreload" href="./src/gadgets.js?v=343075ef" fetchpriority="low">
+<link rel="modulepreload" href="./src/crowd.js?v=b6129438" fetchpriority="low">
+<link rel="modulepreload" href="./src/footballer.js?v=692a677d" fetchpriority="low">
+<link rel="modulepreload" href="./src/gadgets.js?v=1df0552c" fetchpriority="low">
 <link rel="modulepreload" href="./src/gait.js?v=10baff76" fetchpriority="low">
-<link rel="modulepreload" href="./src/game.js?v=9d0f013f" fetchpriority="low">
+<link rel="modulepreload" href="./src/game.js?v=b9bed06a" fetchpriority="low">
 <link rel="modulepreload" href="./src/goal.js?v=b90a06ae" fetchpriority="low">
 <link rel="modulepreload" href="./src/holes.js?v=055556e3" fetchpriority="low">
 <link rel="modulepreload" href="./src/input.js?v=a1c4f69e" fetchpriority="low">
-<link rel="modulepreload" href="./src/light.js?v=941d19dc" fetchpriority="low">
-<link rel="modulepreload" href="./src/look.js?v=58df59be" fetchpriority="low">
+<link rel="modulepreload" href="./src/light.js?v=9d2723fc" fetchpriority="low">
+<link rel="modulepreload" href="./src/look.js?v=10d67cb4" fetchpriority="low">
 <link rel="modulepreload" href="./src/materials.js?v=0c56fd40" fetchpriority="low">
-<link rel="modulepreload" href="./src/people.js?v=d654fa4a" fetchpriority="low">
+<link rel="modulepreload" href="./src/people.js?v=7f3c5e06" fetchpriority="low">
 <link rel="modulepreload" href="./src/props.js?v=76805b0a" fetchpriority="low">
-<link rel="modulepreload" href="./src/stadium.js?v=9f3debf6" fetchpriority="low">
-<link rel="modulepreload" href="./src/turf.js?v=90ab2e70" fetchpriority="low">
+<link rel="modulepreload" href="./src/stadium.js?v=9e133917" fetchpriority="low">
+<link rel="modulepreload" href="./src/turf.js?v=6a3a55b9" fetchpriority="low">
 </head>
 <body data-mode="menu" data-screen="title" data-game="soccer">
 <canvas id="view" tabindex="-1" aria-label="Game view"></canvas>
