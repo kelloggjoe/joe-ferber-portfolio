@@ -6,7 +6,7 @@ import { bone, contact, clamp, mix, ease, hash, key, isStill, TAU, LOOK, bal } f
 import * as G from './wear.js';
 const F = n => n / 24, D = Math.PI / 180;
 
-const pics = {}, url = n => `art/${n}.webp?v=e2119106`;
+const pics = {}, url = n => `art/${n}.webp?v=81e04727`;
 // Set pieces arrive already unpacked, so the first time one is drawn costs no more than the second
 const pic = n => { const o = pics[n] ||= {}; if (o.p) return o; const plain = () => new Promise(r => { const e = new Image(); e.onload = () => { Object.assign(o, { e, width: e.width, height: e.height }); r(); }; e.onerror = r; e.src = url(n); });
   o.p = self.createImageBitmap ? fetch(url(n)).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(createImageBitmap).then(e => { Object.assign(o, { e, width: e.width, height: e.height }); }).catch(plain) : plain(); return o; };

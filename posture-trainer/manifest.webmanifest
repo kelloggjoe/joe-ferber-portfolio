@@ -8,7 +8,8 @@
   "background_color": "#2f4a3c",
   "theme_color": "#2f4a3c",
   "icons": [
-    { "src": "art/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "art/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "art/app-192.png?v=295ebde2", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "art/app-512.png?v=c965c082", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "art/app-mask.png?v=30091c19", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

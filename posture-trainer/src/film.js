@@ -122,7 +122,7 @@ export class Film {
     }
     for (const n of list) this.load(n); for (const n of list) { const o = this.load(n); await o.p; await new Promise(r => (self.requestIdleCallback || setTimeout)(r, { timeout: 900 })); if (this.g && !this.lost && this.img[n]?.ok) { this.g.activeTexture(this.g.TEXTURE0); this.paint(this.img[n]); } } }
   plainLoad(name) { const o = this.img[name] ||= {}; if (!o.el) { o.el = new Image(); o.el.decoding = 'async'; o.p = new Promise(r => { o.el.onload = () => { o.ok = true; r(); }; o.el.onerror = r; }); o.el.src = this.url(name); } return o; }
-  url(n) { return `art/${n}.webp?v=e2119106`; }
+  url(n) { return `art/${n}.webp?v=81e04727`; }
   target(w, h, deep = 1) { const g = this.g, tex = this.tex(deep > 1); g.texStorage2D(g.TEXTURE_2D, deep, g.RGBA8, w, h); const f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, tex, 0); return { tex, f, w, h }; }
   size() {
     const w = innerWidth, h = innerHeight, d = Math.min(this.cap, devicePixelRatio || 1, 2300 / Math.max(w, h)); if (this.w === w && this.h === h && this.d === d) return; Object.assign(this, { w, h, d }); const W = this.W = Math.round(w * d), H = this.H = Math.round(h * d);
