@@ -16,7 +16,7 @@
 <link rel="canonical" href="https://joeferber.com/posture-trainer/">
 <link rel="icon" href="art/icon.png?v=ed491930">
 <link rel="preload" href="fonts/darumadrop.woff2?v=058d523a" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=09e0ed31">
+<link rel="stylesheet" href="style.css?v=a5a6c727">
 <script type="importmap">{"imports": {"./src/film.js": "./src/film.js?v=7e99ef04", "./src/life.js": "./src/life.js?v=07419ac8", "./src/main.js": "./src/main.js?v=fde2a487", "./src/moves.js": "./src/moves.js?v=64b6f0fe", "./src/player.js": "./src/player.js?v=68a30649", "./src/rig.js": "./src/rig.js?v=935c3595", "./src/scenes.js": "./src/scenes.js?v=cbc0e0cd", "./src/show.js": "./src/show.js?v=e80c166f", "./src/sound.js": "./src/sound.js?v=a81d41ee", "./src/sprite.js": "./src/sprite.js?v=58a516d2", "./src/store.js": "./src/store.js?v=b656f4f2", "./src/wear.js": "./src/wear.js?v=8fadb4ee", "./src/wonder.js": "./src/wonder.js?v=e2d285ca"}}</script>
 <link rel="modulepreload" href="./src/main.js?v=fde2a487">
 <link rel="modulepreload" href="./src/show.js?v=e80c166f">
@@ -33,6 +33,8 @@
 <link rel="modulepreload" href="./src/player.js?v=68a30649">
 </head>
 <body>
+<!-- The title as three brush drawings of the same words. Flipping between them gives the wobble of a hand-drawn line -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="ink1" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".028" numOctaves="2" seed="3" result="hand"/><feDisplacementMap in="SourceGraphic" in2="hand" scale="5" xChannelSelector="R" yChannelSelector="G" result="line"/><feTurbulence type="fractalNoise" baseFrequency=".22" numOctaves="2" seed="23" result="paper"/><feDisplacementMap in="line" in2="paper" scale="3.4" xChannelSelector="G" yChannelSelector="R" result="edge"/><feGaussianBlur in="edge" stdDeviation="1.5" result="soft"/><feTurbulence type="fractalNoise" baseFrequency=".5 .38" numOctaves="2" seed="43"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="grain"/><feComposite in="soft" in2="grain" operator="arithmetic" k1="0" k2="3.2" k3="-2.6" k4="-.15" result="fuzz"/><feComposite in="edge" in2="fuzz" operator="in"/></filter><filter id="ink2" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".028" numOctaves="2" seed="7" result="hand"/><feDisplacementMap in="SourceGraphic" in2="hand" scale="5" xChannelSelector="R" yChannelSelector="G" result="line"/><feTurbulence type="fractalNoise" baseFrequency=".22" numOctaves="2" seed="27" result="paper"/><feDisplacementMap in="line" in2="paper" scale="3.4" xChannelSelector="G" yChannelSelector="R" result="edge"/><feGaussianBlur in="edge" stdDeviation="1.5" result="soft"/><feTurbulence type="fractalNoise" baseFrequency=".5 .38" numOctaves="2" seed="47"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="grain"/><feComposite in="soft" in2="grain" operator="arithmetic" k1="0" k2="3.2" k3="-2.6" k4="-.15" result="fuzz"/><feComposite in="edge" in2="fuzz" operator="in"/></filter><filter id="ink3" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".028" numOctaves="2" seed="11" result="hand"/><feDisplacementMap in="SourceGraphic" in2="hand" scale="5" xChannelSelector="R" yChannelSelector="G" result="line"/><feTurbulence type="fractalNoise" baseFrequency=".22" numOctaves="2" seed="31" result="paper"/><feDisplacementMap in="line" in2="paper" scale="3.4" xChannelSelector="G" yChannelSelector="R" result="edge"/><feGaussianBlur in="edge" stdDeviation="1.5" result="soft"/><feTurbulence type="fractalNoise" baseFrequency=".5 .38" numOctaves="2" seed="51"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="grain"/><feComposite in="soft" in2="grain" operator="arithmetic" k1="0" k2="3.2" k3="-2.6" k4="-.15" result="fuzz"/><feComposite in="edge" in2="fuzz" operator="in"/></filter></svg>
 <canvas id="film" role="img" aria-label="Small ivory vertebra creatures in a painted landscape"></canvas>
 <div id="ui">
 <header id="bar">
@@ -41,7 +43,7 @@
 </header>
 <main>
 <section id="home" role="tabpanel" aria-labelledby="t-home" hidden>
-  <h1>Joe’s Posture Trainer</h1>
+  <h1><span>Joe’s Posture Trainer</span><i aria-hidden="true" data-t="Joe’s Posture Trainer"></i><i aria-hidden="true" data-t="Joe’s Posture Trainer"></i><i aria-hidden="true" data-t="Joe’s Posture Trainer"></i></h1>
   <div class="card bare">
     <p>Short workouts for a straighter back, with a crowd of small creatures cheering you on.</p>
     <div class="row"><button id="startToday" class="btn main"><b>Start today’s workout</b><small id="todayNote"></small></button><button class="btn" data-go="week">Plan the week</button></div>
