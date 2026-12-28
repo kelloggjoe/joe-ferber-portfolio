@@ -11,10 +11,10 @@ import hashlib, json, pathlib, re, shutil, sys
 
 src = pathlib.Path(sys.argv[1]).resolve()
 out = pathlib.Path(__file__).resolve().parent.parent / 'posture-trainer'
-ABOUT = 'A posture trainer in the browser. Small round vertebrae fly into a new shape on every screen, show you each exercise and cheer you on without a word.'
+ABOUT = 'A posture trainer in the browser. Small round vertebrae fly into a new shape on every tab, show you each exercise and cheer you on without a word.'
 HEAD = f'''<title>Posture Trainer | Joe Ferber</title>
 <meta name="description" content="{ABOUT}">
-<meta name="theme-color" content="#17599f">
+<meta name="theme-color" content="#2f4a3c">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Posture Trainer">
 <meta property="og:description" content="{ABOUT}">
@@ -43,11 +43,13 @@ for folder in ('src', 'art', 'fonts'):
 
 stamp = lambda text: re.sub(r'\b(?:fonts|art)/[\w-]+\.\w+', lambda m: f'{m[0]}?v={digest(out / m[0])}', text)
 
-# the workout player names its paintings in code, so they share one hash
-player = out / 'src/player.js'
-text = player.read_text()
-assert text.count('art/${n}.webp') == 1
-player.write_text(text.replace('art/${n}.webp', 'art/${n}.webp?v=' + digest(*sorted((out / 'art').glob('*')))))
+# two scripts name their paintings in code, so those share one hash
+art = digest(*sorted((out / 'art').glob('*')))
+for name in ('film', 'life'):
+    script = out / f'src/{name}.js'
+    text = script.read_text()
+    assert text.count('art/${n}.webp') == 1, name
+    script.write_text(text.replace('art/${n}.webp', 'art/${n}.webp?v=' + art))
 
 (out / 'style.css').write_text(stamp((src / 'style.css').read_text()))
 urls = {f'./src/{f.name}': f'./src/{f.name}?v={digest(f)}' for f in sorted((out / 'src').glob('*.js'))}
