@@ -1141,11 +1141,11 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           <div class="chip pop">Rebuilt from a video tour</div>
         </div>
       </article>
-      <article class="pc bn-c reveal" data-p="little-bones" data-g="tools">
+      <article class="pc bn-c reveal" data-p="posture-trainer" data-g="tools">
         <div class="pc-head"><p class="k">Posture Trainer</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Workouts and posture tips from the little vertebrae in your back</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
         <div class="vis v-bn" aria-hidden="true">
-          <img src="assets/little-bones/slumped.webp?v=2" alt="" width="1600" height="773" loading="lazy"><img class="st" src="assets/little-bones/tall.webp?v=2" alt="" width="1600" height="773" loading="lazy">
+          <img src="assets/posture-trainer/slumped.webp?v=2" alt="" width="1600" height="773" loading="lazy"><img class="st" src="assets/posture-trainer/tall.webp?v=2" alt="" width="1600" height="773" loading="lazy">
         </div>
       </article>
       <div class="games reveal" role="region" aria-roledescription="carousel" aria-label="Games and simulations">
@@ -1475,10 +1475,10 @@ const PROJECTS={
     l:['A combo tree where pausing between strikes branches into different moves, with named combos for landing a full sequence','Parries and perfect dodges, plus ducks and hops that only beat one attack height','A focus meter that pays for an unblockable strike','An opponent that notices mashing and starts parrying it','Exhibition mode, with a directed camera that cuts between angles','Mannequin fighters animated from about 140 poses written in code, with sound that is also made in code'],
     cta:[['Play Open Palm','/open-palm/']],
     f:[['Built with','three.js and plain JavaScript with no build step'],['Controls','Keyboard and mouse, or a gamepad. On a phone you can watch Exhibition mode'],['Modes','Four difficulty levels, plus Exhibition']]},
-  'little-bones':{k:'Browser app',t:'Posture Trainer',
+  'posture-trainer':{k:'Browser app',t:'Posture Trainer',
     p:"A posture trainer in the browser, drawn like a hand-painted animated film. One troupe of small round vertebrae follows you down the page and flies into a new shape on each screen. They show you every exercise and cheer you on without saying a word.",
     l:['Drag a slider from slumped to tall for sitting, standing, using your phone and picking something up','Five short workouts built from 17 exercises, each acted out by a figure with a sprite spine','A weekly plan where they line up as a train crossing a shallow sea, with calendar reminders you can download','A sitting timer where a ring of them drops off one by one and the tower in the middle sags until it falls over, which means it\'s time to stand up','The paintings, animation and sound are all made in code'],
-    cta:[['Open Posture Trainer','/little-bones/']],
+    cta:[['Open Posture Trainer','/posture-trainer/']],
     f:[['Built with','Plain JavaScript and canvas with no build step'],['Workouts','About 3 to 8 minutes, depending on the week'],['Saves','Your plan and finished workouts stay in this browser']]},
   'loose-ball':{k:'Browser game',t:'Loose Ball',
     p:"A 3D chase game where you're the ball, and the other team is human-sized. Get yourself into the goal before they boot you back up the pitch. Play a 135-match season with three stars to collect in each, or arcade mode, which starts one on one and sends on another defender after every goal.",
@@ -1954,7 +1954,7 @@ dlg.addEventListener('close',()=>{closing=false;if(dVis.firstChild)setLive(dVis.
 dlg.querySelector('.pd-x').addEventListener('click',closeProject);
 dlg.addEventListener('cancel',e=>{e.preventDefault();closeProject()});
 dlg.addEventListener('click',e=>{if(e.target===dlg)closeProject()});
-{const h=location.hash.slice(1),c=cards.find(x=>x.dataset.p===h);if(c)requestAnimationFrame(()=>{c.scrollIntoView({block:'center'});openProject(c)})}
+{const h=location.hash.slice(1).replace(/^little-bones$/,'posture-trainer'),c=cards.find(x=>x.dataset.p===h);if(c)requestAnimationFrame(()=>{c.scrollIntoView({block:'center'});openProject(c)})}
 </script>
 </body>
 </html>
