@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Parts, MAT, std, colorMat, texMat, hipRoofGeometry, roofTileMat, mat4, DECK, nightGlow } from './common.js?v=d74891f0b7';
 import * as T from './textures.js?v=96cba8dc51';
 import * as P from './plants.js?v=f8dd3086a8';
-import { mergeStatic } from './decor.js?v=04a5b22795';
+import { mergeStatic } from './decor.js?v=ee4f32582e';
 import { DETAIL } from './detail.js?v=15af4b2428';
 
 // Flagler College is floodlit at night: its stone and brick glow softly
@@ -177,7 +177,17 @@ function gable(parts, x, y, z, w, d, rise, over, roofM, wallM, ry = 0) {
 
 function nearNeighbours(parts, walls) {
   const dark = colorMat('#2b2622', 0.85), trim = colorMat('#efe9dc', 0.7), tile = roofTileMat();
-  const win = (x, y, z, w, h, ry = 0) => { parts.box(w + 0.16, h + 0.16, 0.08, trim, x, y, z, 0, ry, 0); parts.box(w, h, 0.1, dark, x, y, z, 0, ry, 0); };
+  // A surround of four trim pieces standing 8 cm off the wall, the dark
+  // pane on the wall face behind it: from the street the glass reads set
+  // back, and the sill and head throw a shadow. Faces -z (toward the street).
+  const win = (x, y, z, w, h) => {
+    const t = 0.09, p = 0.08;
+    parts.box(w + 2 * t, t, p, trim, x, y + h / 2 + t / 2, z - p / 2);
+    parts.box(w + 2 * t + 0.08, t, p + 0.04, trim, x, y - h / 2 - t / 2, z - p / 2 - 0.02); // sill
+    for (const sx of [-1, 1]) parts.box(t, h, p, trim, x + sx * (w / 2 + t / 2), y, z - p / 2);
+    parts.box(w, h, 0.005, dark, x, y, z - 0.003);
+    parts.box(0.03, h, 0.02, trim, x, y, z - 0.03); // meeting rail of the sashes
+  };
   // A house (-40, 51.5): two storeys, gable roof, chimney, a deep front
   // porch on posts toward the street, its roof tucked under the eaves.
   {
@@ -200,9 +210,30 @@ function nearNeighbours(parts, walls) {
     parts.box(w + 0.3, 0.9, d + 0.3, wm, x, h + 0.45, z);
     parts.box(w - 0.4, 0.05, d - 0.4, colorMat('#8e8a80', 0.95), x, h + 0.2, z);
     parts.box(w + 0.4, 0.14, d + 0.4, trim, x, h + 0.95, z);
-    for (let k = 0; k < 4; k++) { const sx = x - 4.5 + k * 3; parts.box(2.4, 2.6, 0.1, colorMat('#30363a', 0.15), sx, 1.75, z - d / 2 - 0.02); parts.box(2.6, 0.12, 0.14, trim, sx, 3.1, z - d / 2 - 0.04); }
-    const aw = new THREE.PlaneGeometry(w - 0.6, 1.5);
-    parts.add(aw, colorMat('#2d5a44', 0.85, 0, { side: THREE.DoubleSide }), mat4(x, 3.35, z - d / 2 - 0.6, -0.9, 0, 0));
+    const zf = z - d / 2, frame = colorMat('#2b2f2c', 0.5, 0.4);
+    for (let k = 0; k < 4; k++) {
+      const sx = x - 4.5 + k * 3;
+      parts.box(2.4, 2.6, 0.01, colorMat('#30363a', 0.3), sx, 1.75, zf - 0.005); // glass on the wall line
+      // a shopfront frame standing proud: head, stallriser, mullion, jambs
+      parts.box(2.6, 0.12, 0.14, trim, sx, 3.1, zf - 0.07);
+      parts.box(2.6, 0.45, 0.12, trim, sx, 0.3, zf - 0.06);
+      for (const mx of [-1.25, 0, 1.25]) parts.box(0.07, 2.6, 0.1, frame, sx + mx, 1.75, zf - 0.05);
+    }
+    // Fabric awning: hangs between its arms, sagging 5 cm mid-span, with a
+    // loose valance at the front and two arms back to the wall.
+    {
+      const aw = new THREE.PlaneGeometry(w - 0.6, 1.5, 24, 6), pa = aw.attributes.position;
+      for (let i = 0; i < pa.count; i++) { const u = pa.getX(i) / (w - 0.6) + 0.5, v = pa.getY(i) / 1.5 + 0.5; pa.setZ(i, -0.05 * Math.sin(Math.PI * v) - 0.05 * Math.sin(Math.PI * ((u * 4) % 1)) * v); }
+      aw.computeVertexNormals();
+      const cloth = colorMat('#2d5a44', 0.85, 0, { side: THREE.DoubleSide });
+      parts.add(aw, cloth, mat4(x, 3.35, zf - 0.6, -0.9, 0, 0));
+      const front = 3.35 - Math.cos(0.9) * 0.75, fz = zf - 0.6 - Math.sin(0.9) * 0.75;
+      const val = new THREE.PlaneGeometry(w - 0.6, 0.25, 48, 1), pv = val.attributes.position;
+      for (let i = 0; i < pv.count; i++) pv.setZ(i, 0.015 * Math.sin(pv.getX(i) * 9));
+      val.computeVertexNormals();
+      parts.add(val, cloth, mat4(x, front - 0.12, fz - 0.01, 0, Math.PI, 0));
+      for (const ex of [-1, 1]) parts.rod([x + ex * (w / 2 - 0.35), 3.85, zf], [x + ex * (w / 2 - 0.35), front, fz], 0.015, frame, 6);
+    }
     for (const wx of [-4.5, -1.5, 1.5, 4.5]) win(x + wx, 4.6, z - d / 2 - 0.01, 1.0, 1.2);
     for (const [cx, cz] of [[x - 3, z + 1], [x - 1.6, z + 1], [x + 3.4, z - 1.5]]) { parts.box(1.0, 0.8, 0.8, colorMat('#c9c7c0', 0.6, 0.3), cx, h + 0.6, cz); parts.cyl(0.32, 0.32, 0.03, colorMat('#3a3a3a', 0.6), cx, h + 1.01, cz, 12); }
     parts.box(2.6, 2.4, 2.4, wm, x + 4.2, h + 1.2, z + 2.5);

@@ -41,10 +41,10 @@ function fillTexture(t, r) {
   applyTexProps(t, r.p);
   t.image = r.bitmap; t.flipY = false; t.needsUpdate = true;
 }
-import { buildArchitecture } from './building.js?v=d64525269d';
-import { buildPool } from './pool.js?v=f15f0f9924';
-import { buildSurroundings } from './surroundings.js?v=98996188dc';
-import { buildDecor } from './decor.js?v=04a5b22795';
+import { buildArchitecture } from './building.js?v=a9e4df26fa';
+import { buildPool } from './pool.js?v=63dc61bc18';
+import { buildSurroundings } from './surroundings.js?v=8a3453a8d5';
+import { buildDecor } from './decor.js?v=ee4f32582e';
 import { SkySystem } from './sky.js?v=af44862bcf';
 import { Navigator } from './nav.js?v=a81d4cd34c';
 import { BakedLights, bakeUniforms } from './bakedlight.js?v=c25c7884ba';

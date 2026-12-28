@@ -6,11 +6,11 @@ import { shared, cushionGeom, Parts, MAT, U, std, colorMat, fabricMat, glowMat, 
 import * as T from './textures.js?v=96cba8dc51';
 import * as P from './plants.js?v=f8dd3086a8';
 import { DETAIL } from './detail.js?v=15af4b2428';
-import { wovenSeat, twistedRope } from './detailgeo.js?v=58ae84d183';
+import { wovenSeat, twistedRope } from './detailgeo.js?v=55d9681cc4';
 // The wedding decorations live in their own files but are imported here
 // directly, so the code that builds the layout always has every type.
 import { celebrationBuilders } from './celebration.js?v=3207443d14';
-import { weekendBuilders } from './weekend.js?v=6a9b9be1d0';
+import { weekendBuilders } from './weekend.js?v=c020bdccb2';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ----------------------------------------------------------------- shared bits
@@ -133,17 +133,18 @@ function sagValance(size, height, sag, s, drop, uRepeat) {
 
 // Rope tie-back (detail version): a three-strand rope wrapped twice round
 // the gathered curtain, knotted on the outside, two whipped tails hanging.
-function ropeTieback(parts, x, z, y, r, mat, outward) {
+function ropeTieback(parts, x, z, y, r, _curtain, outward) {
+  const mat = colorMat('#d9ccb0', 0.9); // natural cotton cord, not the curtain's green
   const pts = [];
   const a0 = outward;
   for (let i = 0; i <= 64; i++) { const t = i / 64, a = a0 + t * Math.PI * 4; pts.push(new THREE.Vector3(x + Math.cos(a) * r, y - 0.025 + t * 0.05, z + Math.sin(a) * r)); }
-  twistedRope(parts, new THREE.CatmullRomCurve3(pts), { strands: 3, r: 0.011, twist: 0.045, mat, seg: 90, radial: 3 });
+  twistedRope(parts, new THREE.CatmullRomCurve3(pts), { strands: 3, r: 0.013, twist: 0.05, mat, seg: 110, radial: 6 });
   const kx = x + Math.cos(a0) * (r + 0.012), kz = z + Math.sin(a0) * (r + 0.012);
   for (const [dx, dy, dz] of [[0, 0, 0], [0.01, 0.012, 0.004], [-0.008, -0.01, 0.006]]) parts.sphere(0.017, mat, kx + dx, y + dy, kz + dz, 8);
   for (const side of [-1, 1]) {
     const tx = -Math.sin(a0) * side * 0.02, tz = Math.cos(a0) * side * 0.02;
     const tail = [0, 0.3, 0.7, 1].map((t) => new THREE.Vector3(kx + tx + Math.cos(a0) * 0.02 * t, y - 0.01 - t * (0.2 + side * 0.03), kz + tz + Math.sin(a0) * 0.02 * t));
-    twistedRope(parts, new THREE.CatmullRomCurve3(tail), { strands: 3, r: 0.01, twist: 0.045, mat, seg: 16, radial: 3 });
+    twistedRope(parts, new THREE.CatmullRomCurve3(tail), { strands: 3, r: 0.011, twist: 0.05, mat, seg: 20, radial: 6 });
     const e = tail[3];
     parts.cyl(0.0085, 0.0085, 0.03, colorMat('#e9e4d8', 0.8), e.x, e.y + 0.012, e.z, 8); // whipping at the end
     parts.cyl(0.006, 0.009, 0.025, mat, e.x, e.y - 0.012, e.z, 6);

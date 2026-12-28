@@ -5,7 +5,7 @@ import { Parts, MAT, colorMat, glowMat, texMat, makeTranslucent, nightLight, nig
   hipRoofGeometry, roofTileMat, valanceGeometry, std, mat4, deg } from './common.js?v=d74891f0b7';
 import * as T from './textures.js?v=96cba8dc51';
 import { DETAIL } from './detail.js?v=15af4b2428';
-import { roofDetail, archStones, archSoffit } from './detailgeo.js?v=58ae84d183';
+import { roofDetail, archStones, archSoffit } from './detailgeo.js?v=55d9681cc4';
 
 export const COURT = { minX: -21, maxX: 21, minZ: -17, maxZ: 15 };
 
@@ -337,10 +337,21 @@ function addTower(parent, x, z, w, d, baseY, h, roofH, seed) {
 
 // Stone sill (detail version): it slopes out so water runs off, stands
 // proud of the wall, and has a drip groove under its front edge.
+// One piece in section (z out from the wall, y up): the top falls 2 cm to
+// the front so rain runs off, 4 cm nose, and a drip notch under the nose so
+// water drops clear of the wall. Its back runs into the wall.
+let sillShape = null;
 function windowSill(parts, cx, y, w) {
-  parts.box(w + 0.2, 0.06, 0.2, MAT.stuccoWarm, cx, y - 0.03, 0.06, deg(6), 0, 0);
-  parts.box(w + 0.2, 0.025, 0.02, MAT.stuccoShade, cx, y - 0.072, 0.13);   // lip in front of the drip groove
-  parts.box(w + 0.06, 0.04, 0.1, MAT.stuccoShade, cx, y - 0.08, 0.0);     // bearing into the wall
+  if (!sillShape) {
+    sillShape = new THREE.Shape();
+    [[-0.04, 0], [0.17, -0.02], [0.17, -0.06], [0.15, -0.06], [0.15, -0.052], [0.142, -0.052], [0.142, -0.06], [-0.04, -0.06]]
+      .forEach(([z, yy], i) => (i ? sillShape.lineTo(z, yy) : sillShape.moveTo(z, yy)));
+    sillShape.closePath();
+  }
+  const L = w + 0.2;
+  const g = new THREE.ExtrudeGeometry(sillShape, { depth: L, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelOffset: -0.004, bevelSegments: 1 });
+  g.translate(0, 0, -L / 2);
+  parts.add(g, MAT.stucco, mat4(cx, y, 0, 0, -Math.PI / 2, 0));
 }
 
 // Arched casement leaf (half the opening), hinged at its outer jamb.
@@ -431,7 +442,7 @@ function addTowerDetail(parent, x, z, w, d, baseY, h, roofH, seed) {
   }
   parts.add(hipRoofGeometry(w, d, roofH, 0.7), roofTileMat(), mat4(0, baseY + h, 0));
   const roof = new Parts();
-  roofDetail(roof, w + 0.3, d + 0.3, roofH, 0.55, { frieze: MAT.stucco });
+  roofDetail(roof, w + 0.3, d + 0.3, roofH, 0.55, { frieze: MAT.stucco, friezeInset: 0.32 }); // frieze on the wall line, so the cornice ledge shows
   for (const [m, list] of roof.byMat) for (const g of list) parts.add(g, m, mat4(0, baseY + h, 0));
   const g = parts.build();
   g.position.set(x, 0, z);

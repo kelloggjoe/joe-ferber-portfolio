@@ -48,8 +48,11 @@ export function arcTile(R, t, a0, a1, len, seg = 4) {
 // Eave, soffit, rafter tails, eave tile course, and hip / ridge caps for a
 // hip roof made by hipRoofGeometry(w, d, h, overhang), in the same frame
 // (roof base at y = 0). Wall faces are at |x| = w/2, |z| = d/2.
-export function roofDetail(parts, w, d, h, overhang, { tile, soffit, rafter, frieze, tileStep = 0.2 } = {}) {
-  tile = tile || colorMat('#a4482e', 0.75);
+export function roofDetail(parts, w, d, h, overhang, { tile, soffit, rafter, frieze, friezeInset = 0.02, tileStep = 0.2 } = {}) {
+  // three tones round the mean of the roof tile texture (#944229), +-8%
+  const tiles = tile ? [tile, tile, tile] : ['#883d26', '#944229', '#a0472c'].map((c) => colorMat(c, 0.78));
+  tile = tiles[1];
+  const trnd = T.rng(53), tt = () => tiles[Math.floor(trnd() * 3)];
   soffit = soffit || colorMat('#5b4434', 0.8);
   rafter = rafter || colorMat('#4a3628', 0.75);
   const W = w + overhang * 2, D = d + overhang * 2, hw = W / 2, hd = D / 2;
@@ -60,7 +63,7 @@ export function roofDetail(parts, w, d, h, overhang, { tile, soffit, rafter, fri
   // Frieze: the walls continue up to meet the underside of the roof, so no
   // daylight shows between wall top and eave.
   const fh = overhang * pitch - 0.01;
-  if (frieze) parts.add(new THREE.BoxGeometry(w - 0.02, fh, d - 0.02), frieze, mat4(0, fh / 2, 0));
+  if (frieze) parts.add(new THREE.BoxGeometry(w - friezeInset, fh, d - friezeInset), frieze, mat4(0, fh / 2, 0));
   // Soffit: the underside of the overhang, a board ceiling 10 cm under the tiles.
   const sg = new THREE.BufferGeometry();
   const sp = [];
@@ -107,10 +110,10 @@ export function roofDetail(parts, w, d, h, overhang, { tile, soffit, rafter, fri
       const fromCorner = E.len / 2 - Math.abs(s);
       if (fromCorner < 0.18) continue;
       const foot = E.c.clone().addScaledVector(E.e, s).addScaledVector(down, -L / 2 + 0.04);
-      parts.add(arcTile(0.11, 0.013, Math.PI * 7 / 6, Math.PI * 11 / 6, L), tile, basis(foot.clone().addScaledVector(nrm, 0.07), E.e.clone().negate(), nrm, down));
+      parts.add(arcTile(0.11, 0.013, Math.PI * 7 / 6, Math.PI * 11 / 6, L), tt(), basis(foot.clone().addScaledVector(nrm, 0.07), E.e.clone().negate(), nrm, down));
       if (k < n && fromCorner - tileStep / 2 > 0.2) {
         const cf = foot.clone().addScaledVector(E.e, tileStep / 2).addScaledVector(nrm, -0.035);
-        parts.add(arcTile(0.072, 0.012, Math.PI / 9, Math.PI * 8 / 9, L), tile, basis(cf, E.e.clone().negate(), nrm, down));
+        parts.add(arcTile(0.072, 0.012, Math.PI / 9, Math.PI * 8 / 9, L), tt(), basis(cf, E.e.clone().negate(), nrm, down));
       }
     }
   }
@@ -130,10 +133,21 @@ export function roofDetail(parts, w, d, h, overhang, { tile, soffit, rafter, fri
     if (side.lengthSq() < 0.5) side.set(1, 0, 0);
     const nrm = side.clone().cross(dir).normalize();
     if (nrm.y < 0) nrm.negate();
-    const step = 0.34, capL = 0.4;
+    // each cap is tipped so its lower end rides up over the one below and
+    // shows its thickness; a mortar bead under it, and the bottom one closed
+    const step = 0.34, capL = 0.4, tip = -0.04;
+    const tilt = new THREE.Matrix4().makeRotationX(tip);
+    const bead = colorMat('#b9a58c', 0.95);
+    let first = true;
     for (let t = 0.12; t < len - 0.05; t += step) {
-      const p = a.clone().addScaledVector(dir, t + capL / 2 - 0.12).addScaledVector(nrm, 0.04 + (t / step % 2) * 0.004);
-      parts.add(arcTile(0.11, 0.015, 0, Math.PI, capL), tile, basis(p, side, nrm, dir.clone().negate()));
+      const p = a.clone().addScaledVector(dir, t + capL / 2 - 0.12).addScaledVector(nrm, 0.045);
+      const M = basis(p, side, nrm, dir.clone().negate()).multiply(tilt);
+      parts.add(arcTile(0.11, 0.015, 0, Math.PI, capL), tt(), M);
+      parts.add(new THREE.BoxGeometry(0.17, 0.02, capL * 0.9), bead, M.clone().multiply(new THREE.Matrix4().makeTranslation(0, -0.005, 0)));
+      if (first && b.y > a.y + 0.1) { // starter cap at the eave: closed end
+        parts.add(new THREE.CircleGeometry(0.11, 10, 0, Math.PI), tt(), M.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, capL / 2)));
+      }
+      first = false;
     }
   }
   parts.add(new THREE.SphereGeometry(0.14, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), tile, mat4(R1.x, h + 0.04, R1.z, 0, 0, 0, 1, 0.8, 1));
@@ -143,8 +157,11 @@ export function roofDetail(parts, w, d, h, overhang, { tile, soffit, rafter, fri
 // ------------------------------------------------------------------ arches
 // Wedge-shaped voussoirs round a semicircular arch (springing at y = spring,
 // radius r measured to the opening). n is odd so the middle one is the key.
-export function archStones(parts, cx, spring, r, { n = 13, depth = 0.24, z = 0, band = 0.36, key = 0.12, joint = 0.008, mat } = {}) {
+export function archStones(parts, cx, spring, r, { n = 13, depth = 0.24, z = 0, band = 0.36, key = 0.12, joint = 0.012, mat } = {}) {
   const dA = Math.PI / n;
+  // each stone a little lighter or darker than the next, as cut stone is
+  const tones = [0.95, 1.0, 1.04].map((f) => { const m = mat.clone(); m.userData = { ...mat.userData }; m.color = mat.color.clone().multiplyScalar(f); return m; });
+  const rnd = T.rng(31);
   for (let i = 0; i < n; i++) {
     const a0 = i * dA + joint / r / 2, a1 = (i + 1) * dA - joint / r / 2;
     const isKey = i === (n - 1) / 2;
@@ -155,8 +172,8 @@ export function archStones(parts, cx, spring, r, { n = 13, depth = 0.24, z = 0, 
     s.lineTo(Math.cos(a1) * R2, Math.sin(a1) * R2);
     s.lineTo(Math.cos(a1) * r, Math.sin(a1) * r);
     s.lineTo(Math.cos(a0) * r, Math.sin(a0) * r);
-    const g = new THREE.ExtrudeGeometry(s, { depth: depth - 0.02, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 1 });
-    parts.add(g, mat, mat4(cx, spring, z - depth + 0.01 + (isKey ? 0.03 : 0)));
+    const g = new THREE.ExtrudeGeometry(s, { depth: depth - 0.02, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelOffset: -0.01, bevelSegments: 1 }); // bevel inside the outline, so the joint stays open
+    parts.add(g, tones[Math.floor(rnd() * 3)], mat4(cx, spring, z - depth + 0.01 + (isKey ? 0.03 : 0)));
   }
 }
 
@@ -232,7 +249,7 @@ export function wovenSeat(parts, w, d, { mat, rimMat, strip = 0.026, gap = 0.004
   const corners = [[hw - rr, hd - rr, 0], [-hw + rr, hd - rr, Math.PI / 2], [-hw + rr, -hd + rr, Math.PI], [hw - rr, -hd + rr, Math.PI * 1.5]];
   for (const [cx, cz, a0] of corners) for (let k = 0; k <= 6; k++) { const a = a0 + k / 6 * Math.PI / 2; rim.push(V3(cx + Math.cos(a) * rr, 0, cz + Math.sin(a) * rr)); }
   rim.push(rim[0].clone());
-  twistedRope(parts, new THREE.CatmullRomCurve3(rim, true), { strands: 2, r: 0.009, twist: 0.035, mat: rimMat || mat, seg: 130, radial: 3 });
+  twistedRope(parts, new THREE.CatmullRomCurve3(rim, true), { strands: 2, r: 0.011, twist: 0.035, mat: rimMat || mat, seg: 130, radial: 6 });
 }
 
 // Strands twisted round a centre curve (rope, wrapped rims).
@@ -294,17 +311,21 @@ export function wovenBasket(parts, { rBase = 0.12, rTop = 0.165, height = 0.11, 
 // is rounder. Unit length along y, base at y = -0.5.
 export function citrusGeom(kind = 'lemon') {
   const pts = [];
-  const N = 14;
+  const N = 22;
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   for (let i = 0; i <= N; i++) {
     const t = i / N, y = t - 0.5;
     let r = Math.sin(Math.PI * t);
-    if (kind === 'lemon') r = Math.pow(r, 0.85) * 0.37;
+    if (kind === 'lemon') r = Math.pow(r, 0.85) * 0.37 * (0.72 + 0.28 * ss(0, 0.16, Math.min(t, 1 - t))); // tip and nub, blended in
     else r = Math.pow(r, 0.7) * 0.46;
-    if (kind === 'lemon' && (t > 0.9 || t < 0.1)) r *= 0.75; // tip and nub
-    pts.push(new THREE.Vector2(Math.max(r, i === 0 || i === N ? 0 : 0.01), y));
+    pts.push(new THREE.Vector2(i === 0 || i === N ? 0 : Math.max(r, 0.01), y));
   }
-  const g = new THREE.LatheGeometry(pts, 14);
+  const g = new THREE.LatheGeometry(pts, 20);
   g.computeVertexNormals();
+  // the poles are degenerate triangles: point their normals straight out,
+  // or they shade as black pinholes
+  const p = g.attributes.position, nr = g.attributes.normal;
+  for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i), p.getZ(i)) < 1e-6) nr.setXYZ(i, 0, Math.sign(p.getY(i)), 0);
   return g;
 }
 
@@ -363,7 +384,7 @@ export function settleFruit({ count, r = 0.035, rVar = 0.08, floor = 0.012, radi
 // origin. Radius R to the outside of the tyre.
 export function spokedWheel(parts, R, { width = 0.045, spokes = 12, wood, iron } = {}) {
   wood = wood || colorMat('#6a4a30', 0.7);
-  iron = iron || colorMat('#2a2a2a', 0.5, 0.6);
+  iron = iron || colorMat('#4a4946', 0.35, 0.9);
   const rot = mat4(0, 0, 0, 0, 0, Math.PI / 2);
   // tyre and felloe (the wooden rim) as tori-like rings with square section
   const ring = (ro, ri, wdt, m) => {

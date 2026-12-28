@@ -13,7 +13,7 @@ import { Parts, MAT, std, colorMat, glowMat, texMat, fabricMat, mat4, animators,
 import { BLOOMS, glassMat, goldMat, leafMat, euca, bloom, arrangement } from './celebration.js?v=3207443d14';
 import * as T from './textures.js?v=96cba8dc51';
 import { DETAIL } from './detail.js?v=15af4b2428';
-import { spokedWheel, wovenBasket, citrusGeom, settleFruit } from './detailgeo.js?v=58ae84d183';
+import { spokedWheel, wovenBasket, citrusGeom, settleFruit } from './detailgeo.js?v=55d9681cc4';
 
 // Builders for the wedding weekend; decor.js imports and registers them.
 export const weekendBuilders = {};
@@ -667,9 +667,9 @@ function gelatoCartDetail() {
   for (const sx of [-1, 1]) {
     parts.box(0.05, bodyBottom - R + 0.02, 0.07, iron, sx * 0.6, (bodyBottom + R) / 2, az);
     const wp = new Parts();
-    spokedWheel(wp, R, { iron });
+    spokedWheel(wp, R, { iron: colorMat('#4a4946', 0.35, 0.9) }); // worn iron tyre
     for (const [m, list] of wp.byMat) for (const g of list) parts.add(g, m, mat4(sx * ax, R, az));
-    parts.cyl(0.02, 0.02, 0.03, MAT.brass, sx * (ax + 0.05), R, az, 10, 0, 0, Math.PI / 2); // hub cap
+    parts.cyl(0.02, 0.02, 0.03, colorMat('#5e4a30', 0.45, 0.85), sx * (ax + 0.05), R, az, 10, 0, 0, Math.PI / 2); // oiled bronze hub cap
   }
   // legs at the handle end, feet on the deck
   for (const sx of [-1, 1]) {
