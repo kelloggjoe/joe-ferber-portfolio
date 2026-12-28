@@ -577,10 +577,10 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 /* Posture Trainer */
 .pgrid .pc.bn-c{grid-column:1/-1;height:560px}
 .v-bn::before{display:none}
-.v-bn img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 0;z-index:1}
+.v-bn img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 40%;z-index:1}
 .v-bn .st{opacity:0;transition:opacity .5s var(--ease)}
 .live .v-bn .st{opacity:1}
-@media (max-width:700px){.pgrid .pc.bn-c{height:500px}.v-bn img{object-position:76% 0}}
+@media (max-width:700px){.pgrid .pc.bn-c{height:500px}.v-bn img{object-position:76% 40%}}
 /* Loose Ball */
 .lb-c{--g1:#f52232;--g2:#175cff;--g3:#39d353}
 .v-lb .sh{overflow:hidden;padding:5px}.v-lb .sh img{display:block;width:100%;height:auto;border-radius:6px}
@@ -1145,7 +1145,7 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
         <div class="pc-head"><p class="k">Posture Trainer</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Workouts and posture tips from the little vertebrae in your back</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
         <div class="vis v-bn" aria-hidden="true">
-          <img src="assets/posture-trainer/slumped.webp?v=2" alt="" width="1600" height="773" loading="lazy"><img class="st" src="assets/posture-trainer/tall.webp?v=2" alt="" width="1600" height="773" loading="lazy">
+          <img src="assets/posture-trainer/slumped.webp?v=3" alt="" width="1600" height="850" loading="lazy"><img class="st" src="assets/posture-trainer/tall.webp?v=3" alt="" width="1600" height="850" loading="lazy">
         </div>
       </article>
       <div class="games reveal" role="region" aria-roledescription="carousel" aria-label="Games and simulations">
@@ -1476,10 +1476,10 @@ const PROJECTS={
     cta:[['Play Open Palm','/open-palm/']],
     f:[['Built with','three.js and plain JavaScript with no build step'],['Controls','Keyboard and mouse, or a gamepad. On a phone you can watch Exhibition mode'],['Modes','Four difficulty levels, plus Exhibition']]},
   'posture-trainer':{k:'Browser app',t:'Posture Trainer',
-    p:"A posture trainer in the browser, drawn like a hand-painted animated film. One troupe of small round vertebrae follows you down the page and flies into a new shape on each screen. They show you every exercise and cheer you on without saying a word.",
-    l:['Drag a slider from slumped to tall for sitting, standing, using your phone and picking something up','Five short workouts built from 17 exercises, each acted out by a figure with a sprite spine','A weekly plan where they line up as a train crossing a shallow sea, with calendar reminders you can download','A sitting timer where a ring of them drops off one by one and the tower in the middle sags until it falls over, which means it\'s time to stand up','The paintings, animation and sound are all made in code'],
+    p:"A posture trainer in the browser, drawn like a hand-painted animated film. Every tab is a different scene, and one troupe of small round vertebrae flies into a new shape for it. They show you every exercise and cheer you on without saying a word, while the rest of them mess around in the background.",
+    l:['Drag a slider from slumped to tall for sitting, standing, using your phone and picking something up','Five short workouts built from 17 exercises, each acted out by a forest spirit whose bones are the vertebrae','A weekly plan where they line up as a train crossing a shallow sea, with calendar reminders you can download','A sitting timer where a ring of them drops off one by one and the tower in the middle sags until it falls over, which means it\'s time to stand up','The paintings, animation and sound are all made in code'],
     cta:[['Open Posture Trainer','/posture-trainer/']],
-    f:[['Built with','Plain JavaScript and canvas with no build step'],['Workouts','About 3 to 8 minutes, depending on the week'],['Saves','Your plan and finished workouts stay in this browser']]},
+    f:[['Built with','Plain JavaScript, canvas and WebGL with no build step'],['Workouts','About 3 to 8 minutes, depending on the week'],['Saves','Your plan and finished workouts stay in this browser']]},
   'loose-ball':{k:'Browser game',t:'Loose Ball',
     p:"A 3D chase game where you're the ball, and the other team is human-sized. Get yourself into the goal before they boot you back up the pitch. Play a 135-match season with three stars to collect in each, or arcade mode, which starts one on one and sends on another defender after every goal.",
     l:['135 matches, from a kickabout to a pitch with a couple of dozen defenders on it','Hop over slide tackles, or roll between a defender\'s legs to win back most of your burst','Collect stars to unlock new balls, from old leather to solid gold','Sprinters can outrun you for about two seconds, so save some burst for when one gets behind you','Later levels drop parts of the pitch, tip the whole stadium, or turn the lights off and give the defenders torches','Referees who cast spells on you if you get too close'],
