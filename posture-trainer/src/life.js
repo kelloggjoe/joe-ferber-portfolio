@@ -6,8 +6,8 @@ import { bone, contact, clamp, mix, ease, hash, key, isStill, TAU, LOOK, bal } f
 import * as G from './wear.js';
 const F = n => n / 24, D = Math.PI / 180;
 
-const pics = {}; const pic = n => { const o = pics[n] ||= new Image(); if (!o.src) o.src = `art/${n}.webp?v=ae8dc069`; return o; };
-['log', 'rock', 'mushrooms', 'berry', 'train', 'laptop', 'tuft-a', 'tuft-b', 'tuft-c'].forEach(pic);
+const pics = {}; const pic = n => { const o = pics[n] ||= new Image(); if (!o.src) o.src = `art/${n}.webp?v=a5f15e5e`; return o; };
+['log', 'rock', 'mushrooms', 'berry', 'train', 'laptop', 'snail', 'giant', 'tuft-a', 'tuft-b', 'tuft-c'].forEach(pic);
 export const pokes = [];
 
 // The drawing table: maps plate units to the screen and remembers who was drawn where.
