@@ -65,7 +65,7 @@ body[data-mode=game][data-film] #film{display:block}body[data-film] #hud,body[da
 #boostBtn.fed{animation:fedBtn 1.25s .34s}@keyframes fedBtn{0%,60%{background:#39d353;color:#090b10}18%{scale:1.22}}
 @media(prefers-reduced-motion:reduce){#boost.fed>div,#boostBtn.fed{animation:none}}
 #shield{display:block;width:26px;height:26px;margin-top:7px;fill:var(--blue);stroke:#fff;stroke-width:2.5;stroke-linejoin:round;animation:pop .35s}
-#power{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);display:flex;align-items:center;gap:10px}#power svg{display:block;width:38px;height:38px;fill:var(--c);stroke:#fff;stroke-width:1.1;stroke-linejoin:round;overflow:visible;animation:pop .3s}#power>div{width:130px;height:11px;border:2px solid #fff;background:#0006;overflow:hidden}#powerFill{height:100%;background:var(--c);transform-origin:left}
+#power{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);display:flex;align-items:center;gap:10px}#power svg{display:block;width:38px;height:38px;fill:var(--c);stroke:#fff;stroke-width:1.1;stroke-linejoin:round;overflow:visible;animation:pop .3s}#power>div{width:130px;height:11px;border:2px solid #fff;background:#0006;overflow:hidden}#powerFill{will-change:transform;height:100%;background:var(--c);transform-origin:left}
 #sparks .power path{fill:var(--c);stroke:#fff;stroke-width:1.6;stroke-linejoin:round}
 #coach{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);display:flex;align-items:center;gap:18px;animation:coachIn .3s var(--spring)}#coach[hidden]{display:none}@keyframes coachIn{from{opacity:0;translate:0 26px}}
 #coach b{font:400 clamp(34px,5.4vw,56px)/1 var(--fat);white-space:nowrap}#coach svg{width:84px;height:63px;fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #0009)}#coach svg circle{fill:#fff;stroke:none}#coach .ring{stroke:#ff4336}#coach .go{stroke:#39d353;animation:nudge .7s infinite alternate}@keyframes nudge{from{translate:0 4px}to{translate:0 -3px}}
@@ -83,9 +83,9 @@ body[data-mode=game][data-film] #film{display:block}body[data-film] #hud,body[da
 .pow polygon{fill:#fff;stroke:var(--ink);stroke-width:6;stroke-linejoin:round}.pow text{font:400 30px var(--fat);text-anchor:middle;fill:var(--club)}
 #slope{display:flex;align-items:center;gap:8px;margin-top:10px}
 #slope i{width:56px;height:56px;border:3px solid #fff;border-radius:50%;background:#0007;display:grid;place-items:center}
-#slope b{width:16px;height:16px;border-radius:50%;background:#fff}
+#slope b{will-change:transform;width:16px;height:16px;border-radius:50%;background:#fff}
 #curse{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);background:var(--ink);border-bottom:5px solid var(--c);padding:8px 16px 9px;min-width:150px;text-align:center;font:400 18px/1.2 var(--mid)}
-#curse>div{height:7px;background:#fff3;margin-top:5px;overflow:hidden}#curseFill{height:100%;background:var(--c);transform-origin:left}
+#curse>div{height:7px;background:#fff3;margin-top:5px;overflow:hidden}#curseFill{will-change:transform;height:100%;background:var(--c);transform-origin:left}
 
 #menu{position:fixed;inset:0;overflow:auto;touch-action:pan-y;flex-direction:column;justify-content:space-between;gap:20px}
 body[data-mode=menu][data-screen=season] #menu{display:flex}
@@ -192,42 +192,42 @@ body[data-mode=over] #over,body[data-mode=paused] #paused{display:grid}
 @media(max-height:480px){#trophies h2{margin-bottom:30px}#over{gap:7px;padding-bottom:14px}#cardStars{font-size:44px;margin:8px 0 -4px}#over h2{font-size:38px}#cardFigures b{font-size:32px}#cardText{font-size:16px}#shopStars{margin-bottom:12px}#balls{gap:8px;margin:0}#balls button{padding:8px 3px 8px;gap:5px;border-radius:18px}#balls img{width:min(72px,72%)}#balls b{font-size:13px}#shop h2{margin-bottom:4px}#shop .stack{align-content:start}#cardText:has(+#cardTrophies:not(:empty)){display:none}.list{gap:5px}.list .big{min-height:48px;height:48px}.list .big span{white-space:nowrap}.list .big svg{width:54px;height:54px;left:-4px;top:-3px;border-width:4px}}
 @media(max-height:430px){#options dl{grid-template-columns:repeat(4,auto);justify-content:start}}
 </style>
-<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js?v=b87b931f", "./src/assets.js": "./src/assets.js?v=846b7473", "./src/audio.js": "./src/audio.js?v=8ea5b194", "./src/ball.js": "./src/ball.js?v=a9209a24", "./src/balls.js": "./src/balls.js?v=5c6b2312", "./src/between.js": "./src/between.js?v=3a08352a", "./src/bones.js": "./src/bones.js?v=02d8feab", "./src/build.js": "./src/build.js?v=119a3089", "./src/coach.js": "./src/coach.js?v=526c0943", "./src/crowd.js": "./src/crowd.js?v=b6129438", "./src/egg.js": "./src/egg.js?v=4c4c7836", "./src/footballer.js": "./src/footballer.js?v=35c492d4", "./src/gadgets.js": "./src/gadgets.js?v=44f355aa", "./src/gait.js": "./src/gait.js?v=5f19351c", "./src/game.js": "./src/game.js?v=35f91f03", "./src/goal.js": "./src/goal.js?v=b90a06ae", "./src/holes.js": "./src/holes.js?v=055556e3", "./src/input.js": "./src/input.js?v=a44afa16", "./src/levels.js": "./src/levels.js?v=8596d439", "./src/light.js": "./src/light.js?v=9d2723fc", "./src/look.js": "./src/look.js?v=c40aa660", "./src/main.js": "./src/main.js?v=4f5be506", "./src/materials.js": "./src/materials.js?v=0c56fd40", "./src/menu.js": "./src/menu.js?v=bf9222ec", "./src/motion.js": "./src/motion.js?v=2e9ea9c2", "./src/people.js": "./src/people.js?v=c32f2b62", "./src/plans.js": "./src/plans.js?v=40152260", "./src/powers.js": "./src/powers.js?v=d50a712f", "./src/props.js": "./src/props.js?v=840ba8b5", "./src/replay.js": "./src/replay.js?v=7ffc3330", "./src/saved.js": "./src/saved.js?v=de1fe6a9", "./src/season.js": "./src/season.js?v=ccbdd41a", "./src/sim.js": "./src/sim.js?v=f60b168d", "./src/stadium.js": "./src/stadium.js?v=2dae79f3", "./src/stand.js": "./src/stand.js?v=d62752ab", "./src/tally.js": "./src/tally.js?v=4fca70ac", "./src/trophies.js": "./src/trophies.js?v=f9d63b95", "./src/turf.js": "./src/turf.js?v=a694030e", "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=b87b931f"}}</script>
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js?v=b87b931f", "./src/assets.js": "./src/assets.js?v=846b7473", "./src/audio.js": "./src/audio.js?v=8b1d2abf", "./src/ball.js": "./src/ball.js?v=9a287cf3", "./src/balls.js": "./src/balls.js?v=5c6b2312", "./src/between.js": "./src/between.js?v=3a08352a", "./src/bones.js": "./src/bones.js?v=02d8feab", "./src/build.js": "./src/build.js?v=119a3089", "./src/coach.js": "./src/coach.js?v=526c0943", "./src/crowd.js": "./src/crowd.js?v=b6129438", "./src/egg.js": "./src/egg.js?v=4c4c7836", "./src/footballer.js": "./src/footballer.js?v=c6905b81", "./src/gadgets.js": "./src/gadgets.js?v=56b57798", "./src/gait.js": "./src/gait.js?v=5f19351c", "./src/game.js": "./src/game.js?v=b8769728", "./src/goal.js": "./src/goal.js?v=b90a06ae", "./src/holes.js": "./src/holes.js?v=7eed5386", "./src/input.js": "./src/input.js?v=a44afa16", "./src/levels.js": "./src/levels.js?v=bbd792ad", "./src/light.js": "./src/light.js?v=9d2723fc", "./src/look.js": "./src/look.js?v=27153272", "./src/main.js": "./src/main.js?v=4f5be506", "./src/materials.js": "./src/materials.js?v=0c56fd40", "./src/menu.js": "./src/menu.js?v=a5346ac6", "./src/motion.js": "./src/motion.js?v=2cb77521", "./src/people.js": "./src/people.js?v=c32f2b62", "./src/plans.js": "./src/plans.js?v=57715d76", "./src/powers.js": "./src/powers.js?v=d50a712f", "./src/props.js": "./src/props.js?v=840ba8b5", "./src/replay.js": "./src/replay.js?v=7ffc3330", "./src/saved.js": "./src/saved.js?v=a5c91ae4", "./src/season.js": "./src/season.js?v=260e758f", "./src/sim.js": "./src/sim.js?v=1be85932", "./src/stadium.js": "./src/stadium.js?v=2dae79f3", "./src/stand.js": "./src/stand.js?v=ec433965", "./src/tally.js": "./src/tally.js?v=4fca70ac", "./src/trophies.js": "./src/trophies.js?v=f9d63b95", "./src/turf.js": "./src/turf.js?v=a694030e", "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=b87b931f"}}</script>
 <!-- Every script, asked for at once. The menus come first, as they work without the rest. -->
 <link rel="modulepreload" href="./src/main.js?v=4f5be506">
-<link rel="modulepreload" href="./src/menu.js?v=bf9222ec">
-<link rel="modulepreload" href="./src/saved.js?v=de1fe6a9">
+<link rel="modulepreload" href="./src/menu.js?v=a5346ac6">
+<link rel="modulepreload" href="./src/saved.js?v=a5c91ae4">
 <link rel="modulepreload" href="./src/balls.js?v=5c6b2312">
-<link rel="modulepreload" href="./src/sim.js?v=f60b168d">
+<link rel="modulepreload" href="./src/sim.js?v=1be85932">
 <link rel="modulepreload" href="./src/egg.js?v=4c4c7836">
-<link rel="modulepreload" href="./src/levels.js?v=8596d439">
-<link rel="modulepreload" href="./src/plans.js?v=40152260">
-<link rel="modulepreload" href="./src/motion.js?v=2e9ea9c2">
-<link rel="modulepreload" href="./src/season.js?v=ccbdd41a">
-<link rel="modulepreload" href="./src/audio.js?v=8ea5b194">
+<link rel="modulepreload" href="./src/levels.js?v=bbd792ad">
+<link rel="modulepreload" href="./src/plans.js?v=57715d76">
+<link rel="modulepreload" href="./src/motion.js?v=2cb77521">
+<link rel="modulepreload" href="./src/season.js?v=260e758f">
+<link rel="modulepreload" href="./src/audio.js?v=8b1d2abf">
 <link rel="modulepreload" href="./src/assets.js?v=846b7473">
 <link rel="modulepreload" href="./vendor/three.module.min.js?v=b87b931f" fetchpriority="low">
-<link rel="modulepreload" href="./src/ball.js?v=a9209a24" fetchpriority="low">
+<link rel="modulepreload" href="./src/ball.js?v=9a287cf3" fetchpriority="low">
 <link rel="modulepreload" href="./src/between.js?v=3a08352a" fetchpriority="low">
 <link rel="modulepreload" href="./src/bones.js?v=02d8feab" fetchpriority="low">
 <link rel="modulepreload" href="./src/build.js?v=119a3089" fetchpriority="low">
 <link rel="modulepreload" href="./src/crowd.js?v=b6129438" fetchpriority="low">
-<link rel="modulepreload" href="./src/footballer.js?v=35c492d4" fetchpriority="low">
-<link rel="modulepreload" href="./src/gadgets.js?v=44f355aa" fetchpriority="low">
+<link rel="modulepreload" href="./src/footballer.js?v=c6905b81" fetchpriority="low">
+<link rel="modulepreload" href="./src/gadgets.js?v=56b57798" fetchpriority="low">
 <link rel="modulepreload" href="./src/gait.js?v=5f19351c">
-<link rel="modulepreload" href="./src/game.js?v=35f91f03" fetchpriority="low">
+<link rel="modulepreload" href="./src/game.js?v=b8769728" fetchpriority="low">
 <link rel="modulepreload" href="./src/goal.js?v=b90a06ae" fetchpriority="low">
-<link rel="modulepreload" href="./src/holes.js?v=055556e3" fetchpriority="low">
+<link rel="modulepreload" href="./src/holes.js?v=7eed5386" fetchpriority="low">
 <link rel="modulepreload" href="./src/input.js?v=a44afa16" fetchpriority="low">
 <link rel="modulepreload" href="./src/light.js?v=9d2723fc" fetchpriority="low">
-<link rel="modulepreload" href="./src/look.js?v=c40aa660" fetchpriority="low">
+<link rel="modulepreload" href="./src/look.js?v=27153272" fetchpriority="low">
 <link rel="modulepreload" href="./src/materials.js?v=0c56fd40" fetchpriority="low">
 <link rel="modulepreload" href="./src/people.js?v=c32f2b62" fetchpriority="low">
 <link rel="modulepreload" href="./src/props.js?v=840ba8b5" fetchpriority="low">
 <link rel="modulepreload" href="./src/replay.js?v=7ffc3330" fetchpriority="low">
 <link rel="modulepreload" href="./src/coach.js?v=526c0943" fetchpriority="low">
 <link rel="modulepreload" href="./src/powers.js?v=d50a712f" fetchpriority="low">
-<link rel="modulepreload" href="./src/stand.js?v=d62752ab" fetchpriority="low">
+<link rel="modulepreload" href="./src/stand.js?v=ec433965" fetchpriority="low">
 <link rel="modulepreload" href="./src/tally.js?v=4fca70ac" fetchpriority="low">
 <link rel="modulepreload" href="./src/trophies.js?v=f9d63b95">
 <link rel="modulepreload" href="./src/stadium.js?v=2dae79f3" fetchpriority="low">
