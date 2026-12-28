@@ -54,6 +54,9 @@ for name in ('film', 'life'):
 (out / 'style.css').write_text(stamp((src / 'style.css').read_text()))
 urls = {f'./src/{f.name}': f'./src/{f.name}?v={digest(f)}' for f in sorted((out / 'src').glob('*.js'))}
 
+for name in ('sw.js', 'manifest.webmanifest'):
+    shutil.copy(src / name, out / name)
+
 page = (src / 'index.html').read_text()
 page = once(page, r'<title>.*?</title>', HEAD)
 page = once(page, r'<meta name="claude:search"[^>]*>\n', '')

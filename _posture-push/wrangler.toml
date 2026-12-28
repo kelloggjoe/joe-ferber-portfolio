@@ -1,0 +1,11 @@
+name = "posture-push"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+routes = [{ pattern = "posture-push.joeferber.com", custom_domain = true }]
+
+# wrangler makes this store the first time it deploys
+[[kv_namespaces]]
+binding = "SUBS"
+
+[triggers]
+crons = ["*/2 * * * *"]
