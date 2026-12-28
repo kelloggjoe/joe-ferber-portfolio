@@ -4,30 +4,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Posture Trainer | Joe Ferber</title>
+<title>Joe’s Posture Trainer | Joe Ferber</title>
 <meta name="description" content="A posture trainer in the browser. Follow a short workout, plan your week and time your sitting, with a crowd of small round vertebrae cheering you on.">
 <meta name="theme-color" content="#2f4a3c">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Posture Trainer">
+<meta property="og:title" content="Joe’s Posture Trainer">
 <meta property="og:description" content="A posture trainer in the browser. Follow a short workout, plan your week and time your sitting, with a crowd of small round vertebrae cheering you on.">
 <meta property="og:url" content="https://joeferber.com/posture-trainer/">
 <meta property="og:image" content="https://joeferber.com/posture-trainer/social.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://joeferber.com/posture-trainer/">
 <link rel="icon" href="art/icon.png?v=ed491930">
-<link rel="preload" href="fonts/darumadrop.woff2?v=982061b7" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=c1b7d5a1">
+<link rel="preload" href="fonts/darumadrop.woff2?v=058d523a" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=09e0ed31">
+<script type="importmap">{"imports": {"./src/film.js": "./src/film.js?v=7e99ef04", "./src/life.js": "./src/life.js?v=07419ac8", "./src/main.js": "./src/main.js?v=fde2a487", "./src/moves.js": "./src/moves.js?v=64b6f0fe", "./src/player.js": "./src/player.js?v=68a30649", "./src/rig.js": "./src/rig.js?v=935c3595", "./src/scenes.js": "./src/scenes.js?v=cbc0e0cd", "./src/show.js": "./src/show.js?v=e80c166f", "./src/sound.js": "./src/sound.js?v=a81d41ee", "./src/sprite.js": "./src/sprite.js?v=58a516d2", "./src/store.js": "./src/store.js?v=b656f4f2", "./src/wear.js": "./src/wear.js?v=8fadb4ee", "./src/wonder.js": "./src/wonder.js?v=e2d285ca"}}</script>
+<link rel="modulepreload" href="./src/main.js?v=fde2a487">
+<link rel="modulepreload" href="./src/show.js?v=e80c166f">
+<link rel="modulepreload" href="./src/film.js?v=7e99ef04">
+<link rel="modulepreload" href="./src/scenes.js?v=cbc0e0cd">
+<link rel="modulepreload" href="./src/life.js?v=07419ac8">
+<link rel="modulepreload" href="./src/wonder.js?v=e2d285ca">
+<link rel="modulepreload" href="./src/rig.js?v=935c3595">
+<link rel="modulepreload" href="./src/sprite.js?v=58a516d2">
+<link rel="modulepreload" href="./src/wear.js?v=8fadb4ee">
+<link rel="modulepreload" href="./src/moves.js?v=64b6f0fe">
+<link rel="modulepreload" href="./src/store.js?v=b656f4f2">
+<link rel="modulepreload" href="./src/sound.js?v=a81d41ee">
+<link rel="modulepreload" href="./src/player.js?v=68a30649">
 </head>
 <body>
 <canvas id="film" role="img" aria-label="Small ivory vertebra creatures in a painted landscape"></canvas>
 <div id="ui">
 <header id="bar">
-  <p class="mark">Posture Trainer</p>
+  <p class="mark">Joe’s Posture Trainer</p>
   <button id="sound" class="round" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5z" fill="currentColor"/><path class="on" d="M15 9c1.4 1.7 1.4 4.3 0 6M17.6 6.6c2.9 3.2 2.9 7.6 0 10.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="off" d="M15.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
 </header>
 <main>
 <section id="home" role="tabpanel" aria-labelledby="t-home" hidden>
-  <h1>Posture Trainer</h1>
+  <h1>Joe’s Posture Trainer</h1>
   <div class="card bare">
     <p>Short workouts for a straighter back, with a crowd of small creatures cheering you on.</p>
     <div class="row"><button id="startToday" class="btn main"><b>Start today’s workout</b><small id="todayNote"></small></button><button class="btn" data-go="week">Plan the week</button></div>
@@ -85,7 +99,6 @@
     <div class="pend"><button id="pDone" class="btn main"><b>Done</b></button><button id="pWeek" class="btn">See the week</button></div>
   </div>
 </div>
-<script type="importmap">{"imports": {"./src/film.js": "./src/film.js?v=813f1c7d", "./src/life.js": "./src/life.js?v=15c68fe4", "./src/main.js": "./src/main.js?v=4cb1afa6", "./src/moves.js": "./src/moves.js?v=64b6f0fe", "./src/player.js": "./src/player.js?v=68a30649", "./src/rig.js": "./src/rig.js?v=935c3595", "./src/scenes.js": "./src/scenes.js?v=9169ba54", "./src/show.js": "./src/show.js?v=4d99dd1f", "./src/sound.js": "./src/sound.js?v=a81d41ee", "./src/sprite.js": "./src/sprite.js?v=58a516d2", "./src/store.js": "./src/store.js?v=b656f4f2", "./src/wear.js": "./src/wear.js?v=8fadb4ee", "./src/wonder.js": "./src/wonder.js?v=e2d285ca"}}</script>
-<script type="module" src="./src/main.js?v=4cb1afa6"></script>
+<script type="module" src="./src/main.js?v=fde2a487"></script>
 </body>
 </html>
