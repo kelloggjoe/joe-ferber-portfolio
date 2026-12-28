@@ -7,6 +7,7 @@ Static site served by GitHub Pages from `main`. There's no build step. Each page
 - `trains/`: the Chicago 'L' tracker and its case study (`trains/about/` uses the root `styles.css`)
 - `st-augustine/`: Bridge of Lions traffic simulator (`lib/sim.js` is the engine, tested in `_tests/st-augustine.test.mjs`)
 - `casa-monica/`: 3D model of the Casa Monica pool courtyard. It is generated: edit it in `kelloggjoe/casa-monica-pool-model` and run `python3 tools/deploy_portfolio.py /path/to/joe-ferber-portfolio` there, which copies the site in with `?v=` hashes on every script.
+- `casa-monica-detail/`: the detail version of the same model (`docs/DETAIL.md` in that repo), generated the same way with `--detail`.
 - `planet/`: Planet sandbox (`lib/physics.js` is the physics, tested in `_tests/planet.test.mjs`; `lib/view.js` and `lib/shaders.js` draw it; design notes in `_docs/planet-design.md`). Imports carry `?v=`; bump them all together.
 - `apartment/`: 3D walkthrough of Joe's Miami apartment. It is generated: edit `_tools/apartment/index.html` and run `python3 _tools/apartment/build.py`. Smoke test `_tools/apartment/check.cjs`; design notes and Joe's layout decisions in `_docs/apartment-design.md`.
 - `rally-park/`: Rally Park, an arcade baseball game. Its source is `index.html` in `kelloggjoe/rally-park`, one self-contained file (three.js, fonts and CC0 crowd sounds inlined). Edit it there. The only site change is the `<head>` meta block, so to update the site, copy the file in and put that block back.
