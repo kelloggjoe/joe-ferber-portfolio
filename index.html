@@ -574,6 +574,13 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 .pd-vis .v-gk .trk{left:20px;right:auto;top:20px;width:min(58%,420px)}.pd-vis .v-gk .gp{right:20px;bottom:20px}.pd-vis .v-gk .chip{left:20px;bottom:20px}
 @media (min-width:701px){.v-gk .chip{display:none}}
 @media (max-width:700px){.v-gk .gp{width:min(64%,210px)}.v-gk .gr:nth-of-type(3){display:none}}
+/* Little Bones */
+.pgrid .pc.bn-c{grid-column:1/-1;height:560px}
+.v-bn::before{display:none}
+.v-bn img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 0;z-index:1}
+.v-bn .st{opacity:0;transition:opacity .5s var(--ease)}
+.live .v-bn .st{opacity:1}
+@media (max-width:700px){.pgrid .pc.bn-c{height:500px}.v-bn img{object-position:76% 0}}
 /* Loose Ball */
 .lb-c{--g1:#f52232;--g2:#175cff;--g3:#39d353}
 .v-lb .sh{overflow:hidden;padding:5px}.v-lb .sh img{display:block;width:100%;height:auto;border-radius:6px}
@@ -985,7 +992,7 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
 <section class="work" id="work">
   <div class="guides" aria-hidden="true"><div class="wrap"><span></span><span></span><span></span><span></span></div></div>
   <div class="wrap" style="position:relative">
-    <div class="sec-head reveal"><h2>Selected work. <span>A live product, a train map, a football game, a kung fu fighting game, a kart racer, an evolving fish tank, a planet to throw asteroids at, two 3D models, a design tool, and three planning tools I built on my own time.</span></h2></div>
+    <div class="sec-head reveal"><h2>Selected work. <span>A live product, a train map, a football game, a kung fu fighting game, a kart racer, an evolving fish tank, a planet to throw asteroids at, two 3D models, a design tool, a posture trainer, and three planning tools I built on my own time.</span></h2></div>
     <div class="filt reveal" role="group" aria-label="Filter projects">
       <button type="button" data-g="" aria-pressed="true">All</button>
       <button type="button" data-g="tools" aria-pressed="false">Products and tools</button>
@@ -1132,6 +1139,13 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           <div class="fl modes"><span class="on">Dollhouse</span><span>Walk</span><span>Floor plan</span><span class="tr">Tour</span></div>
           <div class="fl tourp"><div class="t">Tour<span class="mono" data-alt="stop 10 of 10">stop 9 of 10</span></div><p><b data-alt="Balcony">Dining</b><span data-alt="Out on the wraparound balcony, looking out over the city.">The table runs along the west glass, short end to the corner column.</span></p><div class="bt"><span>Exit</span><span>Pause</span><span class="go">Next stop</span></div></div>
           <div class="chip pop">Rebuilt from a video tour</div>
+        </div>
+      </article>
+      <article class="pc bn-c reveal" data-p="little-bones" data-g="tools">
+        <div class="pc-head"><p class="k">Little Bones</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">A posture trainer run by the furry little vertebrae in your back</button></h3></div>
+        <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
+        <div class="vis v-bn" aria-hidden="true">
+          <img src="assets/little-bones/slumped.webp?v=1" alt="" width="1600" height="773" loading="lazy"><img class="st" src="assets/little-bones/tall.webp?v=1" alt="" width="1600" height="773" loading="lazy">
         </div>
       </article>
       <div class="games reveal" role="region" aria-roledescription="carousel" aria-label="Games and simulations">
@@ -1461,6 +1475,11 @@ const PROJECTS={
     l:['A combo tree where pausing between strikes branches into different moves, with named combos for landing a full sequence','Parries and perfect dodges, plus ducks and hops that only beat one attack height','A focus meter that pays for an unblockable strike','An opponent that notices mashing and starts parrying it','Exhibition mode, with a directed camera that cuts between angles','Mannequin fighters animated from about 140 poses written in code, with sound that is also made in code'],
     cta:[['Play Open Palm','/open-palm/']],
     f:[['Built with','three.js and plain JavaScript with no build step'],['Controls','Keyboard and mouse, or a gamepad. On a phone you can watch Exhibition mode'],['Modes','Four difficulty levels, plus Exhibition']]},
+  'little-bones':{k:'Posture trainer',t:'Little Bones',
+    p:"A posture trainer in the browser, drawn like a hand-painted animated film. Small furry vertebrae stack themselves into a spine, show you each exercise, and cheer you on without saying a word.",
+    l:['Drag a slider from slumped to tall for sitting, standing, using your phone and picking something up','Five short workouts built from 17 exercises, each acted out by a figure with a sprite spine','A weekly plan drawn as a train crossing a shallow sea, with calendar reminders you can download','A sitting timer where a tower of vertebrae sags until it falls over, which means it\'s time to stand up','The paintings, animation and sound are all made in code'],
+    cta:[['Open Little Bones','/little-bones/']],
+    f:[['Built with','Plain JavaScript and canvas with no build step'],['Workouts','About 3 to 8 minutes, depending on the week'],['Saves','Your plan and finished workouts stay in this browser']]},
   'loose-ball':{k:'Browser game',t:'Loose Ball',
     p:"A 3D chase game where you're the ball, and the other team is human-sized. Get yourself into the goal before they boot you back up the pitch. Play a 135-match season with three stars to collect in each, or arcade mode, which starts one on one and sends on another defender after every goal.",
     l:['135 matches, from a kickabout to a pitch with a couple of dozen defenders on it','Hop over slide tackles, or roll between a defender\'s legs to win back most of your burst','Collect stars to unlock new balls, from old leather to solid gold','Sprinters can outrun you for about two seconds, so save some burst for when one gets behind you','Later levels drop parts of the pitch, tip the whole stadium, or turn the lights off and give the defenders torches','Referees who cast spells on you if you get too close'],
