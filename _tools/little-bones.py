@@ -11,7 +11,7 @@ import hashlib, json, pathlib, re, shutil, sys
 
 src = pathlib.Path(sys.argv[1]).resolve()
 out = pathlib.Path(__file__).resolve().parent.parent / 'little-bones'
-ABOUT = 'A posture trainer in the browser. Small furry vertebrae stack into a spine, show you each exercise and cheer you on without a word.'
+ABOUT = 'A posture trainer in the browser. Small round vertebrae fly into a new shape on every screen, show you each exercise and cheer you on without a word.'
 HEAD = f'''<title>Little Bones | Joe Ferber</title>
 <meta name="description" content="{ABOUT}">
 <meta name="theme-color" content="#17599f">
