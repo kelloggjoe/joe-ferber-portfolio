@@ -187,7 +187,7 @@
     {"type": "floatingBlooms", "group": "weekend", "position": [10.0, -2.8], "rotation": 0, "params": {"seed": 7}, "solid": false},
     {"type": "cocktailSign", "group": "weekend", "position": [-4.0, 10.4], "rotation": 180},
     {"type": "citrusBowl", "group": "weekend", "position": [-12.5, 1.07, 12.3], "rotation": 0, "params": {"fruit": "#f2cf3a", "seed": 1}, "solid": false},
-    {"type": "citrusBowl", "group": "weekend", "position": [-10.25, 1.07, 12.35], "rotation": 0, "params": {"fruit": "#7fae3c", "seed": 2}, "solid": false},
+    {"type": "citrusBowl", "group": "weekend", "position": [-10.25, 1.07, 12.35], "rotation": 0, "params": {"fruit": "#7fae3c", "seed": 2, "vessel": "basket", "detailCount": 30}, "solid": false},
     {"type": "canopyGarland", "group": "weekend", "position": [-9.0, 3.0, 9.33], "rotation": 0, "params": {"length": 16}, "solid": false},
     {"type": "monogramProjection", "group": "weekend", "position": [20.94, 6.8, -1.0], "rotation": -90, "solid": false}
   ]

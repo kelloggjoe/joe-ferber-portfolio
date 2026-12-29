@@ -50,7 +50,7 @@ import { Navigator } from './nav.js?v=a81d4cd34c';
 import { BakedLights, bakeUniforms } from './bakedlight.js?v=c25c7884ba';
 import { LightPool } from './lightpool.js?v=cc022d73c8';
 import { STOPS } from './tour.js?v=adc8d4d22f';
-import { DETAIL } from './detail.js?v=15af4b2428';
+import { DETAIL } from './detail.js?v=85408405a8';
 
 const $ = (s) => document.querySelector(s);
 const ui = {

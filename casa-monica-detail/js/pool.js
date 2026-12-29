@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Parts, MAT, U, std, colorMat, texMat, addCollider, mat4, nightLight } from './common.js?v=66f25ca686';
 import * as T from './textures.js?v=96cba8dc51';
 import { COURT } from './building.js?v=2de116d080';
-import { DETAIL } from './detail.js?v=15af4b2428';
+import { DETAIL } from './detail.js?v=85408405a8';
 
 export const POOL = { cx: 4.5, cz: 0, w: 14, d: 8.5, chamfer: 1.4, depth: 1.07, water: -0.1, coping: 0.45 };
 

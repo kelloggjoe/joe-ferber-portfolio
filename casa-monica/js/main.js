@@ -23,7 +23,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { U, clearCollidersOwnedBy, animators } from './common.js?v=fb8378f125';
+import { U, clearCollidersOwnedBy, animators } from './common.js?v=66f25ca686';
 import { setAnisotropy, setTextureFactory, prefetchHeavy, redrawFontTextures } from './textures.js?v=96cba8dc51';
 
 // Textures: the generators in textures.js hand finished canvases to this.
@@ -41,15 +41,16 @@ function fillTexture(t, r) {
   applyTexProps(t, r.p);
   t.image = r.bitmap; t.flipY = false; t.needsUpdate = true;
 }
-import { buildArchitecture } from './building.js?v=c254ea363e';
-import { buildPool } from './pool.js?v=6e0ad0c871';
-import { buildSurroundings } from './surroundings.js?v=aad5ae440d';
-import { buildDecor } from './decor.js?v=dec06c5b3f';
-import { SkySystem } from './sky.js?v=af44862bcf';
+import { buildArchitecture } from './building.js?v=2de116d080';
+import { buildPool } from './pool.js?v=7cf113a22e';
+import { buildSurroundings } from './surroundings.js?v=849f3b2f88';
+import { buildDecor } from './decor.js?v=5152340bec';
+import { SkySystem } from './sky.js?v=c64b75256d';
 import { Navigator } from './nav.js?v=a81d4cd34c';
 import { BakedLights, bakeUniforms } from './bakedlight.js?v=c25c7884ba';
-import { LightPool } from './lightpool.js?v=787d7bd709';
+import { LightPool } from './lightpool.js?v=cc022d73c8';
 import { STOPS } from './tour.js?v=adc8d4d22f';
+import { DETAIL } from './detail.js?v=85408405a8';
 
 const $ = (s) => document.querySelector(s);
 const ui = {
@@ -83,7 +84,20 @@ const touch = matchMedia('(pointer: coarse)').matches;
 // full retina resolution) is a switch in Settings.
 let quality = store.get('quality-v2') || 'standard';
 
+// The detail page (globalThis.CASA_DETAIL) links to the same view without the
+// detail pass, and back, for a side-by-side check.
+function detailNote() {
+  if (!globalThis.CASA_DETAIL) return;
+  const el = document.getElementById('detail-note');
+  el.hidden = false;
+  document.getElementById('detail-name').textContent = DETAIL ? 'Detail version' : 'Original model';
+  const a = document.getElementById('detail-compare');
+  a.textContent = DETAIL ? 'Compare with the original' : 'Back to the detail version';
+  a.href = DETAIL ? '?detail=0' : location.pathname;
+}
+
 async function main() {
+  detailNote();
   // ------------------------------------------------------------ renderer
   let renderer;
   try {
@@ -97,7 +111,8 @@ async function main() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // detail version: plain PCF with a blur radius, so thin slivers of sun read as one soft line, not a row of texel squares
+  renderer.shadowMap.type = DETAIL ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   $('#stage').appendChild(renderer.domElement);
   setAnisotropy(Math.min(8, renderer.capabilities.getMaxAnisotropy()));

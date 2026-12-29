@@ -2,8 +2,10 @@
 // courtyard, the floors below it, the south parapet, and the hotel towers.
 import * as THREE from 'three';
 import { Parts, MAT, colorMat, glowMat, texMat, makeTranslucent, nightLight, nightGlow, addCollider, DECK,
-  hipRoofGeometry, roofTileMat, valanceGeometry, std, mat4 } from './common.js?v=fb8378f125';
+  hipRoofGeometry, roofTileMat, valanceGeometry, std, mat4, deg } from './common.js?v=66f25ca686';
 import * as T from './textures.js?v=96cba8dc51';
+import { DETAIL } from './detail.js?v=85408405a8';
+import { roofDetail, archStones, archSoffit } from './detailgeo.js?v=2d5fa029f0';
 
 export const COURT = { minX: -21, maxX: 21, minZ: -17, maxZ: 15 };
 
@@ -146,7 +148,8 @@ function buildFacade(opts) {
       parts.box(w, 0.022, 0.03, frame, x + w / 2, yy, fz);
     }
     // sill
-    if (kind !== 'door') parts.box(w + 0.22, 0.07, 0.16, MAT.stuccoWarm, x + w / 2, y - 0.035, 0.05);
+    if (kind !== 'door' && DETAIL) windowSill(parts, x + w / 2, y, w);
+    else if (kind !== 'door') parts.box(w + 0.22, 0.07, 0.16, MAT.stuccoWarm, x + w / 2, y - 0.035, 0.05);
     // awnings
     const wantAwning = (kind === 'door' && r() < 0.8) || (kind === 'rect' && wdef.floor > 0 && r() < awningRate) || (arch && wdef.floor > 0 && r() < awningRate * 0.6);
     if (wantAwning) awningOn.push(wdef);
@@ -180,8 +183,8 @@ function buildFacade(opts) {
 // lights, a stone surround, a keystone, a step and a lantern either side.
 function addEntrance(parts, x, w, h) {
   const cx = x + w / 2, r = w / 2, spring = h - r;
-  const wood = colorMat('#3b2a1f', 0.55);
-  const glass = texMat('entranceGlass', () => nightGlow(new THREE.MeshPhysicalMaterial({ color: 0x2a2724, roughness: 0.06, clearcoat: 1, emissive: new THREE.Color(0xffc27a) }), 0.5, 0));
+  const wood = DETAIL ? colorMat('#4a3526', 0.45) : colorMat('#3b2a1f', 0.55);
+  const glass = texMat('entranceGlass', () => nightGlow(new THREE.MeshPhysicalMaterial({ color: 0x2a2724, roughness: 0.06, clearcoat: 1, emissive: new THREE.Color(0xffc27a), envMapIntensity: 1.2 }), DETAIL ? 0.16 : 0.5, 0));
   const stone = MAT.stuccoWarm;
   // recessed back plane (dark hall), then doors
   const sh = new THREE.Shape(); archPath(sh, x, 0, w, h);
@@ -189,21 +192,36 @@ function addEntrance(parts, x, w, h) {
   for (const sx of [-1, 1]) {
     const dx = cx + sx * w / 4;
     parts.box(w / 2 - 0.04, spring, 0.07, wood, dx, spring / 2, -0.3);
-    for (let k = 0; k < 4; k++) parts.box(w / 2 - 0.34, spring * 0.17, 0.02, glass, dx, 0.95 + k * spring * 0.2, -0.26);
+    for (let k = 0; k < 4; k++) {
+      const gw = w / 2 - 0.34, gh = spring * 0.17, gy = 0.95 + k * spring * 0.2;
+      parts.box(gw, gh, 0.02, glass, dx, gy, -0.26);
+      if (DETAIL) { // glazing beads: a moulding round each light
+        parts.box(gw + 0.04, 0.02, 0.025, wood, dx, gy + gh / 2 + 0.01, -0.255); parts.box(gw + 0.04, 0.02, 0.025, wood, dx, gy - gh / 2 - 0.01, -0.255);
+        for (const bx of [-1, 1]) parts.box(0.02, gh, 0.025, wood, dx + bx * (gw / 2 + 0.01), gy, -0.255);
+      }
+    }
     parts.box(0.03, 0.35, 0.04, MAT.brass, cx + sx * 0.09, 1.1, -0.24);
   }
   // fan light over the doors
   const fan = new THREE.Shape(); fan.moveTo(x + 0.06, spring); fan.absarc(cx, spring, r - 0.06, Math.PI, 0, true); fan.lineTo(x + 0.06, spring);
-  parts.add(new THREE.ShapeGeometry(fan, 16), glass, mat4(0, 0, -0.29));
+  parts.add(new THREE.ShapeGeometry(fan, 16), glass, mat4(0, 0, DETAIL ? -0.285 : -0.29));
   for (const a of [0.35, 0.75, 1.15, 1.57, 2.0, 2.4, 2.8]) parts.box(0.03, r - 0.1, 0.03, wood, cx + Math.cos(a) * (r - 0.1) / 2, spring + Math.sin(a) * (r - 0.1) / 2, -0.28, 0, 0, a - Math.PI / 2);
-  parts.box(w, 0.08, 0.06, wood, cx, spring, -0.27);
+  if (DETAIL) parts.box(w, 0.12, 0.07, wood, cx, spring, -0.27); // transom overlaps the fan glass, no light leak
+  else parts.box(w, 0.08, 0.06, wood, cx, spring, -0.27);
   // stone surround: pilasters, arch moulding, keystone, step
   for (const sx of [-1, 1]) {
     parts.box(0.34, spring, 0.18, stone, cx + sx * (r + 0.17), spring / 2, 0.07);
     parts.box(0.44, 0.14, 0.24, stone, cx + sx * (r + 0.17), spring + 0.02, 0.08);
   }
-  parts.add(new THREE.TorusGeometry(r + 0.17, 0.15, 6, 28, Math.PI), stone, mat4(cx, spring + 0.08, 0.07, 0, 0, 0, 1, 1, 0.8));
-  parts.box(0.32, 0.5, 0.24, stone, cx, h + 0.2, 0.1);
+  if (DETAIL) {
+    // Built arch: wedge stones springing from the imposts, the middle one the
+    // key, and stone lining the soffit back through the wall to the doors.
+    // the stones run back 46 cm, so their undersides are the soffit and its joints run through the wall
+    archStones(parts, cx, spring + 0.09, r + 0.02, { n: 13, depth: 0.46, z: 0.16, band: 0.3, key: 0.14, mat: stone });
+  } else {
+    parts.add(new THREE.TorusGeometry(r + 0.17, 0.15, 6, 28, Math.PI), stone, mat4(cx, spring + 0.08, 0.07, 0, 0, 0, 1, 1, 0.8));
+    parts.box(0.32, 0.5, 0.24, stone, cx, h + 0.2, 0.1);
+  }
   parts.box(w + 1.4, 0.12, 0.9, MAT.granite, cx, 0.06, 0.45);
   addSconce(parts, cx - r - 0.75, 2.6, 0, 1.25);
   addSconce(parts, cx + r + 0.75, 2.6, 0, 1.25);
@@ -296,6 +314,7 @@ function addParapet(parts, length, H, bay, x0) {
 
 // ----------------------------------------------------------------- towers
 function addTower(parent, x, z, w, d, baseY, h, roofH, seed) {
+  if (DETAIL) return addTowerDetail(parent, x, z, w, d, baseY, h, roofH, seed);
   const parts = new Parts();
   parts.box(w, h, d, MAT.stucco, 0, baseY + h / 2, 0);
   const r = T.rng(seed);
@@ -319,6 +338,131 @@ function addTower(parent, x, z, w, d, baseY, h, roofH, seed) {
     parts.box(0.18, 0.2, 0.25, MAT.stucco, i, baseY + h - 0.4, -d / 2 - 0.1);
   }
   parts.add(hipRoofGeometry(w, d, roofH, 0.7), roofTileMat(), mat4(0, baseY + h, 0));
+  const g = parts.build();
+  g.position.set(x, 0, z);
+  parent.add(g);
+}
+
+// Stone sill (detail version): it slopes out so water runs off, stands
+// proud of the wall, and has a drip groove under its front edge.
+// One piece in section (z out from the wall, y up): the top falls 2 cm to
+// the front so rain runs off, 4 cm nose, and a drip notch under the nose so
+// water drops clear of the wall. Its back runs into the wall.
+let sillShape = null;
+function windowSill(parts, cx, y, w) {
+  if (!sillShape) {
+    sillShape = new THREE.Shape();
+    [[-0.04, 0], [0.17, -0.02], [0.17, -0.06], [0.15, -0.06], [0.15, -0.052], [0.142, -0.052], [0.142, -0.06], [-0.04, -0.06]]
+      .forEach(([z, yy], i) => (i ? sillShape.lineTo(z, yy) : sillShape.moveTo(z, yy)));
+    sillShape.closePath();
+  }
+  const L = w + 0.2;
+  const g = new THREE.ExtrudeGeometry(sillShape, { depth: L, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelOffset: -0.004, bevelSegments: 1 });
+  g.translate(0, 0, -L / 2);
+  parts.add(g, MAT.stucco, mat4(cx, y, 0, 0, -Math.PI / 2, 0));
+}
+
+// Arched casement leaf (half the opening), hinged at its outer jamb.
+// Returns {frame, glass} geometries in the face frame.
+function leafGeoms(x0, x1, y, h, r, cxArch, inset) {
+  const left = x0 < cxArch;
+  const spring = y + h - r;
+  const outline = (t) => {
+    const P = new THREE.Shape();
+    const xo = left ? x0 + t : x1 - t, xi = left ? cxArch - t / 2 : cxArch + t / 2;
+    const rr = r - t, top = spring + Math.sqrt(Math.max(0, rr * rr - (t / 2) * (t / 2)));
+    const aIn = Math.atan2(top - spring, xi - cxArch), aOut = left ? Math.PI : 0;
+    P.moveTo(xo, y + t); P.lineTo(xi, y + t); P.lineTo(xi, top);
+    P.absarc(cxArch, spring, rr, aIn, aOut, !left ? true : false);
+    P.lineTo(xo, y + t);
+    return P;
+  };
+  const outer = outline(0.005), inner = outline(inset);
+  const ring = outline(0.005);
+  ring.holes.push(new THREE.Path(inner.getPoints(12).reverse()));
+  const frame = new THREE.ExtrudeGeometry(ring, { depth: 0.045, bevelEnabled: false, curveSegments: 12 });
+  frame.translate(0, 0, -0.0225);
+  const glass = new THREE.ShapeGeometry(inner, 12);
+  const uv = glass.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) - x0) / (x1 - x0), (uv.getY(i) - y) / h);
+  void outer;
+  return { frame, glass };
+}
+
+// Tower (detail version): walls with real arched openings through their
+// thickness, windows set back behind a stop with two casement leaves (some
+// open on their hinges), stone sills, and an eave with soffit, rafter tails,
+// tile ends and hip caps instead of a paper-thin roof edge.
+function addTowerDetail(parent, x, z, w, d, baseY, h, roofH, seed) {
+  const parts = new Parts();
+  const r = T.rng(seed);
+  const T0 = 0.4; // wall thickness
+  parts.box(w - 2 * T0 + 0.02, h, d - 2 * T0 + 0.02, MAT.stuccoShade, 0, baseY + h / 2, 0);
+  const wm = windowMats();
+  const dark = colorMat('#1d1916', 0.95);
+  const frameM = texMat('towerFrame', () => { const m = MAT.whitePaint.clone(); m.userData = { ...MAT.whitePaint.userData }; m.color = new THREE.Color('#d9d2c3'); return m; });
+  const clear = [false, true].map((lit) => texMat('clearGlass' + lit, () => { const m = new THREE.MeshPhysicalMaterial({ color: 0x3a4246, metalness: 0, roughness: 0.04, ior: 1.5, specularIntensity: 1, envMapIntensity: 2.2, emissive: new THREE.Color(lit ? 0x8a5a2a : 0x000000) }); nightGlow(m, lit ? 1.0 : 0, 0); return m; }));
+  const roomBack = texMat('towerRoomBack', () => { const m = std({ map: T.curtainTexture(1), color: 0x5a5650, roughness: 0.9 }); return m; });
+  const faces = [[0, d / 2, 0, w, w], [0, -d / 2, Math.PI, w, w], [w / 2, 0, Math.PI / 2, d, d - 2 * T0], [-w / 2, 0, -Math.PI / 2, d, d - 2 * T0]];
+  for (const [fx, fz, ry, span, slabLen] of faces) {
+    const face = mat4(fx, 0, fz, 0, ry, 0);
+    const n = Math.max(2, Math.floor(span / 2.2));
+    const wall = new THREE.Shape();
+    rectPath(wall, -slabLen / 2, baseY, slabLen, h);
+    const wins = [];
+    let anyLit = false;
+    for (let i = 0; i < n; i++) for (let k = 0; k < Math.floor(h / 3.4); k++) {
+      const ww = 0.9, hh = 1.8, xx = -span / 2 + (i + 0.5) * span / n - ww / 2, yy = baseY + 0.8 + k * 3.4;
+      wins.push({ xx, yy, ww, hh, lit: r() < 0.3 ? 1 : 0, v: (i + k) % 3, open: r() < 0.22, clear: r() < 0.5 });
+      wall.holes.push(archPath(new THREE.Path(), xx, yy, ww, hh));
+      anyLit = anyLit || wins[wins.length - 1].lit;
+    }
+    if (!anyLit && wins.length) wins[Math.floor(wins.length / 2)].lit = 1; // every face has someone home at night
+    const slab = new THREE.ExtrudeGeometry(wall, { depth: T0, bevelEnabled: false, curveSegments: 10 });
+    slab.translate(0, 0, -T0);
+    parts.add(slab, MAT.stucco, face);
+    const fp = new Parts(); // this face, in its own frame (facade at z = 0, facing +z)
+    for (const W of wins) {
+      const { xx, yy, ww, hh } = W, cx = xx + ww / 2, rr = ww / 2;
+      // dark room behind the opening, then the window frame on its stop
+      const back = new THREE.Shape(); archPath(back, xx, yy, ww, hh);
+      fp.add(shapeGeomNormalizedUV(back, xx, yy, ww, hh), W.clear ? (W.lit ? wm[W.v * 2 + 1] : roomBack) : dark, mat4(0, 0, -T0 + 0.03)); // the room: curtains at the back of it
+      // the reveal: lined in shaded stucco, so the depth reads against the lit face
+      const rev = new THREE.Shape(); archPath(rev, xx - 0.01, yy, ww + 0.02, hh + 0.01);
+      rev.holes.push(archPath(new THREE.Path(), xx + 0.004, yy, ww - 0.008, hh - 0.004));
+      fp.add(new THREE.ExtrudeGeometry(rev, { depth: T0 - 0.04, bevelEnabled: false, curveSegments: 10 }), MAT.stuccoShade, mat4(0, 0, -T0 + 0.03));
+      const fz0 = -0.2, ft = 0.06;
+      const straight = hh - rr;
+      fp.box(ft, straight, 0.09, frameM, xx + ft / 2, yy + straight / 2, fz0 - 0.02);
+      fp.box(ft, straight, 0.09, frameM, xx + ww - ft / 2, yy + straight / 2, fz0 - 0.02);
+      fp.box(ww, ft, 0.09, frameM, cx, yy + ft / 2, fz0 - 0.02);
+      { const hs = new THREE.Shape(); hs.absarc(0, 0, rr, 0, Math.PI, false); hs.lineTo(-(rr - ft), 0); hs.absarc(0, 0, rr - ft, Math.PI, 0, true); hs.closePath();
+        const hg = new THREE.ExtrudeGeometry(hs, { depth: 0.09, bevelEnabled: false, curveSegments: 16 }); hg.translate(0, 0, -0.045);
+        fp.add(hg, frameM, mat4(cx, yy + straight, fz0 - 0.02)); } // arched head, same square section as the jambs
+      // two leaves in front of the stop; an open one swings out on its jamb hinges
+      for (const side of [-1, 1]) {
+        const x0 = side < 0 ? xx + ft : cx, x1 = side < 0 ? cx : xx + ww - ft;
+        const { frame, glass } = leafGeoms(x0, x1, yy + ft, hh - ft * 1.5, rr - ft, cx, 0.05);
+        const hingeX = side < 0 ? x0 : x1;
+        const ang = W.open ? side * deg(38 + r() * 30) : 0;
+        const swing = mat4(hingeX, 0, fz0 + 0.05).multiply(mat4(0, 0, 0, 0, ang, 0)).multiply(mat4(-hingeX, 0, 0));
+        fp.add(frame, frameM, swing);
+        fp.add(glass, W.clear ? clear[W.lit] : wm[W.v * 2 + W.lit], swing.clone().multiply(mat4(0, 0, -0.008)));
+        for (const hy of [yy + 0.3, yy + straight - 0.2]) fp.add(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 6), MAT.iron, mat4(hingeX, hy, fz0 + 0.05));
+      }
+      windowSill(fp, cx, yy, ww);
+    }
+    for (const [m, list] of fp.byMat) for (const g of list) parts.add(g, m, face);
+  }
+  parts.box(w + 0.3, 0.3, d + 0.3, MAT.stucco, 0, baseY + h - 0.15, 0);
+  for (let i = -w / 2 + 0.3; i <= w / 2 - 0.3; i += 0.6) {
+    parts.box(0.18, 0.2, 0.25, MAT.stucco, i, baseY + h - 0.4, d / 2 + 0.1);
+    parts.box(0.18, 0.2, 0.25, MAT.stucco, i, baseY + h - 0.4, -d / 2 - 0.1);
+  }
+  parts.add(hipRoofGeometry(w, d, roofH, 0.7), roofTileMat(), mat4(0, baseY + h, 0));
+  const roof = new Parts();
+  roofDetail(roof, w + 0.3, d + 0.3, roofH, 0.55, { frieze: MAT.stucco, friezeInset: 0.32 }); // frieze on the wall line, so the cornice ledge shows
+  for (const [m, list] of roof.byMat) for (const g of list) parts.add(g, m, mat4(0, baseY + h, 0));
   const g = parts.build();
   g.position.set(x, 0, z);
   parent.add(g);

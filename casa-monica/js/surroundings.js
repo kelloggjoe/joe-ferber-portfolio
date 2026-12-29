@@ -1,10 +1,11 @@
 // The view beyond the courtyard: Flagler College's spired towers, red tile
 // roofs of old St. Augustine, Washington palms, live oaks and the street.
 import * as THREE from 'three';
-import { Parts, MAT, std, colorMat, texMat, hipRoofGeometry, roofTileMat, mat4, DECK, nightGlow } from './common.js?v=fb8378f125';
+import { Parts, MAT, std, colorMat, texMat, weathered, hipRoofGeometry, roofTileMat, mat4, DECK, nightGlow } from './common.js?v=66f25ca686';
 import * as T from './textures.js?v=96cba8dc51';
 import * as P from './plants.js?v=f8dd3086a8';
-import { mergeStatic } from './decor.js?v=dec06c5b3f';
+import { mergeStatic } from './decor.js?v=5152340bec';
+import { DETAIL } from './detail.js?v=85408405a8';
 
 // Flagler College is floodlit at night: its stone and brick glow softly
 // (emissive), which costs nothing per light.
@@ -115,7 +116,13 @@ function townBuildings(root, seed = 4) {
     return placed.some(([px, pz, pr]) => Math.hypot(px - x, pz - z) < pr + rad + 3);
   };
   // The low red-roofed buildings right across King Street from the bar.
-  for (const [x, z, w, d, h, ry] of [[-40, 51.5, 12, 8, 5.5, 0], [16, 52, 13, 9, 6, 0.03], [30, 58, 12, 12, 7, -0.03]]) {
+  if (DETAIL) {
+    // The three nearest neighbours across King Street, each shaped by what it
+    // is used for instead of the same box at a different size.
+    nearNeighbours(parts, walls);
+    for (const [x, z, w, d] of [[-40, 51.5, 12, 8], [16, 52, 13, 9], [30, 58, 12, 12]]) placed.push([x, z, Math.max(w, d) * 0.6]);
+  }
+  for (const [x, z, w, d, h, ry] of (DETAIL ? [] : [[-40, 51.5, 12, 8, 5.5, 0], [16, 52, 13, 9, 6, 0.03], [30, 58, 12, 12, 7, -0.03]])) {
     const wm = walls[placed.length % walls.length];
     parts.box(w, h, d, wm, x, h / 2, z, 0, ry, 0);
     parts.add(hipRoofGeometry(w, d, 2.2, 0.6), roofTileMat(), mat4(x, h, z, 0, ry, 0));
@@ -138,6 +145,119 @@ function townBuildings(root, seed = 4) {
     }
   }
   root.add(parts.build({ receive: false }));
+}
+
+// Gable roof along x over a w x d footprint (eaves on the long sides), with
+// the gable-end wall triangles.
+function gable(parts, x, y, z, w, d, rise, over, roofM, wallM, ry = 0) {
+  const W = w + over * 2, D = d + over * 2;
+  const pos = [];
+  const A = [-W / 2, 0, -D / 2], B = [W / 2, 0, -D / 2], C = [W / 2, 0, D / 2], E = [-W / 2, 0, D / 2];
+  const R1 = [-W / 2, rise + over * rise / (d / 2), 0], R2 = [W / 2, rise + over * rise / (d / 2), 0];
+  const lift = (p) => [p[0], p[1] - over * rise / (d / 2), p[2]];
+  for (const t of [[A, R1, R2], [A, R2, B], [E, C, R2], [E, R2, R1]]) for (const p of t) pos.push(...lift(p));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const uv = []; for (let i = 0; i < pos.length / 3; i++) uv.push(pos[i * 3] / 1.6, (Math.abs(pos[i * 3 + 2]) + pos[i * 3 + 1]) / 1.6);
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  const m = mat4(x, y, z, 0, ry, 0);
+  parts.add(g, roofM, m);
+  for (const sx of [-1, 1]) {
+    const s = new THREE.Shape(); s.moveTo(-d / 2, 0); s.lineTo(d / 2, 0); s.lineTo(0, rise); s.lineTo(-d / 2, 0);
+    parts.add(new THREE.ShapeGeometry(s), wallM, m.clone().multiply(mat4(sx * w / 2, 0, 0, 0, sx * Math.PI / 2, 0)));
+  }
+  // barge boards and a ridge roll so the roof edge has thickness
+  parts.add(new THREE.BoxGeometry(W + 0.1, 0.16, 0.22), roofM, m.clone().multiply(mat4(0, rise + 0.05, 0)));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const L = Math.hypot(D / 2, rise + over * rise / (d / 2));
+    parts.add(new THREE.BoxGeometry(0.06, 0.2, L), colorMat('#5b4434', 0.8), m.clone().multiply(mat4(sx * W / 2, rise / 2 - 0.05, sz * D / 4, sz * Math.atan2(rise, d / 2), 0, 0)));
+  }
+}
+
+function nearNeighbours(parts, walls) {
+  for (const i of [1, 2]) weathered(walls[i], 1.3); // the near ones show their age
+  const dark = colorMat('#2b2622', 0.85), trim = colorMat('#efe9dc', 0.7), tile = roofTileMat();
+  // A surround of four trim pieces standing 8 cm off the wall, the dark
+  // pane on the wall face behind it: from the street the glass reads set
+  // back, and the sill and head throw a shadow. Faces -z (toward the street).
+  const win = (x, y, z, w, h) => {
+    const t = 0.09, p = 0.08;
+    parts.box(w + 2 * t, t, p, trim, x, y + h / 2 + t / 2, z - p / 2);
+    parts.box(w + 2 * t + 0.08, t, p + 0.04, trim, x, y - h / 2 - t / 2, z - p / 2 - 0.02); // sill
+    for (const sx of [-1, 1]) parts.box(t, h, p, trim, x + sx * (w / 2 + t / 2), y, z - p / 2);
+    parts.box(w, h, 0.005, dark, x, y, z - 0.003);
+    parts.box(0.03, h, 0.02, trim, x, y, z - 0.03); // meeting rail of the sashes
+  };
+  // A house (-40, 51.5): two storeys, gable roof, chimney, a deep front
+  // porch on posts toward the street, its roof tucked under the eaves.
+  {
+    const x = -40, z = 51.5, w = 12, d = 8, h = 5.5, wm = walls[2];
+    parts.box(w, h, d, wm, x, h / 2, z);
+    gable(parts, x, h, z, w, d, 2.6, 0.5, tile, wm);
+    parts.box(1.1, 3.6, 1.1, walls[0], x + 3.6, h + 1.6, z + 1.5);
+    parts.box(1.3, 0.2, 1.3, trim, x + 3.6, h + 3.45, z + 1.5);
+    // a shallow pent roof over the street door, on two brackets (inside the eave line)
+    parts.add(new THREE.BoxGeometry(3.2, 0.1, 0.9), tile, mat4(x, 2.75, z - d / 2 - 0.4, -0.25, 0, 0));
+    for (const bx of [-1.4, 1.4]) parts.box(0.1, 0.5, 0.6, trim, x + bx, 2.45, z - d / 2 - 0.3);
+    for (const wx of [-4, -1.4, 1.4, 4]) { if (Math.abs(wx) > 2) win(wx + x, 1.5, z - d / 2 - 0.01, 0.9, 1.4); win(wx + x, 4.0, z - d / 2 - 0.01, 0.9, 1.2); }
+    parts.box(1.1, 2.2, 0.12, colorMat('#2f4a3c', 0.6), x, 1.45, z - d / 2 - 0.02);
+  }
+  // B corner cafe (16, 52): flat roof behind a parapet, a shopfront of big
+  // windows under a fabric awning, rooftop condensers and a stair bulkhead.
+  {
+    // a warmer, less bright stucco than walls[4], with eased edges
+    const wm = texMat('cafeWall', () => { const m = std({ map: T.distantFacadeTexture('#e2d9c6'), roughness: 0.9 }); m.userData.worldUV = 12; m.userData.bevel = 'stone'; return weathered(m, 1.3); });
+    const x = 16, z = 52, w = 13, d = 9, h = 6;
+    parts.box(w, h, d, wm, x, h / 2, z);
+    parts.box(w + 0.3, 0.9, d + 0.3, wm, x, h + 0.45, z);
+    parts.box(w - 0.4, 0.05, d - 0.4, colorMat('#8e8a80', 0.95), x, h + 0.2, z);
+    parts.box(w + 0.4, 0.14, d + 0.4, trim, x, h + 0.95, z);
+    const zf = z - d / 2, frame = colorMat('#2b2f2c', 0.5, 0.4);
+    const shopGlass = texMat('shopGlass', () => std({ color: 0x1c2124, roughness: 0.06, envMapIntensity: 1.4 }));
+    for (let k = 0; k < 4; k++) {
+      const sx = x - 4.5 + k * 3;
+      parts.box(2.4, 2.6, 0.01, shopGlass, sx, 1.75, zf - 0.005); // glass on the wall line
+      // a shopfront frame standing proud: head, stallriser, mullion, jambs
+      parts.box(2.6, 0.12, 0.14, trim, sx, 3.1, zf - 0.07);
+      parts.box(2.6, 0.45, 0.12, trim, sx, 0.3, zf - 0.06);
+      for (const mx of [-1.25, 0, 1.25]) parts.box(0.07, 2.6, 0.1, frame, sx + mx, 1.75, zf - 0.05);
+    }
+    // Fabric awning: hangs between its arms, sagging 5 cm mid-span, with a
+    // loose valance at the front and two arms back to the wall.
+    {
+      const aw = new THREE.PlaneGeometry(w - 0.6, 1.5, 24, 6), pa = aw.attributes.position;
+      for (let i = 0; i < pa.count; i++) { const u = pa.getX(i) / (w - 0.6) + 0.5, v = pa.getY(i) / 1.5 + 0.5; pa.setZ(i, -0.05 * Math.sin(Math.PI * v) - 0.05 * Math.sin(Math.PI * ((u * 4) % 1)) * v); }
+      aw.computeVertexNormals();
+      const cloth = colorMat('#2d5a44', 0.85, 0, { side: THREE.DoubleSide });
+      parts.add(aw, cloth, mat4(x, 3.35, zf - 0.6, -0.9, 0, 0));
+      const front = 3.35 - Math.cos(0.9) * 0.75, fz = zf - 0.6 - Math.sin(0.9) * 0.75;
+      const val = new THREE.PlaneGeometry(w - 0.6, 0.25, 48, 1), pv = val.attributes.position;
+      for (let i = 0; i < pv.count; i++) pv.setZ(i, 0.015 * Math.sin(pv.getX(i) * 9));
+      val.computeVertexNormals();
+      parts.add(val, cloth, mat4(x, front - 0.12, fz - 0.01, 0, Math.PI, 0));
+      for (const ex of [-1, 1]) parts.rod([x + ex * (w / 2 - 0.35), 3.85, zf], [x + ex * (w / 2 - 0.35), front, fz], 0.015, frame, 6);
+    }
+    for (const wx of [-4.5, -1.5, 1.5, 4.5]) win(x + wx, 4.6, z - d / 2 - 0.01, 1.0, 1.2);
+    for (const [cx, cz] of [[x - 3, z + 1], [x - 1.6, z + 1], [x + 3.4, z - 1.5]]) { parts.box(1.0, 0.8, 0.8, colorMat('#c9c7c0', 0.6, 0.3), cx, h + 0.6, cz); parts.cyl(0.32, 0.32, 0.03, colorMat('#3a3a3a', 0.6), cx, h + 1.01, cz, 12); }
+    parts.box(2.6, 2.4, 2.4, wm, x + 4.2, h + 1.2, z + 2.5);
+    parts.box(2.8, 0.12, 2.6, trim, x + 4.2, h + 2.45, z + 2.5);
+  }
+  // C warehouse (30, 58): one tall storey, a wide cart door on the street,
+  // a loading door above it with the hoist beam lined up over it, and a low
+  // metal gable roof.
+  {
+    const x = 30, z = 58, w = 12, d = 12, h = 7, wm = walls[1];
+    parts.box(w, h, d, wm, x, h / 2, z);
+    const metal = colorMat('#9aa0a2', 0.45, 0.6);
+    gable(parts, x, h, z, d, w, 1.4, 0.35, metal, wm, Math.PI / 2);
+    parts.box(4.2, 3.8, 0.12, colorMat('#5d4a37', 0.8), x, 1.9, z - d / 2 - 0.03);
+    for (let k = 0; k < 6; k++) parts.box(4.2, 0.05, 0.14, colorMat('#4a3a2c', 0.8), x, 0.4 + k * 0.62, z - d / 2 - 0.05);
+    parts.box(1.6, 1.9, 0.12, colorMat('#5d4a37', 0.8), x, 5.4, z - d / 2 - 0.03);
+    parts.box(0.22, 0.3, 1.6, colorMat('#4a3a2c', 0.8), x, 6.6, z - d / 2 - 0.7);       // hoist beam over the loading door
+    parts.cyl(0.008, 0.008, 1.2, colorMat('#2a2a2a', 0.5, 0.6), x, 6.2, z - d / 2 - 1.4, 4);
+    for (const wx of [-4.2, 4.2]) win(x + wx, 4.6, z - d / 2 - 0.01, 1.2, 0.8);
+  }
 }
 
 function streets(root) {

@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { Parts, MAT, std, colorMat, glowMat, texMat, fabricMat, mat4, animators, nightGlow, makeTranslucent, cushionGeom } from './common.js?v=66f25ca686';
 import { BLOOMS, glassMat, goldMat, leafMat, euca, bloom, arrangement } from './celebration.js?v=3207443d14';
 import * as T from './textures.js?v=96cba8dc51';
-import { DETAIL } from './detail.js?v=15af4b2428';
+import { DETAIL } from './detail.js?v=85408405a8';
 import { spokedWheel, wovenBasket, citrusGeom, settleFruit } from './detailgeo.js?v=2d5fa029f0';
 
 // Builders for the wedding weekend; decor.js imports and registers them.

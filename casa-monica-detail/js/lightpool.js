@@ -6,7 +6,7 @@
 // Far lamps still glow (their bulbs, lanterns and windows are emissive); they
 // just stop lighting surfaces they barely reach.
 import * as THREE from 'three';
-import { DETAIL } from './detail.js?v=15af4b2428';
+import { DETAIL } from './detail.js?v=85408405a8';
 
 export class LightPool {
   constructor(scene, size = 8) {

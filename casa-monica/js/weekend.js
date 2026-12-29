@@ -9,9 +9,11 @@
 // monogram photo wall, live music, and tables layered with tapers, menus and
 // coloured glass.
 import * as THREE from 'three';
-import { Parts, MAT, std, colorMat, glowMat, texMat, fabricMat, mat4, animators, nightGlow, makeTranslucent, cushionGeom } from './common.js?v=fb8378f125';
+import { Parts, MAT, std, colorMat, glowMat, texMat, fabricMat, mat4, animators, nightGlow, makeTranslucent, cushionGeom } from './common.js?v=66f25ca686';
 import { BLOOMS, glassMat, goldMat, leafMat, euca, bloom, arrangement } from './celebration.js?v=3207443d14';
 import * as T from './textures.js?v=96cba8dc51';
+import { DETAIL } from './detail.js?v=85408405a8';
+import { spokedWheel, wovenBasket, citrusGeom, settleFruit } from './detailgeo.js?v=2d5fa029f0';
 
 // Builders for the wedding weekend; decor.js imports and registers them.
 export const weekendBuilders = {};
@@ -20,6 +22,8 @@ const builders = weekendBuilders;
 const GREEN = '#14513d', BLUSH = '#e8a48f', CREAM = '#f6f1e6', INK = '#2b2a26';
 const SERIF = '"Cormorant Garamond", "Playfair Display", Didot, Georgia, "Times New Roman", serif';
 const plane = new THREE.PlaneGeometry(1, 1);
+// floor-length cloths: 1 cm off the deck, or just touching it in the detail version
+const HEM = DETAIL ? 0.001 : 0.01;
 
 // ----------------------------------------------------------------- textures
 function lettered(key, w, h, draw) { return T.drawnTexture(key, w, h, draw, { fonts: true }); }
@@ -190,12 +194,20 @@ function floorLantern(parts, x, z, h = 0.75, y = 0) {
 
 // ----------------------------------------------------------------- builders
 // Welcome sign on a wooden easel.
+// Easel leg from a foot on the deck to the top. The detail version cuts the
+// foot level so it stands on the deck instead of its round end dipping in.
+function easelLeg(parts, A, B, r, m) {
+  if (!DETAIL) return parts.rod(A, B, r, m, 6);
+  parts.rod([A[0], A[1] + r * 1.1, A[2]], B, r, m, 6);
+  parts.cyl(r * 1.05, r * 1.05, r * 1.1, m, A[0], A[1] + r * 0.55, A[2], 8);
+}
+
 builders.welcomeSign = () => {
   const parts = new Parts();
   const wd = wood('#6f4f34');
-  parts.rod([-0.42, 0, 0.18], [-0.08, 1.85, 0.02], 0.022, wd, 6);
-  parts.rod([0.42, 0, 0.18], [0.08, 1.85, 0.02], 0.022, wd, 6);
-  parts.rod([0, 0, -0.55], [0, 1.7, 0.0], 0.02, wd, 6);
+  easelLeg(parts, [-0.42, 0, 0.18], [-0.08, 1.85, 0.02], 0.022, wd);
+  easelLeg(parts, [0.42, 0, 0.18], [0.08, 1.85, 0.02], 0.022, wd);
+  easelLeg(parts, [0, 0, -0.55], [0, 1.7, 0.0], 0.02, wd);
   parts.box(0.9, 0.04, 0.08, wd, 0, 0.62, 0.12);
   const board = texMat('wksign', () => std({ map: signTexture(), roughness: 0.7 }));
   parts.box(0.8, 1.06, 0.03, colorMat('#d8c9a8', 0.6), 0, 1.17, 0.1, -0.08);
@@ -233,7 +245,7 @@ builders.escortDisplay = () => {
 // Guest book table: open book, pen, instant camera, framed monogram, bud vases.
 builders.guestbookTable = () => {
   const parts = new Parts();
-  const prof = [[0, 0.76], [0.47, 0.76], [0.5, 0.73], [0.55, 0.01], [0, 0.01]].map(([r, y]) => new THREE.Vector2(r, y));
+  const prof = [[0, 0.76], [0.47, 0.76], [0.5, 0.73], [0.55, HEM], [0, HEM]].map(([r, y]) => new THREE.Vector2(r, y));
   parts.add(new THREE.LatheGeometry(prof, 40), linen());
   parts.box(0.22, 0.02, 0.3, colorMat('#f7f3ea', 0.8), -0.115, 0.775, 0, 0, 0, 0.06);
   parts.box(0.22, 0.02, 0.3, colorMat('#f7f3ea', 0.8), 0.115, 0.775, 0, 0, 0, -0.06);
@@ -425,7 +437,7 @@ builders.loungeVignette = (p = {}) => {
 builders.champagneTower = (p = {}) => {
   const { levels = 5 } = p;
   const parts = new Parts();
-  const prof = [[0, 0.76], [0.55, 0.76], [0.58, 0.73], [0.64, 0.01], [0, 0.01]].map(([r, y]) => new THREE.Vector2(r, y));
+  const prof = [[0, 0.76], [0.55, 0.76], [0.58, 0.73], [0.64, HEM], [0, HEM]].map(([r, y]) => new THREE.Vector2(r, y));
   parts.add(new THREE.LatheGeometry(prof, 48), linen());
   const coupe = [[0, 0], [0.035, 0], [0.036, 0.004], [0.005, 0.012], [0.004, 0.07], [0.02, 0.075], [0.055, 0.09], [0.06, 0.1]].map(([r, y]) => new THREE.Vector2(r, y));
   const cg = new THREE.LatheGeometry(coupe, 18);
@@ -451,6 +463,7 @@ builders.champagneTower = (p = {}) => {
 
 // Gelato cart with a striped canopy. Serving side faces +z.
 builders.gelatoCart = () => {
+  if (DETAIL) return gelatoCartDetail();
   const parts = new Parts();
   const stripe = texMat('wkcart', () => { const t = T.stripeTexture([GREEN, '#f4f2ec'], false); t.repeat.set(6, 1); return std({ map: t, roughness: 0.6 }); });
   parts.box(1.3, 0.85, 0.65, stripe, 0, 0.55, 0);
@@ -505,6 +518,7 @@ builders.floorLanterns = (p = {}) => {
 
 // Lemon tree in a white planter (Mediterranean touch).
 builders.lemonTree = (p = {}) => {
+  if (DETAIL) return lemonTreeDetail(p);
   const { seed = 1, height = 2.0 } = p;
   const parts = new Parts();
   const r = T.rng(seed);
@@ -597,9 +611,9 @@ builders.musicians = () => {
 builders.cocktailSign = () => {
   const parts = new Parts();
   const wd = wood('#3f2c1f');
-  parts.rod([-0.25, 0, 0.12], [-0.05, 1.3, 0.0], 0.016, wd, 6);
-  parts.rod([0.25, 0, 0.12], [0.05, 1.3, 0.0], 0.016, wd, 6);
-  parts.rod([0, 0, -0.38], [0, 1.2, 0], 0.014, wd, 6);
+  easelLeg(parts, [-0.25, 0, 0.12], [-0.05, 1.3, 0.0], 0.016, wd);
+  easelLeg(parts, [0.25, 0, 0.12], [0.05, 1.3, 0.0], 0.016, wd);
+  easelLeg(parts, [0, 0, -0.38], [0, 1.2, 0], 0.014, wd);
   parts.box(0.56, 0.03, 0.06, wd, 0, 0.5, 0.09);
   const t = texMat('wkcocktail', () => std({ map: cocktailTexture(), roughness: 0.5 }));
   parts.box(0.5, 0.68, 0.025, goldMat('#b88f45'), 0, 0.86, 0.08, -0.08);
@@ -610,6 +624,7 @@ builders.cocktailSign = () => {
 };
 
 builders.citrusBowl = (p = {}) => {
+  if (DETAIL) return citrusDetail(p);
   const { fruit = '#f2cf3a', count = 14, seed = 1 } = p;
   const parts = new Parts();
   const bowl = [[0, 0], [0.07, 0], [0.08, 0.01], [0.16, 0.08], [0.17, 0.1], [0, 0.1]].map(([r, y]) => new THREE.Vector2(r, y));
@@ -629,3 +644,158 @@ builders.canopyGarland = (p = {}) => {
   for (const q of pts) { bloom(parts, q[0], 0.05, q[2], 0.06, '#f7f3ec', q[0]); }
   return parts.build({ cast: false });
 };
+
+// ----------------------------------------------------------------- detail version
+// Gelato cart: two spoked wheels with iron tyres on an axle that runs under
+// the body (not through it), two legs with rubber feet at the other end, so
+// the cart stands on four points on the deck.
+function gelatoCartDetail() {
+  const parts = new Parts();
+  const stripe = texMat('wkcart', () => { const t = T.stripeTexture([GREEN, '#f4f2ec'], false); t.repeat.set(6, 1); return std({ map: t, roughness: 0.6 }); });
+  const bodyBottom = 0.34, top = 1.0;
+  parts.box(1.3, top - bodyBottom, 0.65, stripe, 0, (top + bodyBottom) / 2, 0);
+  parts.box(1.36, 0.05, 0.7, colorMat('#f4f2ec', 0.4), 0, 1.0, 0);
+  parts.box(1.34, 0.03, 0.69, colorMat('#e9e5da', 0.4, 0.5), 0, bodyBottom - 0.015, 0); // base frame
+  parts.box(1.2, 0.02, 0.5, glassMat(), 0, 1.25, 0.02);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.cyl(0.008, 0.008, 0.22, colorMat('#e9e5da', 0.4, 0.5), sx * 0.58, 1.135, 0.02 + sz * 0.23, 6); // glass supports
+  const flavours = ['#f3e3c2', '#e9a9b4', '#a8c98c', '#6b3f2a', '#f6d469', '#f2f0e8'];
+  flavours.forEach((c, i) => { const x = -0.5 + i * 0.2; parts.box(0.17, 0.06, 0.3, colorMat('#d9dcdf', 0.2, 1), x, 1.05, 0.02); parts.sphere(0.07, colorMat(c, 0.8), x, 1.08, 0.02, 10); });
+  // axle under the wheel end, carried by two brackets from the base frame
+  const R = 0.24, ax = 0.73, az = -0.2;
+  const iron = colorMat('#2a2a2a', 0.5, 0.6);
+  parts.rod([-ax - 0.04, R, az], [ax + 0.04, R, az], 0.014, iron, 8);
+  for (const sx of [-1, 1]) {
+    parts.box(0.05, bodyBottom - R + 0.02, 0.07, iron, sx * 0.6, (bodyBottom + R) / 2, az);
+    const wp = new Parts();
+    spokedWheel(wp, R, { iron: colorMat('#4a4946', 0.35, 0.9) }); // worn iron tyre
+    for (const [m, list] of wp.byMat) for (const g of list) parts.add(g, m, mat4(sx * ax, R, az));
+    parts.cyl(0.02, 0.02, 0.03, colorMat('#5e4a30', 0.45, 0.85), sx * (ax + 0.05), R, az, 10, 0, 0, Math.PI / 2); // oiled bronze hub cap
+  }
+  // legs at the handle end, feet on the deck
+  for (const sx of [-1, 1]) {
+    parts.box(0.035, bodyBottom - 0.03, 0.035, colorMat('#e9e5da', 0.4, 0.5), sx * 0.56, (bodyBottom - 0.03) / 2 + 0.03, 0.26);
+    parts.cyl(0.026, 0.03, 0.03, colorMat('#1b1b1b', 0.9), sx * 0.56, 0.015, 0.26, 10);
+  }
+  // push handle at the leg end
+  for (const sx of [-1, 1]) parts.rod([sx * 0.5, 0.92, 0.33], [sx * 0.5, 0.95, 0.52], 0.012, brass(), 6);
+  parts.rod([-0.5, 0.95, 0.52], [0.5, 0.95, 0.52], 0.015, brass(), 8);
+  for (const sx of [-1, 1]) parts.cyl(0.015, 0.015, 1.5, colorMat('#e9e5da', 0.4, 0.5), sx * 0.6, 1.75, -0.28, 8);
+  const ct = texMat('wkcartcan', () => makeTranslucent(std({ map: T.stripeTexture([GREEN, '#f4f2ec']), side: THREE.DoubleSide, roughness: 0.9 }), 1.2));
+  parts.add(new THREE.PlaneGeometry(1.6, 1.0, 1, 1).rotateX(-Math.PI / 2 + 0.2), ct, mat4(0, 2.45, -0.15));
+  const val = texMat('wkcartval', () => makeTranslucent(std({ map: T.valanceTexture({ fill: '#f4f2ec', trim: GREEN, style: 'round', band: 0.08 }), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85 }), 1));
+  const vg = new THREE.PlaneGeometry(1.6, 0.22); vg.translate(0, -0.11, 0); const uv = vg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 5);
+  parts.add(vg, val, mat4(0, 2.38, 0.34));
+  const sign = texMat('wkgelato', () => std({ map: T.drawnTexture('gelatoSign', 512, 128, (g, W, H) => { g.fillStyle = CREAM; g.fillRect(0, 0, W, H); g.fillStyle = GREEN; g.textAlign = 'center'; g.font = `italic 600 86px ${SERIF}`; g.fillText('Gelato', W / 2, 92); }, { fonts: true }), roughness: 0.6 }));
+  parts.add(plane, sign, mat4(0, 0.7, 0.33, 0, 0, 0, 0.7, 0.18, 1));
+  const g = parts.build();
+  g.userData.collider = { w: 1.6, d: 1.1 };
+  g.userData.contacts = [[-ax, az], [ax, az], [-0.56, 0.26], [0.56, 0.26]]; // where it touches the deck (grounding check)
+  return g;
+};
+
+// Citrus in a bowl or a woven basket, settled one fruit at a time into the
+// gaps below, varied in size and colour, a few with a stem and leaves.
+function fruitMats(hex) {
+  const c = new THREE.Color(hex);
+  return [0, 1, 2].map((i) => colorMat('#' + c.clone().offsetHSL((i - 1) * 0.012, 0, (i - 1) * 0.035).getHexString(), 0.5));
+}
+function addFruit(parts, list, kind, mats, seed) {
+  const geo = citrusGeom(kind);
+  const r = T.rng(seed);
+  const L = kind === 'lemon' ? 0.082 : 0.058;
+  const stem = colorMat('#8a8a4a', 0.8);
+  list.forEach((f, i) => {
+    const s = (f.r / (kind === 'lemon' ? 0.032 : 0.027)) * L;
+    // lying on their sides; near the wall the long axis runs along it, so the
+    // tip and stem end do not push through the bowl
+    const nearWall = Math.hypot(f.x, f.z) > 0.04;
+    const yaw = nearWall ? Math.atan2(-f.z, f.x) + (r() - 0.5) * 0.5 : r() * Math.PI * 2, tilt = Math.PI / 2 + (r() - 0.5) * 0.4;
+    parts.add(geo, mats[i % mats.length], mat4(f.x, f.y, f.z, tilt, yaw, 0, s, s, s));
+    const dir = new THREE.Vector3(0, 0.5 * s, 0).applyEuler(new THREE.Euler(tilt, yaw, 0, 'YXZ'));
+    if (r() < 0.35) parts.cyl(0.002, 0.002, 0.005, stem, f.x + dir.x * 0.97, f.y + dir.y * 0.97, f.z + dir.z * 0.97, 5); // a dried stem end on some, sunk in
+  });
+}
+function citrusDetail(p) {
+  const { fruit = '#f2cf3a', seed = 1, vessel = 'bowl' } = p;
+  // settled fruit packs lower than the original's loose scatter, so the
+  // same bowl takes a few more to make a mound (detailCount, else 20)
+  const count = p.detailCount ?? 20;
+  const parts = new Parts();
+  const kind = vessel === 'basket' ? 'lime' : 'lemon';
+  let radiusAt, floor;
+  if (vessel === 'basket') {
+    radiusAt = wovenBasket(parts, { rBase: 0.115, rTop: 0.16, height: 0.1, stakes: 32,
+      mat: texMat('wicker', () => std({ color: 0xb38b55, roughness: 0.8 })), rimMat: texMat('wickerRim', () => std({ color: 0x8d6a3c, roughness: 0.75 })) });
+    radiusAt = ((R) => (y) => R(Math.min(y, 0.1)) - 0.008)(radiusAt);
+    floor = 0.012;
+  } else {
+    const bowl = [[0, 0], [0.07, 0], [0.08, 0.01], [0.16, 0.08], [0.17, 0.1], [0.165, 0.1], [0.155, 0.083], [0.075, 0.016], [0, 0.016]].map(([r, y]) => new THREE.Vector2(r, y));
+    parts.add(new THREE.LatheGeometry(bowl, 32), colorMat('#f4f1ea', 0.25));
+    radiusAt = (y) => y < 0.016 ? 0.075 : Math.min(0.155, 0.075 + (y - 0.016) / 0.067 * 0.08);
+    floor = 0.016;
+  }
+  const placed = settleFruit({ count, r: kind === 'lemon' ? 0.031 : 0.026, floor, radiusAt, seed: seed * 7 + 1, maxY: 0.2, halfLen: kind === 'lemon' ? 0.042 : 0.03 });
+  addFruit(parts, placed, kind, fruitMats(fruit), seed);
+  const topI = placed.reduce((b, f, i) => (f.y > placed[b].y ? i : b), 0);
+  const top = placed[topI];
+  leaves(parts, top.x + 0.03, top.y + 0.02, top.z, 3, 0.1, seed + 3);
+  const g = parts.build({ cast: true }); // casts onto the bar, so it sits on it
+  g.userData.fruitCheck = { count: placed.length, top: topI, topY: +top.y.toFixed(3), supportedBy: top.supports };
+  return g;
+}
+
+// Lemon tree in a Versailles planter built the way the wooden ones are:
+// four corner posts that stand on the deck as feet, framed panels between
+// them, a top rail and ball finials. Lemons hang under the leaves on stems.
+function lemonTreeDetail(p) {
+  const { seed = 1, height = 2.0 } = p;
+  const parts = new Parts();
+  const r = T.rng(seed);
+  const paint = colorMat('#f1ede4', 0.6);
+  paint.userData.bevel = 'wood';
+  const S = 0.62, post = 0.075, ph = 0.64;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const x = sx * (S / 2 - post / 2), z = sz * (S / 2 - post / 2);
+    parts.box(post, ph, post, paint, x, ph / 2, z);
+    parts.sphere(0.042, paint, x, ph + 0.04, z, 10);
+    parts.cyl(0.018, 0.026, 0.02, paint, x, ph + 0.005, z, 8);
+  }
+  const span = S - 2 * post, pBot = 0.07, pTop = 0.58, pH = pTop - pBot;
+  for (let f = 0; f < 4; f++) {
+    const ry = f * Math.PI / 2;
+    const o = mat4(0, 0, 0, 0, ry, 0);
+    const fp = new Parts();
+    const zf = S / 2 - 0.02;
+    fp.box(span + 0.01, 0.06, 0.035, paint, 0, pBot + 0.03, zf);          // bottom rail
+    fp.box(span + 0.01, 0.06, 0.035, paint, 0, pTop - 0.03, zf);          // top rail
+    fp.box(0.05, pH - 0.12, 0.035, paint, -span / 2 + 0.025, (pBot + pTop) / 2, zf);
+    fp.box(0.05, pH - 0.12, 0.035, paint, span / 2 - 0.025, (pBot + pTop) / 2, zf);
+    fp.box(span - 0.1, pH - 0.12, 0.018, paint, 0, (pBot + pTop) / 2, zf - 0.012); // recessed panel
+    fp.box(span - 0.18, pH - 0.2, 0.012, paint, 0, (pBot + pTop) / 2, zf - 0.0);   // raised field
+    for (const [m, list] of fp.byMat) for (const g of list) parts.add(g, m, o);
+  }
+  parts.box(S - 0.02, 0.035, S - 0.02, paint, 0, ph - 0.03, 0); // top rail ring (cap)
+  parts.box(S - 0.12, 0.01, S - 0.12, MAT.terracottaSoil, 0, ph - 0.008, 0);
+  // trunk flares into the soil
+  const bark = colorMat('#6a5440', 0.9);
+  parts.cyl(0.032, 0.055, height * 0.45, bark, 0, ph + height * 0.22, 0, 8);
+  parts.cyl(0.055, 0.075, 0.05, bark, 0, ph + 0.02, 0, 8);
+  const cy = ph + height * 0.6, R = height * 0.28;
+  const lm = texMat('wklemonleaf', () => { const m = std({ map: T.leafClusterTexture([52, 96, 40], 61), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.55 }); m.userData.noAO = true; return m; });
+  for (let i = 0; i < 46; i++) {
+    const u = r() * 2 - 1, a = r() * 6.28, rr = Math.sqrt(1 - u * u);
+    const s = 0.35 + r() * 0.2;
+    parts.add(plane, lm, mat4(Math.cos(a) * rr * R, cy + u * R * 0.85, Math.sin(a) * rr * R, r() * 3, r() * 6.28, r() * 3, s, s, s));
+  }
+  const lemon = citrusGeom('lemon'), mats = fruitMats('#f2cf3a'), stem = colorMat('#4f5a2c', 0.8);
+  for (let i = 0; i < 16; i++) {
+    const u = -0.75 + r() * 1.1, a = r() * 6.28, rr = Math.sqrt(1 - u * u) * 0.96;
+    const x = Math.cos(a) * rr * R, y = cy + u * R * 0.85, z = Math.sin(a) * rr * R;
+    const L = 0.075 + r() * 0.015;
+    parts.add(lemon, mats[i % 3], mat4(x, y, z, (r() - 0.5) * 0.35, r() * 6.28, (r() - 0.5) * 0.35, L, L, L)); // hanging, tip down
+    parts.cyl(0.0025, 0.0035, 0.05, stem, x, y + L / 2 + 0.022, z, 5);
+  }
+  const g = parts.build();
+  g.userData.collider = { w: 0.75, d: 0.75 };
+  return g;
+}

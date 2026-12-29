@@ -1,9 +1,10 @@
 // Fixed: courtyard deck and the standard pool (chamfered rectangle, circular
 // stepped entry, ladders, depth markers, deck jets, signage).
 import * as THREE from 'three';
-import { Parts, MAT, U, std, colorMat, texMat, addCollider, mat4, nightLight } from './common.js?v=fb8378f125';
+import { Parts, MAT, U, std, colorMat, texMat, addCollider, mat4, nightLight } from './common.js?v=66f25ca686';
 import * as T from './textures.js?v=96cba8dc51';
-import { COURT } from './building.js?v=c254ea363e';
+import { COURT } from './building.js?v=2de116d080';
+import { DETAIL } from './detail.js?v=85408405a8';
 
 export const POOL = { cx: 4.5, cz: 0, w: 14, d: 8.5, chamfer: 1.4, depth: 1.07, water: -0.1, coping: 0.45 };
 
@@ -123,6 +124,119 @@ function jets(points) {
   return pts;
 }
 
+// ---------------------------------------------------------- detail version
+// Coping laid as separate stones (about 60 cm each, mitred at the corners)
+// on a mortar bed that shows in the joints, with a rounded nose standing a
+// little over the water. Stones vary slightly in tone, as cut stone does.
+function copingStones(parts, inner, outer, ringShape) {
+  const tones = [0xfff8ec, 0xf8f0e2, 0xf0e8da].map((c, i) => {
+    const base = texMat('copeTone' + i, () => { const m = MAT.coping.clone(); m.color = new THREE.Color(c); m.userData = { ...MAT.coping.userData }; return m; });
+    return wetMaterial(base, 'Cope' + i);
+  });
+  const bed = std({ color: 0xb5ae9f, roughness: 1 });
+  parts.add(new THREE.ShapeGeometry(ringShape), bed, mat4(0, -0.01, 0, -Math.PI / 2, 0, 0));
+  const r = T.rng(17), joint = 0.006, nose = 0.03;
+  const n = inner.length;
+  for (let i = 0; i < n; i++) {
+    const I0 = inner[i], I1 = inner[(i + 1) % n], O0 = outer[i], O1 = outer[(i + 1) % n];
+    // push the inner edge out over the water for the nose
+    const ex = I1[0] - I0[0], ez = I1[1] - I0[1], el = Math.hypot(ex, ez);
+    const nx = -ez / el, nz = ex / el; // toward the water
+    const len = Math.hypot(O1[0] - O0[0], O1[1] - O0[1]);
+    const count = Math.max(1, Math.round(len / 0.6));
+    for (let k = 0; k < count; k++) {
+      const t0 = k / count, t1 = (k + 1) / count;
+      const L = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t];
+      let a = L(I0, I1, t0), b = L(I0, I1, t1), c = L(O0, O1, t1), d = L(O0, O1, t0);
+      a = [a[0] + nx * nose, a[1] + nz * nose]; b = [b[0] + nx * nose, b[1] + nz * nose];
+      // pull each stone in from its neighbours by half a joint
+      const sh = (P, Q, amt) => { const dx = Q[0] - P[0], dz = Q[1] - P[1], l = Math.hypot(dx, dz) || 1; return [P[0] + dx / l * amt, P[1] + dz / l * amt]; };
+      const a2 = sh(a, b, joint / 2), b2 = sh(b, a, joint / 2), c2 = sh(c, d, joint / 2), d2 = sh(d, c, joint / 2);
+      const s = new THREE.Shape();
+      [a2, b2, c2, d2].forEach(([x, z], j) => (j ? s.lineTo(x, -z) : s.moveTo(x, -z)));
+      s.lineTo(a2[0], -a2[1]);
+      const g = new THREE.ExtrudeGeometry(s, { depth: 0.04 + r() * 0.0015, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.004, bevelOffset: -0.004, bevelSegments: 2 }); // bevel inside the outline: the joint shows the bed
+      parts.add(g, tones[Math.floor(r() * 3)], mat4(0, -0.035, 0, -Math.PI / 2, 0, 0));
+    }
+  }
+}
+
+// Wet deck (detail version): the splash zone round the pool is darker and
+// glossier, with a thin film of standing water in the low spots by the
+// steps and the deck drains; the rest stays dry and matte. ?wetmask shows
+// the mask itself.
+const DRAINS = [[-3.2, 5.9], [12.6, 5.9], [-3.2, -5.9], [12.6, -5.9], [14.6, 2.6]];
+// wet spots where people climb out: the circular steps and the two ladders
+const EXITS = [[POOL.cx + POOL.w / 2 + 0.7, POOL.cz, 2.6], [POOL.cx - POOL.w / 2 - 0.7, POOL.cz - 1.8, 1.4], [POOL.cx - 3.5, POOL.cz + POOL.d / 2 + 0.75, 1.4]];
+function wetMaterial(base, key) {
+  return texMat('wet' + key, () => {
+    const m = base.clone();
+    m.userData = { ...base.userData };
+    const showMask = new URLSearchParams(location.search).has('wetmask');
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vWetPos;')
+        .replace('#include <fog_vertex>', '#include <fog_vertex>\nvWetPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      const v2 = (x, z) => `vec2(${x.toFixed(2)}, ${z.toFixed(2)})`;
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>
+          varying vec3 vWetPos;
+          float wetHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float wetNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(wetHash(i), wetHash(i + vec2(1, 0)), f.x), mix(wetHash(i + vec2(0, 1)), wetHash(i + vec2(1, 1)), f.x), f.y); }
+          float poolDist(vec2 p) { // distance outside the coping's outer edge (chamfered rectangle)
+            vec2 q = abs(p - ${v2(POOL.cx, POOL.cz)}) - vec2(${(POOL.w / 2 + POOL.coping).toFixed(2)}, ${(POOL.d / 2 + POOL.coping).toFixed(2)});
+            float box = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+            float ch = (q.x + q.y + ${(POOL.chamfer + 0.19).toFixed(2)}) * 0.7071;
+            return max(box, ch);
+          }
+          float wetness(vec2 p, out float film) {
+            float n = wetNoise(p * 1.3) * 0.55 + wetNoise(p * 3.7 + 7.0) * 0.3 + wetNoise(p * 9.0) * 0.15;
+            float d = poolDist(p);
+            // splashed band along the edge: wettest on the coping, ragged and patchy outward
+            float wet = smoothstep(0.25 + n * 0.75, -0.2, d) * smoothstep(0.25, 0.55, n + 0.25 * smoothstep(0.3, -0.3, d));
+            // drips and footprints where people climb out
+            ${EXITS.map(([x, z, r]) => `wet = max(wet, smoothstep(${r.toFixed(2)}, 0.0, length(p - ${v2(x, z)})) * smoothstep(0.42, 0.62, n));`).join('\n            ')}
+            // standing water in the low spots round the drains
+            film = 0.0;
+            ${DRAINS.map(([x, z]) => `{ float r = length(p - ${v2(x, z)}); wet = max(wet, smoothstep(0.95, 0.15, r + n * 0.35)); film = max(film, smoothstep(0.6, 0.2, r + n * 0.3)); }`).join('\n            ')}
+            film = max(film, smoothstep(0.62, 0.8, n) * smoothstep(0.0, -0.25, d)); // shallow puddles on the coping
+            // a thin sheet of water where people climb out, so the lamps streak in it at night
+            ${EXITS.map(([x, z, r]) => `film = max(film, smoothstep(${(r * 0.45).toFixed(2)}, ${(r * 0.15).toFixed(2)}, length(p - ${v2(x, z)}) + n * 0.25));`).join('\n            ')}
+            return clamp(wet, 0.0, 1.0);
+          }`)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          float wetFilm = 0.0;
+          float wetAmt = vWetPos.y < 0.06 ? wetness(vWetPos.xz, wetFilm) : 0.0;
+          ${key === 'Pavers' ? `{ float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); // calmer, warmer pavers: less brick-to-brick jump, less blue
+            diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, 0.75) * vec3(1.03, 1.0, 0.95);
+            diffuseColor.rgb *= mix(l, 0.42, 0.3) / max(l, 0.01); }` : ''}
+          // the deck darkens into the corner where it meets the wings: less sky reaches it
+          { vec2 q = vWetPos.xz; float e = min(min(q.x - ${COURT.minX.toFixed(2)}, ${COURT.maxX.toFixed(2)} - q.x), min(q.y - ${COURT.minZ.toFixed(2)}, ${COURT.maxZ.toFixed(2)} - q.y));
+            diffuseColor.rgb *= mix(0.8, 1.0, smoothstep(0.0, 0.6, e)); }
+          diffuseColor.rgb *= mix(1.0, 0.85, wetAmt);   // wet stone reads darker, not grey`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          roughnessFactor = mix(roughnessFactor, 0.45, wetAmt);
+          roughnessFactor = mix(roughnessFactor, 0.05, wetFilm);`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          normal = normalize(mix(normal, nonPerturbedNormal, wetFilm)); // standing water flattens the surface`)
+        .replace('#include <opaque_fragment>', showMask ? `gl_FragColor = vec4(wetAmt, wetFilm, 0.0, 1.0); return;\n#include <opaque_fragment>` : '#include <opaque_fragment>');
+    };
+    m.customProgramCacheKey = () => 'wet' + key + (showMask ? 'm' : '');
+    return m;
+  });
+}
+function wetPavers() { return wetMaterial(MAT.pavers, 'Pavers'); }
+
+// Deck drains: small square bronze grates set flush in the low spots.
+function deckDrains(parts) {
+  const grate = texMat('drainGrate', () => std({ color: 0x8a6a3c, roughness: 0.4, metalness: 0.9 }));
+  for (const [x, z] of DRAINS) {
+    parts.box(0.2, 0.004, 0.2, grate, x, 0.002, z);
+    for (let k = -3; k <= 3; k++) parts.box(0.14, 0.005, 0.008, colorMat('#1a1612', 0.9), x, 0.0045, z + k * 0.02);
+  }
+}
+
 export function buildPool(scene) {
   const root = new THREE.Group();
   root.name = 'pool';
@@ -134,13 +248,16 @@ export function buildPool(scene) {
   const deck = new THREE.Shape();
   toShapePath(deck, [[COURT.minX - 1, COURT.maxZ + 1], [COURT.maxX + 1, COURT.maxZ + 1], [COURT.maxX + 1, COURT.minZ - 1], [COURT.minX - 1, COURT.minZ - 1]]);
   deck.holes.push(toShapePath(new THREE.Path(), outer));
-  parts.add(new THREE.ShapeGeometry(deck), MAT.pavers, FLAT);
+  parts.add(new THREE.ShapeGeometry(deck), DETAIL ? wetPavers() : MAT.pavers, FLAT);
   // Coping ring, slightly raised with a bullnose edge
   const cop = new THREE.Shape();
   toShapePath(cop, outer);
   cop.holes.push(toShapePath(new THREE.Path(), [...inner].reverse()));
-  const copG = new THREE.ExtrudeGeometry(cop, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 });
-  parts.add(copG, MAT.coping, mat4(0, -0.04, 0, -Math.PI / 2, 0, 0));
+  if (DETAIL) copingStones(parts, inner, outer, cop);
+  else {
+    const copG = new THREE.ExtrudeGeometry(cop, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 });
+    parts.add(copG, MAT.coping, mat4(0, -0.04, 0, -Math.PI / 2, 0, 0));
+  }
 
   // Basin walls + waterline tile
   const plaster = plasterMaterial();
@@ -209,6 +326,8 @@ export function buildPool(scene) {
   const wallMk = std({ map: T.textTexture('3 FT 6 IN', { w: 512, h: 128, bg: '#e9e6df', fg: '#202326', font: 'bold 70px Arial' }), roughness: 0.3 });
   parts.add(new THREE.PlaneGeometry(0.45, 0.11), wallMk, mat4(cpx + 3.5, -0.1, cpz - hd + 0.004));
   parts.add(new THREE.PlaneGeometry(0.45, 0.11), wallMk, mat4(cpx - 2, -0.1, cpz + hd - 0.004, 0, Math.PI, 0));
+
+  if (DETAIL) deckDrains(parts);
 
   // Deck jet nozzles
   const jetDefs = [];

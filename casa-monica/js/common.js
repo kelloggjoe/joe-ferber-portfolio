@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from './textures.js?v=96cba8dc51';
+import { DETAIL } from './detail.js?v=85408405a8';
 
 // Page-wide registry. If a host or cache ever loads one of these modules
 // twice under different addresses, every copy still shares the same lists
@@ -79,6 +80,39 @@ export function mat4(x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1
   return new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromEuler(_e), _s.set(sx, sy, sz));
 }
 
+// ------------------------------------------------------------ edges (detail version)
+// Box with all twelve edges chamfered. The chamfer faces are flat, so they
+// catch a thin highlight the way a worked edge does. UVs follow BoxGeometry
+// (0..1 per face) so textures keep their scale.
+export function chamferBox(w, h, d, c) {
+  const s = new THREE.Shape(), x = w / 2 - c, y = h / 2 - c, k = c * 0.6;
+  s.moveTo(-x + k, -y); s.lineTo(x - k, -y); s.lineTo(x, -y + k); s.lineTo(x, y - k);
+  s.lineTo(x - k, y); s.lineTo(-x + k, y); s.lineTo(-x, y - k); s.lineTo(-x, -y + k); s.lineTo(-x + k, -y);
+  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(1e-4, d - 2 * c), bevelEnabled: true, bevelThickness: c, bevelSize: c, bevelSegments: 1, curveSegments: 1 });
+  g.translate(0, 0, -(d - 2 * c) / 2);
+  const p = g.attributes.position, uv = g.attributes.uv;
+  g.computeVertexNormals();
+  const n = g.attributes.normal;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) / w + 0.5, v = p.getY(i) / h + 0.5, t = p.getZ(i) / d + 0.5;
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+    if (ay >= ax && ay >= az) uv.setXY(i, u, 1 - t); else if (ax >= az) uv.setXY(i, t, v); else uv.setXY(i, u, v);
+  }
+  return g;
+}
+// Chamfer size by how the material is worked, scaled to the piece: stone and
+// stucco arrises are eased more, planed wood a little, glazed tile barely.
+// Pieces too small to show it keep sharp boxes.
+const BEVEL = { stone: [0.1, 0.03], wood: [0.12, 0.012], tile: [0.05, 0.008] };
+export const bevelStats = { boxes: 0 };
+function bevelBox(kind, w, h, d) {
+  const [ratio, cap] = BEVEL[kind] || BEVEL.stone;
+  const c = Math.min(cap, Math.min(w, h, d) * ratio);
+  if (c < 0.007) return null;   // window bars and thin trim stay crisp; a chamfer there is invisible
+  bevelStats.boxes++;
+  return chamferBox(w, h, d, c);
+}
+
 // ------------------------------------------------------------ batching
 // Collect geometry per material and merge into one mesh per material.
 export class Parts {
@@ -94,7 +128,8 @@ export class Parts {
     return this;
   }
   box(w, h, d, material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
-    return this.add(new THREE.BoxGeometry(w, h, d), material, mat4(x, y, z, rx, ry, rz));
+    const g = (DETAIL && material.userData.bevel && bevelBox(material.userData.bevel, w, h, d)) || new THREE.BoxGeometry(w, h, d);
+    return this.add(g, material, mat4(x, y, z, rx, ry, rz));
   }
   cyl(rt, rb, h, material, x = 0, y = 0, z = 0, seg = 12, rx = 0, ry = 0, rz = 0) {
     return this.add(new THREE.CylinderGeometry(rt, rb, h, seg), material, mat4(x, y, z, rx, ry, rz));
@@ -167,26 +202,65 @@ function once(key, fn) { return mats[key] || (mats[key] = fn()); }
 
 export function std(params) { return new THREE.MeshStandardMaterial(params); }
 
+// Weathered stucco (detail version): broad tone variation so the texture
+// repeat does not show, faint vertical streaks from rain, and a grime band
+// where walls meet the deck and the street. In world space, so neighbouring
+// pieces agree. Keeps any shader change the material already makes.
+const WEATHER = `
+  float wHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+  float wNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(wHash(i), wHash(i + vec2(1, 0)), f.x), mix(wHash(i + vec2(0, 1)), wHash(i + vec2(1, 1)), f.x), f.y); }`;
+export function weathered(m, strength = 1) {
+  if (!DETAIL || m.userData.weathered) return m;
+  m.userData.weathered = true;
+  m.envMapIntensity = 0.3; // matte lime stucco: little sky sheen on its tops
+  m.bumpScale *= 0.5; // a fine trowel texture, not popcorn under grazing lamp light
+  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
+  m.onBeforeCompile = function (sh, r) {
+    if (prev) prev.call(this, sh, r);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWthPos;\nvarying vec3 vWthN;')
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\nvWthPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWthN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWthPos;\nvarying vec3 vWthN;' + WEATHER)
+      // up-facing ledges and arrises: matte lime holds little sky reflection, so no cyan lines along every top edge
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectSpecular *= mix(1.0, 0.35, smoothstep(0.5, 0.9, vWthN.y));\n#include <aomap_fragment>')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          float u = vWthPos.x + vWthPos.z;
+          float mottle = wNoise(vec2(u, vWthPos.y) * 0.45) * 0.6 + wNoise(vec2(u, vWthPos.y) * 1.7) * 0.4;
+          float streak = smoothstep(0.62, 0.92, wNoise(vec2(u * 2.6, vWthPos.y * 0.22))) * smoothstep(0.3, 0.7, wNoise(vec2(u * 0.4, 3.0)));
+          float h = vWthPos.y, hs = h + ${DECK.toFixed(2)};
+          float grime = (smoothstep(0.5, 0.0, h) * step(-0.02, h) + smoothstep(0.7, 0.0, hs) * step(-0.02, hs)) * (0.6 + 0.4 * mottle);
+          float k = (0.92 + 0.16 * mottle) * (1.0 - 0.13 * streak) * (1.0 - 0.22 * grime);
+          diffuseColor.rgb *= mix(1.0, k, ${strength.toFixed(2)});
+        }`);
+  };
+  m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|weather'; };
+  m.needsUpdate = true;
+  return m;
+}
+
 export const MAT = {
   get stucco() {
     return once('stucco', () => {
       const t = T.stuccoTextures();
       const m = std({ map: t.map, bumpMap: t.bump, bumpScale: 1.2, roughness: 0.93, color: 0xffffff });
-      m.userData.worldUV = t.metersPerTile; return m;
+      m.userData.worldUV = t.metersPerTile; m.userData.bevel = 'stone'; return weathered(m);
     });
   },
   get stuccoWarm() {
     return once('stuccoWarm', () => {
       const t = T.stuccoTextures();
       const m = std({ map: t.map, bumpMap: t.bump, bumpScale: 1.2, roughness: 0.93, color: 0xf2e9d8 });
-      m.userData.worldUV = t.metersPerTile; return m;
+      m.userData.worldUV = t.metersPerTile; m.userData.bevel = 'stone'; return weathered(m);
     });
   },
   get stuccoShade() { // recessed parts read a little darker
     return once('stuccoShade', () => {
       const t = T.stuccoTextures();
       const m = std({ map: t.map, bumpMap: t.bump, bumpScale: 1.2, roughness: 0.95, color: 0xe4ddcd });
-      m.userData.worldUV = t.metersPerTile; return m;
+      m.userData.worldUV = t.metersPerTile; m.userData.bevel = 'stone'; return weathered(m);
     });
   },
   get pavers() {
@@ -200,14 +274,14 @@ export const MAT = {
     return once('coping', () => {
       const t = T.copingTextures();
       const m = std({ map: t.map, bumpMap: t.bump, bumpScale: 2, roughness: 0.75 });
-      m.userData.worldUV = t.metersPerTile; return m;
+      m.userData.worldUV = t.metersPerTile; m.userData.bevel = 'stone'; return m;
     });
   },
   get granite() {
     return once('granite', () => {
       const t = T.copingTextures();
       const m = std({ map: t.map, roughness: 0.6, color: 0xd8d8d8 });
-      m.userData.worldUV = 1.6; return m;
+      m.userData.worldUV = 1.6; m.userData.bevel = 'stone'; return m;
     });
   },
   get iron() { return once('iron', () => std({ color: 0x141414, roughness: 0.45, metalness: 0.7 })); },
@@ -219,8 +293,8 @@ export const MAT = {
   },
   get chrome() { return once('chrome', () => std({ color: 0xe8ecef, roughness: 0.12, metalness: 1 })); },
   get brass() { return once('brass', () => std({ color: 0xc8963e, roughness: 0.32, metalness: 1 })); },
-  get whitePaint() { return once('whitePaint', () => std({ color: 0xf3f1ec, roughness: 0.55 })); },
-  get creamPaint() { return once('creamPaint', () => std({ color: 0xe9e2d2, roughness: 0.6 })); },
+  get whitePaint() { return once('whitePaint', () => { const m = std({ color: 0xf3f1ec, roughness: 0.55 }); m.userData.bevel = 'wood'; return m; }); },
+  get creamPaint() { return once('creamPaint', () => { const m = std({ color: 0xe9e2d2, roughness: 0.6 }); m.userData.bevel = 'wood'; return m; }); },
   get fabricWhite() { return once('fabricWhite', () => makeTranslucent(std({ color: 0xf5f3ee, roughness: 0.9, side: THREE.DoubleSide }), 1.2)); },
   get fabricBlack() { return once('fabricBlack', () => makeTranslucent(std({ color: 0x1a1a1b, roughness: 0.85, side: THREE.DoubleSide }), 0.6)); },
   get trimPink() { return once('trimPink', () => std({ color: 0xe09a87, roughness: 0.7 })); },
