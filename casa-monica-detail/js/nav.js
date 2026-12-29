@@ -2,7 +2,7 @@
 // drag-to-look, on-screen stick for touch), and animated preset views.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { colliders, floors } from './common.js?v=d74891f0b7';
+import { colliders, floors } from './common.js?v=66f25ca686';
 import { Tour } from './tour.js?v=adc8d4d22f';
 
 export const VIEWS = {

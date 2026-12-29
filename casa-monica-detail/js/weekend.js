@@ -9,11 +9,11 @@
 // monogram photo wall, live music, and tables layered with tapers, menus and
 // coloured glass.
 import * as THREE from 'three';
-import { Parts, MAT, std, colorMat, glowMat, texMat, fabricMat, mat4, animators, nightGlow, makeTranslucent, cushionGeom } from './common.js?v=d74891f0b7';
+import { Parts, MAT, std, colorMat, glowMat, texMat, fabricMat, mat4, animators, nightGlow, makeTranslucent, cushionGeom } from './common.js?v=66f25ca686';
 import { BLOOMS, glassMat, goldMat, leafMat, euca, bloom, arrangement } from './celebration.js?v=3207443d14';
 import * as T from './textures.js?v=96cba8dc51';
 import { DETAIL } from './detail.js?v=15af4b2428';
-import { spokedWheel, wovenBasket, citrusGeom, settleFruit } from './detailgeo.js?v=55d9681cc4';
+import { spokedWheel, wovenBasket, citrusGeom, settleFruit } from './detailgeo.js?v=2d5fa029f0';
 
 // Builders for the wedding weekend; decor.js imports and registers them.
 export const weekendBuilders = {};
@@ -703,7 +703,7 @@ function addFruit(parts, list, kind, mats, seed) {
   const geo = citrusGeom(kind);
   const r = T.rng(seed);
   const L = kind === 'lemon' ? 0.082 : 0.058;
-  const stem = colorMat('#4f5a2c', 0.8);
+  const stem = colorMat('#8a8a4a', 0.8);
   list.forEach((f, i) => {
     const s = (f.r / (kind === 'lemon' ? 0.032 : 0.027)) * L;
     // lying on their sides; near the wall the long axis runs along it, so the
@@ -712,7 +712,7 @@ function addFruit(parts, list, kind, mats, seed) {
     const yaw = nearWall ? Math.atan2(-f.z, f.x) + (r() - 0.5) * 0.5 : r() * Math.PI * 2, tilt = Math.PI / 2 + (r() - 0.5) * 0.4;
     parts.add(geo, mats[i % mats.length], mat4(f.x, f.y, f.z, tilt, yaw, 0, s, s, s));
     const dir = new THREE.Vector3(0, 0.5 * s, 0).applyEuler(new THREE.Euler(tilt, yaw, 0, 'YXZ'));
-    parts.cyl(0.003, 0.004, 0.012, stem, f.x + dir.x, f.y + dir.y, f.z + dir.z, 5);
+    if (r() < 0.35) parts.cyl(0.002, 0.002, 0.005, stem, f.x + dir.x * 0.97, f.y + dir.y * 0.97, f.z + dir.z * 0.97, 5); // a dried stem end on some, sunk in
   });
 }
 function citrusDetail(p) {
@@ -739,7 +739,7 @@ function citrusDetail(p) {
   const topI = placed.reduce((b, f, i) => (f.y > placed[b].y ? i : b), 0);
   const top = placed[topI];
   leaves(parts, top.x + 0.03, top.y + 0.02, top.z, 3, 0.1, seed + 3);
-  const g = parts.build({ cast: false });
+  const g = parts.build({ cast: true }); // casts onto the bar, so it sits on it
   g.userData.fruitCheck = { count: placed.length, top: topI, topY: +top.y.toFixed(3), supportedBy: top.supports };
   return g;
 }

@@ -1,7 +1,8 @@
 // Sky, sun, moon, clouds, stars, and the time-of-day model for St. Augustine.
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { U, applyNight } from './common.js?v=d74891f0b7';
+import { U, applyNight } from './common.js?v=66f25ca686';
+import { DETAIL } from './detail.js?v=15af4b2428';
 
 const LAT = THREE.MathUtils.degToRad(29.89);
 const DECL = THREE.MathUtils.degToRad(12); // late April
@@ -79,6 +80,11 @@ export class SkySystem {
     this.envScene.add(this.envSky);
     this.envGround = new THREE.Mesh(new THREE.SphereGeometry(500, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8a8576, side: THREE.BackSide }));
     this.envScene.add(this.envGround);
+    if (DETAIL) {
+      this.envWalls = new THREE.Mesh(new THREE.CylinderGeometry(480, 480, 280, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0xccc4b3, side: THREE.BackSide }));
+      this.envWalls.position.y = 140; // horizon up to about 30 degrees
+      this.envScene.add(this.envWalls);
+    }
     this.pmrem = new THREE.PMREMGenerator(renderer);
 
     // clouds
@@ -121,6 +127,10 @@ export class SkySystem {
     const sc = this.sun.shadow.camera;
     Object.assign(sc, { left: -46, right: 46, top: 46, bottom: -46, near: 1, far: 260 });
     this.sun.shadow.bias = -0.00025; this.sun.shadow.normalBias = 0.035;
+    if (DETAIL) { // a tighter frustum (finer texels) and a smaller blur: soft edges without box steps
+      Object.assign(sc, { left: -38, right: 38, top: 38, bottom: -38 });
+      this.sun.shadow.radius = 2; this.sun.shadow.normalBias = 0.045;
+    }
     this.sun.shadow.mapSize.set(4096, 4096);
     this.sun.target.position.set(0, 0, 0);
     scene.add(this.sun, this.sun.target);
@@ -168,6 +178,14 @@ export class SkySystem {
     this.hemi.groundColor.setRGB(0.6 - 0.5 * n, 0.56 - 0.47 * n, 0.5 - 0.4 * n);
     this.hemi.intensity = 0.22 * day + 0.34 * n + 0.08;
     this.scene.environmentIntensity = 0.6 * day + 0.12 + 0.1 * n;
+    if (DETAIL) {
+      // A courtyard of pale stucco and pavers throws a lot of warm light back
+      // up, and less of the open sky reaches into it: shade reads warm grey,
+      // not blue.
+      this.hemi.color.lerp(new THREE.Color(0.86, 0.86, 0.84).multiplyScalar(1 - 0.7 * n), 0.5 * day);
+      this.hemi.groundColor.setRGB(0.74 - 0.62 * n, 0.66 - 0.56 * n, 0.55 - 0.46 * n);
+      this.hemi.intensity *= 1 + 0.25 * day;
+    }
     // fog / clouds
     const fogDay = new THREE.Color(0xc9d6e3), fogSet = new THREE.Color(0xd9b99c), fogNight = new THREE.Color(0x0b1222);
     this.scene.fog.color.copy(fogDay).lerp(fogSet, warm * day).lerp(fogNight, n);
@@ -176,6 +194,7 @@ export class SkySystem {
     this.starMat.uniforms.uNight.value = n;
     this.moonMat.opacity = 0.15 + 0.85 * n;
     this.envGround.material.color.setRGB(0.54, 0.52, 0.46).multiplyScalar(day * 0.9 + 0.04);
+    if (this.envWalls) this.envWalls.material.color.setRGB(0.8, 0.77, 0.7).multiplyScalar(day * 0.85 + 0.03).lerp(new THREE.Color(0.9, 0.62, 0.42).multiplyScalar(day), warm * day * 0.3);
     applyNight(n);
     this._envDirty = true;
     return { night: n, elevation: el };

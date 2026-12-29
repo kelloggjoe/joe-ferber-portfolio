@@ -2,15 +2,15 @@
 // by its "type". See DECOR.md for the schema and every builder's params.
 import * as THREE from 'three';
 import { shared, cushionGeom, Parts, MAT, U, std, colorMat, fabricMat, glowMat, texMat, makeTranslucent, nightLight,
-  addLocalCollider, colliders, floors, mat4, valanceGeometry, hipRoofGeometry, deg } from './common.js?v=d74891f0b7';
+  addLocalCollider, colliders, floors, mat4, valanceGeometry, hipRoofGeometry, deg } from './common.js?v=66f25ca686';
 import * as T from './textures.js?v=96cba8dc51';
 import * as P from './plants.js?v=f8dd3086a8';
 import { DETAIL } from './detail.js?v=15af4b2428';
-import { wovenSeat, twistedRope } from './detailgeo.js?v=55d9681cc4';
+import { wovenSeat, twistedRope } from './detailgeo.js?v=2d5fa029f0';
 // The wedding decorations live in their own files but are imported here
 // directly, so the code that builds the layout always has every type.
 import { celebrationBuilders } from './celebration.js?v=3207443d14';
-import { weekendBuilders } from './weekend.js?v=c020bdccb2';
+import { weekendBuilders } from './weekend.js?v=e358aaa9e2';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ----------------------------------------------------------------- shared bits
@@ -140,11 +140,14 @@ function ropeTieback(parts, x, z, y, r, _curtain, outward) {
   for (let i = 0; i <= 64; i++) { const t = i / 64, a = a0 + t * Math.PI * 4; pts.push(new THREE.Vector3(x + Math.cos(a) * r, y - 0.025 + t * 0.05, z + Math.sin(a) * r)); }
   twistedRope(parts, new THREE.CatmullRomCurve3(pts), { strands: 3, r: 0.013, twist: 0.05, mat, seg: 110, radial: 6 });
   const kx = x + Math.cos(a0) * (r + 0.012), kz = z + Math.sin(a0) * (r + 0.012);
-  for (const [dx, dy, dz] of [[0, 0, 0], [0.01, 0.012, 0.004], [-0.008, -0.01, 0.006]]) parts.sphere(0.017, mat, kx + dx, y + dy, kz + dz, 8);
+  // an overhand knot (a trefoil path), not a cluster of beads
+  const kp = [];
+  for (let i = 0; i <= 48; i++) { const t = i / 48 * Math.PI * 2; kp.push(new THREE.Vector3(kx + (Math.sin(t) + 2 * Math.sin(2 * t)) * 0.006 * Math.cos(a0), y + (Math.cos(t) - 2 * Math.cos(2 * t)) * 0.006, kz + (Math.sin(t) + 2 * Math.sin(2 * t)) * 0.006 * Math.sin(a0) + (-Math.sin(3 * t)) * 0.006)); }
+  parts.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(kp, true), 64, 0.0085, 6, true), mat);
   for (const side of [-1, 1]) {
     const tx = -Math.sin(a0) * side * 0.02, tz = Math.cos(a0) * side * 0.02;
     const tail = [0, 0.3, 0.7, 1].map((t) => new THREE.Vector3(kx + tx + Math.cos(a0) * 0.02 * t, y - 0.01 - t * (0.2 + side * 0.03), kz + tz + Math.sin(a0) * 0.02 * t));
-    twistedRope(parts, new THREE.CatmullRomCurve3(tail), { strands: 3, r: 0.011, twist: 0.05, mat, seg: 20, radial: 6 });
+    twistedRope(parts, new THREE.CatmullRomCurve3(tail), { strands: 3, r: 0.011, twist: 0.05, mat, seg: 20, radial: 5 });
     const e = tail[3];
     parts.cyl(0.0085, 0.0085, 0.03, colorMat('#e9e4d8', 0.8), e.x, e.y + 0.012, e.z, 8); // whipping at the end
     parts.cyl(0.006, 0.009, 0.025, mat, e.x, e.y - 0.012, e.z, 6);
@@ -256,12 +259,28 @@ builders.umbrella = (p = {}) => {
 builders.planter = (p = {}) => {
   const { plant = 'christmasPalm', height = 0.95, diameter = 1.0, color = '#ad7552', seed = 1, plantHeight, plantSize } = p;
   const parts = new Parts();
-  const tm = texMat('pot' + color, () => std({ map: T.terracottaTexture(color), roughness: 0.8 }));
+  const tm = texMat('pot' + color + DETAIL, () => {
+    const m = std({ map: T.terracottaTexture(color), roughness: DETAIL ? 0.9 : 0.8 });
+    if (DETAIL) { m.bumpMap = m.map; m.bumpScale = 0.5; }
+    if (DETAIL) { // fired clay: a pale salt bloom at the foot, slightly darker at the base where water sits
+      m.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vPotY;\nvarying vec2 vPotXZ;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvPotY = position.y; vPotXZ = position.xz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPotY;\nvarying vec2 vPotXZ;').replace('#include <map_fragment>', `#include <map_fragment>
+          float ang = atan(vPotXZ.y, vPotXZ.x);
+          float patchy = smoothstep(0.1, 0.8, sin(ang * 7.0 + vPotY * 30.0) * 0.5 + sin(ang * 13.0 - vPotY * 55.0) * 0.3 + 0.4);
+          float bloom = smoothstep(0.10, 0.01, vPotY) * patchy;
+          diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.85, 1.0, smoothstep(0.0, 0.05, vPotY)), vec3(0.78, 0.72, 0.64), bloom * 0.5);`);
+      };
+      m.customProgramCacheKey = () => 'potBloom';
+    }
+    return m;
+  });
   const R = diameter / 2, rb = R * 0.62;
   const prof = [new THREE.Vector2(0, 0), new THREE.Vector2(rb, 0)];
   for (let i = 1; i <= 10; i++) { const t = i / 10; prof.push(new THREE.Vector2(rb + (R - rb) * Math.pow(t, 0.8), t * height)); }
   prof.push(new THREE.Vector2(R - 0.035, height), new THREE.Vector2(R - 0.04, height - 0.08));
   parts.add(new THREE.LatheGeometry(prof, 36), tm);
+  if (DETAIL) parts.add(new THREE.TorusGeometry(R - 0.02, 0.03, 8, 48), tm, mat4(0, height - 0.015, 0, Math.PI / 2, 0, 0)); // rolled rim
   parts.add(new THREE.CircleGeometry(R - 0.04, 28), MAT.terracottaSoil, mat4(0, height - 0.07, 0, -Math.PI / 2, 0, 0));
   const g = parts.build();
   let pl = null;
@@ -300,6 +319,7 @@ builders.cabana = (p = {}) => {
   parts.box(width, 0.08, 0.08, MAT.whitePaint, 0, height, depth / 2 - 0.06);
   const band = T.bandTexture([[0, trim], [0.3, '#f6f4ee'], [0.33, trim], [0.36, canopy]]);
   const canM = fabricTex('cab' + canopy + trim, band, 1.2);
+  if (DETAIL) canM.shadowSide = THREE.DoubleSide; // no sun leaking through the canopy seams onto the mattress
   parts.add(pyramidCanopy(width + 0.3, depth + 0.3, rise, { sag: 0.03 }), canM, mat4(0, height + 0.02, 0));
   const valM = texMat('cabval' + trim, () => makeTranslucent(std({ map: T.bandTexture([[0, trim], [0.85, '#f6f4ee'], [0.92, trim]]), side: THREE.DoubleSide, roughness: 0.9 }), 0.8));
   const hw = (width + 0.3) / 2, hd = (depth + 0.3) / 2;
@@ -372,7 +392,16 @@ builders.bar = (p = {}) => {
     const m = std({ map: t.map, roughnessMap: t.roughness, bumpMap: t.bump, bumpScale: 3, roughness: 1, metalness: 0.05, envMapIntensity: 1.3 });
     m.userData.worldUV = t.metersPerTile; m.userData.bevel = 'tile'; return m;
   });
-  const marble = texMat('marble', () => { const t = T.marbleTexture(); const m = std({ map: t, roughness: 0.18 }); m.userData.bevel = 'stone'; return m; });
+  const marble = texMat('marble', () => {
+    const t = T.marbleTexture(); const m = std({ map: t, roughness: 0.18 }); m.userData.bevel = 'stone';
+    // detail version: real Carrara veins are soft warm grey, not navy
+    if (DETAIL) {
+      m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        { float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, 0.3) * vec3(1.0, 0.99, 0.97); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.92, 0.9), 0.25); }`); };
+      m.customProgramCacheKey = () => 'marbleSoft';
+    }
+    return m;
+  });
   // counter with returns
   parts.box(length, 1.0, 0.55, zel, 0, 0.5, z0);
   parts.box(0.55, 1.0, 1.6, zel, -length / 2 + 0.275, 0.5, z0 - 1.05);
@@ -388,13 +417,13 @@ builders.bar = (p = {}) => {
   parts.box(length - 0.8, 0.95, 0.55, zel, 0, 0.475, bz);
   parts.box(length - 0.7, 0.05, 0.62, marble, 0, 0.97, bz);
   // Low back wall, as in the Soltana bar photo: the view opens above it.
-  parts.box(length - 0.6, 1.85, 0.08, colorMat('#e9e1cf', 0.9), 0, 0.925, bz - 0.32);
+  parts.box(length - 0.6, 1.85, 0.08, DETAIL ? MAT.stuccoWarm : colorMat('#e9e1cf', 0.9), 0, 0.925, bz - 0.32); // detail: the same trowelled, weathered stucco as the walls round it
   parts.box(length - 0.5, 0.06, 0.16, marble, 0, 1.88, bz - 0.32);
   parts.box(length - 1.0, 0.12, 0.22, marble, 0, 1.03, bz - 0.16); // riser for a second row of bottles
   // bottles on the back counter and shelves
-  const bottleMats = ['#7a3d12', '#a8651c', '#2f5e33', '#d9e4dc', '#22375e', '#8b1c25'].map(c => texMat('bottle' + c, () => std({ color: new THREE.Color(c), roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.88 })));
+  const bottleMats = ['#7a3d12', '#a8651c', '#2f5e33', '#d9e4dc', '#22375e', '#8b1c25'].map(c => texMat('bottle' + c, () => DETAIL ? new THREE.MeshPhysicalMaterial({ color: new THREE.Color(c).multiplyScalar(c === '#d9e4dc' ? 0.8 : 0.45), roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 2.0 }) : std({ color: new THREE.Color(c), roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.88 })));
   const bprof = [[0, 0], [0.035, 0], [0.037, 0.02], [0.037, 0.2], [0.03, 0.24], [0.013, 0.27], [0.013, 0.33], [0, 0.33]].map(([r, y]) => new THREE.Vector2(r, y));
-  const bottle = new THREE.LatheGeometry(bprof, 10);
+  const bottle = new THREE.LatheGeometry(bprof, DETAIL ? 16 : 10);
   const br = T.rng(41);
   for (const [y, zOff] of [[0.995, 0.1], [1.09, -0.16]]) {
     for (let x = -length / 2 + 0.9; x < length / 2 - 0.9; x += 0.09 + br() * 0.05) {
@@ -413,9 +442,10 @@ builders.bar = (p = {}) => {
   let weave = null;
   if (DETAIL) {
     weave = new Parts();
-    const cane = texMat('cane', () => std({ color: 0xc8a067, roughness: 0.75 }));
-    const caneDark = texMat('caneRim', () => std({ color: 0xa07a45, roughness: 0.7 }));
-    wovenSeat(weave, 0.4, 0.34, { mat: cane, rimMat: caneDark });
+    const cane = texMat('cane', () => std({ color: 0xb08a52, roughness: 0.55 }));
+    const caneDark = texMat('caneRim', () => std({ color: 0x6e5030, roughness: 0.6 }));
+    const caneWeft = texMat('caneWeft', () => std({ color: 0x94703f, roughness: 0.55 }));
+    wovenSeat(weave, 0.4, 0.34, { mat: cane, weftMat: caneWeft, rimMat: caneDark });
   }
   for (let i = 0; i < stools; i++) {
     const x = -length / 2 + 0.7 + i * (length - 1.4) / Math.max(1, stools - 1);
