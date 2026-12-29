@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from './textures.js?v=96cba8dc51';
-import { DETAIL } from './detail.js?v=15af4b2428';
+import { DETAIL } from './detail.js?v=85408405a8';
 
 // Page-wide registry. If a host or cache ever loads one of these modules
 // twice under different addresses, every copy still shares the same lists

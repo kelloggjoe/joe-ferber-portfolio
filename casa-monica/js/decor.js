@@ -2,13 +2,15 @@
 // by its "type". See DECOR.md for the schema and every builder's params.
 import * as THREE from 'three';
 import { shared, cushionGeom, Parts, MAT, U, std, colorMat, fabricMat, glowMat, texMat, makeTranslucent, nightLight,
-  addLocalCollider, colliders, floors, mat4, valanceGeometry, hipRoofGeometry, deg } from './common.js?v=fb8378f125';
+  addLocalCollider, colliders, floors, mat4, valanceGeometry, hipRoofGeometry, deg } from './common.js?v=66f25ca686';
 import * as T from './textures.js?v=96cba8dc51';
 import * as P from './plants.js?v=f8dd3086a8';
+import { DETAIL } from './detail.js?v=85408405a8';
+import { wovenSeat, twistedRope } from './detailgeo.js?v=2d5fa029f0';
 // The wedding decorations live in their own files but are imported here
 // directly, so the code that builds the layout always has every type.
 import { celebrationBuilders } from './celebration.js?v=3207443d14';
-import { weekendBuilders } from './weekend.js?v=78fac5d76b';
+import { weekendBuilders } from './weekend.js?v=e358aaa9e2';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ----------------------------------------------------------------- shared bits
@@ -100,6 +102,58 @@ function pyramidCanopy(w, d, rise, { uRepeat = 1, sag = 0.04, segA = 8, segB = 1
   return g;
 }
 
+// Valance strip for edge s of a square canopy of side `size` whose edge sags
+// by `sag` between the corner and mid ribs (matches pyramidCanopy).
+function sagValance(size, height, sag, s, drop, uRepeat) {
+  const C = [[-size / 2, -size / 2], [size / 2, -size / 2], [size / 2, size / 2], [-size / 2, size / 2]];
+  const [ax, az] = C[s], [bx, bz] = C[(s + 1) % 4];
+  const ox = Math.sign(ax + bx) || 0, oz = Math.sign(az + bz) || 0; // outward
+  const n = 24, pos = [], uv = [];
+  const strip = (y0, y1, out0, out1, v0, v1) => {
+    for (let i = 0; i < n; i++) {
+      const q = [i / n, (i + 1) / n].map((b) => {
+        const x = ax + (bx - ax) * b, z = az + (bz - az) * b, top = height - sag * Math.abs(Math.sin(2 * Math.PI * b));
+        return { b, x, z, top };
+      });
+      const P = (k, y, o) => [q[k].x + ox * o, q[k].top + y, q[k].z + oz * o];
+      const A = P(0, y0, out0), B = P(1, y0, out0), Cc = P(1, y1, out1), D = P(0, y1, out1);
+      pos.push(...A, ...D, ...B, ...B, ...D, ...Cc);
+      const u0 = q[0].b * uRepeat, u1 = q[1].b * uRepeat;
+      uv.push(u0, v0, u0, v1, u1, v0, u1, v0, u0, v1, u1, v1);
+    }
+  };
+  strip(0, -drop, 0.002, 0.018, 1, 0);                    // the hanging cloth
+  strip(-drop, -drop + 0.028, 0.02, 0.022, 0.02, 0.2);   // hem turned up on the outside
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return g;
+}
+
+// Rope tie-back (detail version): a three-strand rope wrapped twice round
+// the gathered curtain, knotted on the outside, two whipped tails hanging.
+function ropeTieback(parts, x, z, y, r, _curtain, outward) {
+  const mat = colorMat('#d9ccb0', 0.9); // natural cotton cord, not the curtain's green
+  const pts = [];
+  const a0 = outward;
+  for (let i = 0; i <= 64; i++) { const t = i / 64, a = a0 + t * Math.PI * 4; pts.push(new THREE.Vector3(x + Math.cos(a) * r, y - 0.025 + t * 0.05, z + Math.sin(a) * r)); }
+  twistedRope(parts, new THREE.CatmullRomCurve3(pts), { strands: 3, r: 0.013, twist: 0.05, mat, seg: 110, radial: 6 });
+  const kx = x + Math.cos(a0) * (r + 0.012), kz = z + Math.sin(a0) * (r + 0.012);
+  // an overhand knot (a trefoil path), not a cluster of beads
+  const kp = [];
+  for (let i = 0; i <= 48; i++) { const t = i / 48 * Math.PI * 2; kp.push(new THREE.Vector3(kx + (Math.sin(t) + 2 * Math.sin(2 * t)) * 0.006 * Math.cos(a0), y + (Math.cos(t) - 2 * Math.cos(2 * t)) * 0.006, kz + (Math.sin(t) + 2 * Math.sin(2 * t)) * 0.006 * Math.sin(a0) + (-Math.sin(3 * t)) * 0.006)); }
+  parts.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(kp, true), 64, 0.0085, 6, true), mat);
+  for (const side of [-1, 1]) {
+    const tx = -Math.sin(a0) * side * 0.02, tz = Math.cos(a0) * side * 0.02;
+    const tail = [0, 0.3, 0.7, 1].map((t) => new THREE.Vector3(kx + tx + Math.cos(a0) * 0.02 * t, y - 0.01 - t * (0.2 + side * 0.03), kz + tz + Math.sin(a0) * 0.02 * t));
+    twistedRope(parts, new THREE.CatmullRomCurve3(tail), { strands: 3, r: 0.011, twist: 0.05, mat, seg: 20, radial: 5 });
+    const e = tail[3];
+    parts.cyl(0.0085, 0.0085, 0.03, colorMat('#e9e4d8', 0.8), e.x, e.y + 0.012, e.z, 8); // whipping at the end
+    parts.cyl(0.006, 0.009, 0.025, mat, e.x, e.y - 0.012, e.z, 6);
+  }
+}
+
 // ----------------------------------------------------------------- builders
 // one table of builders for the whole page (see `shared` in common.js)
 export const builders = shared.builders || (shared.builders = {});
@@ -161,8 +215,18 @@ builders.umbrella = (p = {}) => {
   const parts = new Parts();
   const fab = fabricTex('umb' + colors.join(), T.stripeTexture(colors), 1.4);
   parts.add(pyramidCanopy(size, size, rise, { uRepeat: stripes / colors.length, sag: 0.05 }), fab, mat4(0, height, 0));
+  if (DETAIL) {
+    // The valance hangs from the canopy edge as the fabric actually sits:
+    // pulled up at the corners and rib ends, sagging between them, with a
+    // turned-up hem of doubled cloth along the bottom.
+    for (let s = 0; s < 4; s++) parts.add(sagValance(size, height, 0.05, s, 0.13, stripes / colors.length), fab);
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4, r = k % 2 ? size / 2 * Math.SQRT2 : size / 2;
+      parts.sphere(0.014, colorMat(pole, 0.35, 0.5), Math.cos(a) * r * 0.985, height - 0.025, Math.sin(a) * r * 0.985, 6); // rib tip caps
+    }
+  }
   // straight valance on each edge
-  for (let s = 0; s < 4; s++) {
+  for (let s = 0; s < (DETAIL ? 0 : 4); s++) {
     const g = new THREE.PlaneGeometry(size, 0.13);
     const uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * stripes / colors.length);
@@ -195,12 +259,28 @@ builders.umbrella = (p = {}) => {
 builders.planter = (p = {}) => {
   const { plant = 'christmasPalm', height = 0.95, diameter = 1.0, color = '#ad7552', seed = 1, plantHeight, plantSize } = p;
   const parts = new Parts();
-  const tm = texMat('pot' + color, () => std({ map: T.terracottaTexture(color), roughness: 0.8 }));
+  const tm = texMat('pot' + color + DETAIL, () => {
+    const m = std({ map: T.terracottaTexture(color), roughness: DETAIL ? 0.9 : 0.8 });
+    if (DETAIL) { m.bumpMap = m.map; m.bumpScale = 0.5; }
+    if (DETAIL) { // fired clay: a pale salt bloom at the foot, slightly darker at the base where water sits
+      m.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vPotY;\nvarying vec2 vPotXZ;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvPotY = position.y; vPotXZ = position.xz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPotY;\nvarying vec2 vPotXZ;').replace('#include <map_fragment>', `#include <map_fragment>
+          float ang = atan(vPotXZ.y, vPotXZ.x);
+          float patchy = smoothstep(0.1, 0.8, sin(ang * 7.0 + vPotY * 30.0) * 0.5 + sin(ang * 13.0 - vPotY * 55.0) * 0.3 + 0.4);
+          float bloom = smoothstep(0.10, 0.01, vPotY) * patchy;
+          diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.85, 1.0, smoothstep(0.0, 0.05, vPotY)), vec3(0.78, 0.72, 0.64), bloom * 0.5);`);
+      };
+      m.customProgramCacheKey = () => 'potBloom';
+    }
+    return m;
+  });
   const R = diameter / 2, rb = R * 0.62;
   const prof = [new THREE.Vector2(0, 0), new THREE.Vector2(rb, 0)];
   for (let i = 1; i <= 10; i++) { const t = i / 10; prof.push(new THREE.Vector2(rb + (R - rb) * Math.pow(t, 0.8), t * height)); }
   prof.push(new THREE.Vector2(R - 0.035, height), new THREE.Vector2(R - 0.04, height - 0.08));
   parts.add(new THREE.LatheGeometry(prof, 36), tm);
+  if (DETAIL) parts.add(new THREE.TorusGeometry(R - 0.02, 0.03, 8, 48), tm, mat4(0, height - 0.015, 0, Math.PI / 2, 0, 0)); // rolled rim
   parts.add(new THREE.CircleGeometry(R - 0.04, 28), MAT.terracottaSoil, mat4(0, height - 0.07, 0, -Math.PI / 2, 0, 0));
   const g = parts.build();
   let pl = null;
@@ -220,7 +300,7 @@ builders.cabana = (p = {}) => {
   const { width = 3.4, depth = 2.3, height = 2.5, rise = 1.0, cushion = '#e6a48f', canopy = '#f4f2ec', trim = '#14513d',
     curtain = '#f6f4ef', pillow = '#d9ccb4' } = p;
   const parts = new Parts();
-  const plank = texMat('plank', () => { const t = T.plankTexture('#f1eee8'); t.repeat.set(2, 1); return std({ map: t, roughness: 0.6 }); });
+  const plank = texMat('plank', () => { const t = T.plankTexture('#f1eee8'); t.repeat.set(2, 1); const m = std({ map: t, roughness: 0.6 }); m.userData.bevel = 'wood'; return m; });
   parts.box(width, 0.32, depth, plank, 0, 0.16, 0);
   parts.box(width + 0.04, 0.04, depth + 0.04, MAT.whitePaint, 0, 0.33, 0);
   const cm = colorMat(cushion, 0.95);
@@ -239,6 +319,7 @@ builders.cabana = (p = {}) => {
   parts.box(width, 0.08, 0.08, MAT.whitePaint, 0, height, depth / 2 - 0.06);
   const band = T.bandTexture([[0, trim], [0.3, '#f6f4ee'], [0.33, trim], [0.36, canopy]]);
   const canM = fabricTex('cab' + canopy + trim, band, 1.2);
+  if (DETAIL) canM.shadowSide = THREE.DoubleSide; // no sun leaking through the canopy seams onto the mattress
   parts.add(pyramidCanopy(width + 0.3, depth + 0.3, rise, { sag: 0.03 }), canM, mat4(0, height + 0.02, 0));
   const valM = texMat('cabval' + trim, () => makeTranslucent(std({ map: T.bandTexture([[0, trim], [0.85, '#f6f4ee'], [0.92, trim]]), side: THREE.DoubleSide, roughness: 0.9 }), 0.8));
   const hw = (width + 0.3) / 2, hd = (depth + 0.3) / 2;
@@ -267,7 +348,8 @@ builders.cabana = (p = {}) => {
   lathe.computeVertexNormals();
   for (const [x, z] of posts) {
     parts.add(lathe, curM, mat4(x, 0, z));
-    parts.add(new THREE.TorusGeometry(0.075, 0.018, 6, 16), fin, mat4(x, tieY, z, Math.PI / 2, 0, 0));
+    if (DETAIL) ropeTieback(parts, x, z, tieY, 0.083, fin, Math.atan2(z, x));
+    else parts.add(new THREE.TorusGeometry(0.075, 0.018, 6, 16), fin, mat4(x, tieY, z, Math.PI / 2, 0, 0));
   }
   // a brass lantern hanging under the peak, lit at night
   parts.rod([0, height + rise * 0.6, 0], [0, height - 0.15, 0], 0.006, MAT.brass, 4);
@@ -308,9 +390,18 @@ builders.bar = (p = {}) => {
   const zel = texMat('zellige' + tile, () => {
     const t = T.zelligeTextures(tile);
     const m = std({ map: t.map, roughnessMap: t.roughness, bumpMap: t.bump, bumpScale: 3, roughness: 1, metalness: 0.05, envMapIntensity: 1.3 });
-    m.userData.worldUV = t.metersPerTile; return m;
+    m.userData.worldUV = t.metersPerTile; m.userData.bevel = 'tile'; return m;
   });
-  const marble = texMat('marble', () => { const t = T.marbleTexture(); return std({ map: t, roughness: 0.18 }); });
+  const marble = texMat('marble', () => {
+    const t = T.marbleTexture(); const m = std({ map: t, roughness: 0.18 }); m.userData.bevel = 'stone';
+    // detail version: real Carrara veins are soft warm grey, not navy
+    if (DETAIL) {
+      m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        { float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, 0.3) * vec3(1.0, 0.99, 0.97); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.92, 0.9), 0.25); }`); };
+      m.customProgramCacheKey = () => 'marbleSoft';
+    }
+    return m;
+  });
   // counter with returns
   parts.box(length, 1.0, 0.55, zel, 0, 0.5, z0);
   parts.box(0.55, 1.0, 1.6, zel, -length / 2 + 0.275, 0.5, z0 - 1.05);
@@ -326,13 +417,13 @@ builders.bar = (p = {}) => {
   parts.box(length - 0.8, 0.95, 0.55, zel, 0, 0.475, bz);
   parts.box(length - 0.7, 0.05, 0.62, marble, 0, 0.97, bz);
   // Low back wall, as in the Soltana bar photo: the view opens above it.
-  parts.box(length - 0.6, 1.85, 0.08, colorMat('#e9e1cf', 0.9), 0, 0.925, bz - 0.32);
+  parts.box(length - 0.6, 1.85, 0.08, DETAIL ? MAT.stuccoWarm : colorMat('#e9e1cf', 0.9), 0, 0.925, bz - 0.32); // detail: the same trowelled, weathered stucco as the walls round it
   parts.box(length - 0.5, 0.06, 0.16, marble, 0, 1.88, bz - 0.32);
   parts.box(length - 1.0, 0.12, 0.22, marble, 0, 1.03, bz - 0.16); // riser for a second row of bottles
   // bottles on the back counter and shelves
-  const bottleMats = ['#7a3d12', '#a8651c', '#2f5e33', '#d9e4dc', '#22375e', '#8b1c25'].map(c => texMat('bottle' + c, () => std({ color: new THREE.Color(c), roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.88 })));
+  const bottleMats = ['#7a3d12', '#a8651c', '#2f5e33', '#d9e4dc', '#22375e', '#8b1c25'].map(c => texMat('bottle' + c, () => DETAIL ? new THREE.MeshPhysicalMaterial({ color: new THREE.Color(c).multiplyScalar(c === '#d9e4dc' ? 0.8 : 0.45), roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 2.0 }) : std({ color: new THREE.Color(c), roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.88 })));
   const bprof = [[0, 0], [0.035, 0], [0.037, 0.02], [0.037, 0.2], [0.03, 0.24], [0.013, 0.27], [0.013, 0.33], [0, 0.33]].map(([r, y]) => new THREE.Vector2(r, y));
-  const bottle = new THREE.LatheGeometry(bprof, 10);
+  const bottle = new THREE.LatheGeometry(bprof, DETAIL ? 16 : 10);
   const br = T.rng(41);
   for (const [y, zOff] of [[0.995, 0.1], [1.09, -0.16]]) {
     for (let x = -length / 2 + 0.9; x < length / 2 - 0.9; x += 0.09 + br() * 0.05) {
@@ -346,12 +437,26 @@ builders.bar = (p = {}) => {
   // stools
   const rat = texMat('rattan', () => { const t = T.rattanTexture('#c29a62'); t.repeat.set(2, 2); return std({ map: t, roughness: 0.9 }); });
   const sf = colorMat('#1b1d1b', 0.4, 0.6);
+  // Detail version: the seat is woven from flat cane strips over and under
+  // each other inside a frame, the edge wrapped with two twisted strands.
+  let weave = null;
+  if (DETAIL) {
+    weave = new Parts();
+    const cane = texMat('cane', () => std({ color: 0xb08a52, roughness: 0.55 }));
+    const caneDark = texMat('caneRim', () => std({ color: 0x6e5030, roughness: 0.6 }));
+    const caneWeft = texMat('caneWeft', () => std({ color: 0x94703f, roughness: 0.55 }));
+    wovenSeat(weave, 0.4, 0.34, { mat: cane, weftMat: caneWeft, rimMat: caneDark });
+  }
   for (let i = 0; i < stools; i++) {
     const x = -length / 2 + 0.7 + i * (length - 1.4) / Math.max(1, stools - 1);
     const sz = z0 + 0.75;
     for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) parts.box(0.025, 0.72, 0.025, sf, x + dx * 0.18, 0.36, sz + dz * 0.16);
     parts.box(0.4, 0.02, 0.02, sf, x, 0.28, sz + 0.16); parts.box(0.4, 0.02, 0.02, sf, x, 0.28, sz - 0.16);
-    parts.add(cushionGeom(0.44, 0.06, 0.38, 0.02), rat, mat4(x, 0.72, sz));
+    if (weave) {
+      for (const dz of [-0.17, 0.17]) parts.box(0.415, 0.025, 0.025, sf, x, 0.73, sz + dz);
+      for (const dx of [-0.195, 0.195]) parts.box(0.025, 0.025, 0.38, sf, x + dx, 0.73, sz);
+      for (const [m, list] of weave.byMat) for (const g of list) parts.add(g, m, mat4(x, 0.748, sz));
+    } else parts.add(cushionGeom(0.44, 0.06, 0.38, 0.02), rat, mat4(x, 0.72, sz));
   }
   // canopy
   const cz = z0 - 2.6 + canopyDepth / 2;

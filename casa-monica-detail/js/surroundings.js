@@ -5,7 +5,7 @@ import { Parts, MAT, std, colorMat, texMat, weathered, hipRoofGeometry, roofTile
 import * as T from './textures.js?v=96cba8dc51';
 import * as P from './plants.js?v=f8dd3086a8';
 import { mergeStatic } from './decor.js?v=5152340bec';
-import { DETAIL } from './detail.js?v=15af4b2428';
+import { DETAIL } from './detail.js?v=85408405a8';
 
 // Flagler College is floodlit at night: its stone and brick glow softly
 // (emissive), which costs nothing per light.

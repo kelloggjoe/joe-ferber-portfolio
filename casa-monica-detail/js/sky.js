@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { U, applyNight } from './common.js?v=66f25ca686';
-import { DETAIL } from './detail.js?v=15af4b2428';
+import { DETAIL } from './detail.js?v=85408405a8';
 
 const LAT = THREE.MathUtils.degToRad(29.89);
 const DECL = THREE.MathUtils.degToRad(12); // late April

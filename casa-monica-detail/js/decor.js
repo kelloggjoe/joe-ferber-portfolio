@@ -5,7 +5,7 @@ import { shared, cushionGeom, Parts, MAT, U, std, colorMat, fabricMat, glowMat, 
   addLocalCollider, colliders, floors, mat4, valanceGeometry, hipRoofGeometry, deg } from './common.js?v=66f25ca686';
 import * as T from './textures.js?v=96cba8dc51';
 import * as P from './plants.js?v=f8dd3086a8';
-import { DETAIL } from './detail.js?v=15af4b2428';
+import { DETAIL } from './detail.js?v=85408405a8';
 import { wovenSeat, twistedRope } from './detailgeo.js?v=2d5fa029f0';
 // The wedding decorations live in their own files but are imported here
 // directly, so the code that builds the layout always has every type.

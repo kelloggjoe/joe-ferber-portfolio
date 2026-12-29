@@ -6,6 +6,7 @@
 // Far lamps still glow (their bulbs, lanterns and windows are emissive); they
 // just stop lighting surfaces they barely reach.
 import * as THREE from 'three';
+import { DETAIL } from './detail.js?v=85408405a8';
 
 export class LightPool {
   constructor(scene, size = 8) {
@@ -57,7 +58,17 @@ export class LightPool {
     cand.sort((a, b) => b.score - a.score);
     const keep = new Set(cand.slice(0, this.size));
     const k = Math.min(1, dt * 5);
-    for (const v of this.virtual) v.w += ((v.on && keep.has(v) ? 1 : 0) - v.w) * k;
+    if (DETAIL) {
+      // Never more lamps with light than real lights: a lamp coming into
+      // range waits for a free one instead of cutting off one that is still
+      // fading out (which shows as a light popping off as you move).
+      let slots = this.real.length - this.virtual.filter(v => v.w > 0.01).length;
+      for (const v of this.virtual) {
+        const want = v.on && keep.has(v) ? 1 : 0;
+        if (want && v.w <= 0.01) { if (slots <= 0) continue; slots--; }
+        v.w += (want - v.w) * k;
+      }
+    } else for (const v of this.virtual) v.w += ((v.on && keep.has(v) ? 1 : 0) - v.w) * k;
     // fill the real lights with the lamps that have any weight left
     const live = this.virtual.filter(v => v.w > 0.01).sort((a, b) => b.w - a.w).slice(0, this.real.length);
     const anyOn = live.length > 0;

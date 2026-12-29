@@ -9,7 +9,7 @@
 // The grid is rebuilt when a decor switch changes which lamps exist, and its
 // brightness follows the time of day (lamps are off by day).
 import * as THREE from 'three';
-import { U } from './common.js?v=fb8378f125';
+import { U } from './common.js?v=66f25ca686';
 
 const MIN = new THREE.Vector3(-21.6, -1.3, -17.6);   // courtyard, from the pool floor
 const MAX = new THREE.Vector3(21.6, 8.4, 15.8);      // up past the string lights

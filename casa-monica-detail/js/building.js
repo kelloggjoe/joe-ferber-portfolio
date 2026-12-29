@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Parts, MAT, colorMat, glowMat, texMat, makeTranslucent, nightLight, nightGlow, addCollider, DECK,
   hipRoofGeometry, roofTileMat, valanceGeometry, std, mat4, deg } from './common.js?v=66f25ca686';
 import * as T from './textures.js?v=96cba8dc51';
-import { DETAIL } from './detail.js?v=15af4b2428';
+import { DETAIL } from './detail.js?v=85408405a8';
 import { roofDetail, archStones, archSoffit } from './detailgeo.js?v=2d5fa029f0';
 
 export const COURT = { minX: -21, maxX: 21, minZ: -17, maxZ: 15 };
