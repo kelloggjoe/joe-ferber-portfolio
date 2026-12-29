@@ -23,7 +23,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { U, clearCollidersOwnedBy, animators } from './common.js?v=d74891f0b7';
+import { U, clearCollidersOwnedBy, animators } from './common.js?v=66f25ca686';
 import { setAnisotropy, setTextureFactory, prefetchHeavy, redrawFontTextures } from './textures.js?v=96cba8dc51';
 
 // Textures: the generators in textures.js hand finished canvases to this.
@@ -41,11 +41,11 @@ function fillTexture(t, r) {
   applyTexProps(t, r.p);
   t.image = r.bitmap; t.flipY = false; t.needsUpdate = true;
 }
-import { buildArchitecture } from './building.js?v=a9e4df26fa';
-import { buildPool } from './pool.js?v=63dc61bc18';
-import { buildSurroundings } from './surroundings.js?v=8a3453a8d5';
-import { buildDecor } from './decor.js?v=ee4f32582e';
-import { SkySystem } from './sky.js?v=af44862bcf';
+import { buildArchitecture } from './building.js?v=2de116d080';
+import { buildPool } from './pool.js?v=7cf113a22e';
+import { buildSurroundings } from './surroundings.js?v=849f3b2f88';
+import { buildDecor } from './decor.js?v=5152340bec';
+import { SkySystem } from './sky.js?v=c64b75256d';
 import { Navigator } from './nav.js?v=a81d4cd34c';
 import { BakedLights, bakeUniforms } from './bakedlight.js?v=c25c7884ba';
 import { LightPool } from './lightpool.js?v=cc022d73c8';
@@ -111,7 +111,8 @@ async function main() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // detail version: plain PCF with a blur radius, so thin slivers of sun read as one soft line, not a row of texel squares
+  renderer.shadowMap.type = DETAIL ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   $('#stage').appendChild(renderer.domElement);
   setAnisotropy(Math.min(8, renderer.capabilities.getMaxAnisotropy()));

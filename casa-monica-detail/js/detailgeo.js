@@ -3,7 +3,7 @@
 // arch, strips going over and under, rope strands twisting) instead of
 // painting it on a flat surface.
 import * as THREE from 'three';
-import { Parts, MAT, colorMat, mat4, chamferBox } from './common.js?v=d74891f0b7';
+import { Parts, MAT, colorMat, mat4, chamferBox } from './common.js?v=66f25ca686';
 import * as T from './textures.js?v=96cba8dc51';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -53,8 +53,8 @@ export function roofDetail(parts, w, d, h, overhang, { tile, soffit, rafter, fri
   const tiles = tile ? [tile, tile, tile] : ['#883d26', '#944229', '#a0472c'].map((c) => colorMat(c, 0.78));
   tile = tiles[1];
   const trnd = T.rng(53), tt = () => tiles[Math.floor(trnd() * 3)];
-  soffit = soffit || colorMat('#5b4434', 0.8);
-  rafter = rafter || colorMat('#4a3628', 0.75);
+  soffit = soffit || colorMat('#a0866c', 0.85);
+  rafter = rafter || colorMat('#8f6f52', 0.8);
   const W = w + overhang * 2, D = d + overhang * 2, hw = W / 2, hd = D / 2;
   const long = W >= D, run = long ? hd : hw;
   const ridge = long ? (W - D) / 2 : (D - W) / 2;
@@ -88,7 +88,7 @@ export function roofDetail(parts, w, d, h, overhang, { tile, soffit, rafter, fri
   ];
   for (const E of edges) {
     const ang = Math.atan2(E.o.x, E.o.z);
-    parts.add(new THREE.BoxGeometry(E.len, 0.12, 0.03), soffit, mat4(E.c.x - E.o.x * 0.015, -0.05, E.c.z - E.o.z * 0.015, 0, ang, 0));
+    parts.add(new THREE.BoxGeometry(E.len, 0.09, 0.03), soffit, mat4(E.c.x - E.o.x * 0.015, -0.04, E.c.z - E.o.z * 0.015, 0, ang, 0));
     const down = E.o.clone().multiplyScalar(run).addScaledVector(up, -h).normalize();
     const nrm = E.o.clone().multiplyScalar(h).addScaledVector(up, run).normalize();
     // rafter tails every 60 cm, under the soffit, out from the wall
@@ -137,13 +137,13 @@ export function roofDetail(parts, w, d, h, overhang, { tile, soffit, rafter, fri
     // shows its thickness; a mortar bead under it, and the bottom one closed
     const step = 0.34, capL = 0.4, tip = -0.04;
     const tilt = new THREE.Matrix4().makeRotationX(tip);
-    const bead = colorMat('#b9a58c', 0.95);
+    const bead = colorMat('#6e3b28', 0.95);
     let first = true;
     for (let t = 0.12; t < len - 0.05; t += step) {
       const p = a.clone().addScaledVector(dir, t + capL / 2 - 0.12).addScaledVector(nrm, 0.045);
       const M = basis(p, side, nrm, dir.clone().negate()).multiply(tilt);
       parts.add(arcTile(0.11, 0.015, 0, Math.PI, capL), tt(), M);
-      parts.add(new THREE.BoxGeometry(0.17, 0.02, capL * 0.9), bead, M.clone().multiply(new THREE.Matrix4().makeTranslation(0, -0.005, 0)));
+      parts.add(new THREE.BoxGeometry(0.14, 0.02, capL * 0.9), bead, M.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.006, 0)));
       if (first && b.y > a.y + 0.1) { // starter cap at the eave: closed end
         parts.add(new THREE.CircleGeometry(0.11, 10, 0, Math.PI), tt(), M.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, capL / 2)));
       }
@@ -160,7 +160,7 @@ export function roofDetail(parts, w, d, h, overhang, { tile, soffit, rafter, fri
 export function archStones(parts, cx, spring, r, { n = 13, depth = 0.24, z = 0, band = 0.36, key = 0.12, joint = 0.012, mat } = {}) {
   const dA = Math.PI / n;
   // each stone a little lighter or darker than the next, as cut stone is
-  const tones = [0.95, 1.0, 1.04].map((f) => { const m = mat.clone(); m.userData = { ...mat.userData }; m.color = mat.color.clone().multiplyScalar(f); return m; });
+  const tones = [0.92, 1.0, 1.06].map((f) => { const m = mat.clone(); m.userData = { ...mat.userData }; m.color = mat.color.clone().multiplyScalar(f); return m; });
   const rnd = T.rng(31);
   for (let i = 0; i < n; i++) {
     const a0 = i * dA + joint / r / 2, a1 = (i + 1) * dA - joint / r / 2;
@@ -170,9 +170,12 @@ export function archStones(parts, cx, spring, r, { n = 13, depth = 0.24, z = 0, 
     s.moveTo(Math.cos(a0) * r, Math.sin(a0) * r);
     s.lineTo(Math.cos(a0) * R2, Math.sin(a0) * R2);
     s.lineTo(Math.cos(a1) * R2, Math.sin(a1) * R2);
-    s.lineTo(Math.cos(a1) * r, Math.sin(a1) * r);
-    s.lineTo(Math.cos(a0) * r, Math.sin(a0) * r);
-    const g = new THREE.ExtrudeGeometry(s, { depth: depth - 0.02, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelOffset: -0.01, bevelSegments: 1 }); // bevel inside the outline, so the joint stays open
+    for (let k = 0; k <= 4; k++) { const a = a1 + (a0 - a1) * k / 4; s.lineTo(Math.cos(a) * r, Math.sin(a) * r); } // curved underside
+    const g = new THREE.ExtrudeGeometry(s, { depth: depth - 0.02, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelOffset: -0.006, bevelSegments: 1 }); // bevel inside the outline, so the joint stays open
+    if (i === 0) { // mortar bed behind the whole ring, so the joints read as dark recessed lines
+      const mr = new THREE.Shape(); mr.absarc(0, 0, r + band - 0.01, 0, Math.PI, false); mr.lineTo(-(r + 0.004), 0); mr.absarc(0, 0, r + 0.004, Math.PI, 0, true); mr.closePath();
+      parts.add(new THREE.ExtrudeGeometry(mr, { depth: depth - 0.03, bevelEnabled: false, curveSegments: 24 }), colorMat('#9c9384', 0.95), mat4(cx, spring, z - depth + 0.01));
+    }
     parts.add(g, tones[Math.floor(rnd() * 3)], mat4(cx, spring, z - depth + 0.01 + (isKey ? 0.03 : 0)));
   }
 }
@@ -215,7 +218,7 @@ export function ribbon(points, sides, width, thick) {
 // Plain-woven seat (w along x, d along z) at y = 0: flat strips going over
 // one and under the next, the next row the other way round, inside a rim
 // wrapped with two twisted strands.
-export function wovenSeat(parts, w, d, { mat, rimMat, strip = 0.026, gap = 0.004, lift = 0.004 } = {}) {
+export function wovenSeat(parts, w, d, { mat, weftMat, rimMat, strip = 0.026, gap = 0.004, lift = 0.003 } = {}) {
   const pitch = strip + gap;
   const nx = Math.max(2, Math.floor((w - 0.04) / pitch)), nz = Math.max(2, Math.floor((d - 0.04) / pitch));
   const x0 = -(nx - 1) * pitch / 2, z0 = -(nz - 1) * pitch / 2;
@@ -241,7 +244,7 @@ export function wovenSeat(parts, w, d, { mat, rimMat, strip = 0.026, gap = 0.004
       pts.push(V3(Math.max(-w / 2, Math.min(w / 2, x)), -lift * Math.cos(Math.PI * (ic + j)), z0 + j * pitch));
       sides.push(V3(0, 0, 1));
     }
-    parts.add(ribbon(pts, sides, strip, 0.003), mat);
+    parts.add(ribbon(pts, sides, strip, 0.003), weftMat || mat);
   }
   // rim: rounded rectangle path, two strands twisted round it
   const rim = [];
@@ -249,12 +252,13 @@ export function wovenSeat(parts, w, d, { mat, rimMat, strip = 0.026, gap = 0.004
   const corners = [[hw - rr, hd - rr, 0], [-hw + rr, hd - rr, Math.PI / 2], [-hw + rr, -hd + rr, Math.PI], [hw - rr, -hd + rr, Math.PI * 1.5]];
   for (const [cx, cz, a0] of corners) for (let k = 0; k <= 6; k++) { const a = a0 + k / 6 * Math.PI / 2; rim.push(V3(cx + Math.cos(a) * rr, 0, cz + Math.sin(a) * rr)); }
   rim.push(rim[0].clone());
-  twistedRope(parts, new THREE.CatmullRomCurve3(rim, true), { strands: 2, r: 0.011, twist: 0.035, mat: rimMat || mat, seg: 130, radial: 6 });
+  twistedRope(parts, new THREE.CatmullRomCurve3(rim, true), { strands: 3, r: 0.009, twist: 0.035, mat: rimMat || mat, seg: 130, radial: 5 });
 }
 
 // Strands twisted round a centre curve (rope, wrapped rims).
 export function twistedRope(parts, curve, { strands = 3, r = 0.008, twist = 0.03, mat, seg = 120, radial = 5 } = {}) {
   const len = curve.getLength();
+  seg = Math.max(seg, Math.ceil(len / twist * 7)); // at least 7 segments per twist, or the strands turn into beads or a sawtooth
   const frames = curve.computeFrenetFrames(seg, curve.closed);
   for (let s = 0; s < strands; s++) {
     const pts = [];

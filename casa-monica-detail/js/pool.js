@@ -1,9 +1,9 @@
 // Fixed: courtyard deck and the standard pool (chamfered rectangle, circular
 // stepped entry, ladders, depth markers, deck jets, signage).
 import * as THREE from 'three';
-import { Parts, MAT, U, std, colorMat, texMat, addCollider, mat4, nightLight } from './common.js?v=d74891f0b7';
+import { Parts, MAT, U, std, colorMat, texMat, addCollider, mat4, nightLight } from './common.js?v=66f25ca686';
 import * as T from './textures.js?v=96cba8dc51';
-import { COURT } from './building.js?v=a9e4df26fa';
+import { COURT } from './building.js?v=2de116d080';
 import { DETAIL } from './detail.js?v=15af4b2428';
 
 export const POOL = { cx: 4.5, cz: 0, w: 14, d: 8.5, chamfer: 1.4, depth: 1.07, water: -0.1, coping: 0.45 };
@@ -129,11 +129,11 @@ function jets(points) {
 // on a mortar bed that shows in the joints, with a rounded nose standing a
 // little over the water. Stones vary slightly in tone, as cut stone does.
 function copingStones(parts, inner, outer, ringShape) {
-  const tones = [0xffffff, 0xf7f3ec, 0xefebe4].map((c, i) => {
+  const tones = [0xfff8ec, 0xf8f0e2, 0xf0e8da].map((c, i) => {
     const base = texMat('copeTone' + i, () => { const m = MAT.coping.clone(); m.color = new THREE.Color(c); m.userData = { ...MAT.coping.userData }; return m; });
     return wetMaterial(base, 'Cope' + i);
   });
-  const bed = std({ color: 0x8c877c, roughness: 1 });
+  const bed = std({ color: 0xb5ae9f, roughness: 1 });
   parts.add(new THREE.ShapeGeometry(ringShape), bed, mat4(0, -0.01, 0, -Math.PI / 2, 0, 0));
   const r = T.rng(17), joint = 0.006, nose = 0.03;
   const n = inner.length;
@@ -155,7 +155,7 @@ function copingStones(parts, inner, outer, ringShape) {
       const s = new THREE.Shape();
       [a2, b2, c2, d2].forEach(([x, z], j) => (j ? s.lineTo(x, -z) : s.moveTo(x, -z)));
       s.lineTo(a2[0], -a2[1]);
-      const g = new THREE.ExtrudeGeometry(s, { depth: 0.04 + r() * 0.004, bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.012, bevelOffset: -0.012, bevelSegments: 3 }); // bevel inside the outline: the joint shows the bed
+      const g = new THREE.ExtrudeGeometry(s, { depth: 0.04 + r() * 0.0015, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.004, bevelOffset: -0.004, bevelSegments: 2 }); // bevel inside the outline: the joint shows the bed
       parts.add(g, tones[Math.floor(r() * 3)], mat4(0, -0.035, 0, -Math.PI / 2, 0, 0));
     }
   }
@@ -208,7 +208,13 @@ function wetMaterial(base, key) {
         .replace('#include <map_fragment>', `#include <map_fragment>
           float wetFilm = 0.0;
           float wetAmt = vWetPos.y < 0.06 ? wetness(vWetPos.xz, wetFilm) : 0.0;
-          diffuseColor.rgb *= mix(1.0, 0.74, wetAmt);   // wet stone reads darker, not grey`)
+          ${key === 'Pavers' ? `{ float l = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); // calmer, warmer pavers: less brick-to-brick jump, less blue
+            diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, 0.75) * vec3(1.03, 1.0, 0.95);
+            diffuseColor.rgb *= mix(l, 0.42, 0.3) / max(l, 0.01); }` : ''}
+          // the deck darkens into the corner where it meets the wings: less sky reaches it
+          { vec2 q = vWetPos.xz; float e = min(min(q.x - ${COURT.minX.toFixed(2)}, ${COURT.maxX.toFixed(2)} - q.x), min(q.y - ${COURT.minZ.toFixed(2)}, ${COURT.maxZ.toFixed(2)} - q.y));
+            diffuseColor.rgb *= mix(0.8, 1.0, smoothstep(0.0, 0.6, e)); }
+          diffuseColor.rgb *= mix(1.0, 0.85, wetAmt);   // wet stone reads darker, not grey`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           roughnessFactor = mix(roughnessFactor, 0.45, wetAmt);
           roughnessFactor = mix(roughnessFactor, 0.05, wetFilm);`)

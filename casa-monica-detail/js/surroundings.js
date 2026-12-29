@@ -1,10 +1,10 @@
 // The view beyond the courtyard: Flagler College's spired towers, red tile
 // roofs of old St. Augustine, Washington palms, live oaks and the street.
 import * as THREE from 'three';
-import { Parts, MAT, std, colorMat, texMat, hipRoofGeometry, roofTileMat, mat4, DECK, nightGlow } from './common.js?v=d74891f0b7';
+import { Parts, MAT, std, colorMat, texMat, weathered, hipRoofGeometry, roofTileMat, mat4, DECK, nightGlow } from './common.js?v=66f25ca686';
 import * as T from './textures.js?v=96cba8dc51';
 import * as P from './plants.js?v=f8dd3086a8';
-import { mergeStatic } from './decor.js?v=ee4f32582e';
+import { mergeStatic } from './decor.js?v=5152340bec';
 import { DETAIL } from './detail.js?v=15af4b2428';
 
 // Flagler College is floodlit at night: its stone and brick glow softly
@@ -176,6 +176,7 @@ function gable(parts, x, y, z, w, d, rise, over, roofM, wallM, ry = 0) {
 }
 
 function nearNeighbours(parts, walls) {
+  for (const i of [1, 2]) weathered(walls[i], 1.3); // the near ones show their age
   const dark = colorMat('#2b2622', 0.85), trim = colorMat('#efe9dc', 0.7), tile = roofTileMat();
   // A surround of four trim pieces standing 8 cm off the wall, the dark
   // pane on the wall face behind it: from the street the glass reads set
@@ -205,15 +206,18 @@ function nearNeighbours(parts, walls) {
   // B corner cafe (16, 52): flat roof behind a parapet, a shopfront of big
   // windows under a fabric awning, rooftop condensers and a stair bulkhead.
   {
-    const x = 16, z = 52, w = 13, d = 9, h = 6, wm = walls[4];
+    // a warmer, less bright stucco than walls[4], with eased edges
+    const wm = texMat('cafeWall', () => { const m = std({ map: T.distantFacadeTexture('#e2d9c6'), roughness: 0.9 }); m.userData.worldUV = 12; m.userData.bevel = 'stone'; return weathered(m, 1.3); });
+    const x = 16, z = 52, w = 13, d = 9, h = 6;
     parts.box(w, h, d, wm, x, h / 2, z);
     parts.box(w + 0.3, 0.9, d + 0.3, wm, x, h + 0.45, z);
     parts.box(w - 0.4, 0.05, d - 0.4, colorMat('#8e8a80', 0.95), x, h + 0.2, z);
     parts.box(w + 0.4, 0.14, d + 0.4, trim, x, h + 0.95, z);
     const zf = z - d / 2, frame = colorMat('#2b2f2c', 0.5, 0.4);
+    const shopGlass = texMat('shopGlass', () => std({ color: 0x1c2124, roughness: 0.06, envMapIntensity: 1.4 }));
     for (let k = 0; k < 4; k++) {
       const sx = x - 4.5 + k * 3;
-      parts.box(2.4, 2.6, 0.01, colorMat('#30363a', 0.3), sx, 1.75, zf - 0.005); // glass on the wall line
+      parts.box(2.4, 2.6, 0.01, shopGlass, sx, 1.75, zf - 0.005); // glass on the wall line
       // a shopfront frame standing proud: head, stallriser, mullion, jambs
       parts.box(2.6, 0.12, 0.14, trim, sx, 3.1, zf - 0.07);
       parts.box(2.6, 0.45, 0.12, trim, sx, 0.3, zf - 0.06);

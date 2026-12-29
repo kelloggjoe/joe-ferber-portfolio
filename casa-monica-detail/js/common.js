@@ -202,26 +202,65 @@ function once(key, fn) { return mats[key] || (mats[key] = fn()); }
 
 export function std(params) { return new THREE.MeshStandardMaterial(params); }
 
+// Weathered stucco (detail version): broad tone variation so the texture
+// repeat does not show, faint vertical streaks from rain, and a grime band
+// where walls meet the deck and the street. In world space, so neighbouring
+// pieces agree. Keeps any shader change the material already makes.
+const WEATHER = `
+  float wHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+  float wNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(wHash(i), wHash(i + vec2(1, 0)), f.x), mix(wHash(i + vec2(0, 1)), wHash(i + vec2(1, 1)), f.x), f.y); }`;
+export function weathered(m, strength = 1) {
+  if (!DETAIL || m.userData.weathered) return m;
+  m.userData.weathered = true;
+  m.envMapIntensity = 0.3; // matte lime stucco: little sky sheen on its tops
+  m.bumpScale *= 0.5; // a fine trowel texture, not popcorn under grazing lamp light
+  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
+  m.onBeforeCompile = function (sh, r) {
+    if (prev) prev.call(this, sh, r);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWthPos;\nvarying vec3 vWthN;')
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\nvWthPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWthN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWthPos;\nvarying vec3 vWthN;' + WEATHER)
+      // up-facing ledges and arrises: matte lime holds little sky reflection, so no cyan lines along every top edge
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectSpecular *= mix(1.0, 0.35, smoothstep(0.5, 0.9, vWthN.y));\n#include <aomap_fragment>')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          float u = vWthPos.x + vWthPos.z;
+          float mottle = wNoise(vec2(u, vWthPos.y) * 0.45) * 0.6 + wNoise(vec2(u, vWthPos.y) * 1.7) * 0.4;
+          float streak = smoothstep(0.62, 0.92, wNoise(vec2(u * 2.6, vWthPos.y * 0.22))) * smoothstep(0.3, 0.7, wNoise(vec2(u * 0.4, 3.0)));
+          float h = vWthPos.y, hs = h + ${DECK.toFixed(2)};
+          float grime = (smoothstep(0.5, 0.0, h) * step(-0.02, h) + smoothstep(0.7, 0.0, hs) * step(-0.02, hs)) * (0.6 + 0.4 * mottle);
+          float k = (0.92 + 0.16 * mottle) * (1.0 - 0.13 * streak) * (1.0 - 0.22 * grime);
+          diffuseColor.rgb *= mix(1.0, k, ${strength.toFixed(2)});
+        }`);
+  };
+  m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|weather'; };
+  m.needsUpdate = true;
+  return m;
+}
+
 export const MAT = {
   get stucco() {
     return once('stucco', () => {
       const t = T.stuccoTextures();
       const m = std({ map: t.map, bumpMap: t.bump, bumpScale: 1.2, roughness: 0.93, color: 0xffffff });
-      m.userData.worldUV = t.metersPerTile; m.userData.bevel = 'stone'; return m;
+      m.userData.worldUV = t.metersPerTile; m.userData.bevel = 'stone'; return weathered(m);
     });
   },
   get stuccoWarm() {
     return once('stuccoWarm', () => {
       const t = T.stuccoTextures();
       const m = std({ map: t.map, bumpMap: t.bump, bumpScale: 1.2, roughness: 0.93, color: 0xf2e9d8 });
-      m.userData.worldUV = t.metersPerTile; m.userData.bevel = 'stone'; return m;
+      m.userData.worldUV = t.metersPerTile; m.userData.bevel = 'stone'; return weathered(m);
     });
   },
   get stuccoShade() { // recessed parts read a little darker
     return once('stuccoShade', () => {
       const t = T.stuccoTextures();
       const m = std({ map: t.map, bumpMap: t.bump, bumpScale: 1.2, roughness: 0.95, color: 0xe4ddcd });
-      m.userData.worldUV = t.metersPerTile; m.userData.bevel = 'stone'; return m;
+      m.userData.worldUV = t.metersPerTile; m.userData.bevel = 'stone'; return weathered(m);
     });
   },
   get pavers() {
