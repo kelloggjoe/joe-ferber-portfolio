@@ -594,6 +594,9 @@ h2{font-weight:400;font-size:clamp(32px,3.4vw,48px);line-height:1.12;letter-spac
 .pgrid .v-lb .chip{display:none}
 .pd-vis .v-lb .s2{right:20px;top:20px;width:min(56%,440px)}.pd-vis .v-lb .s1{left:20px;top:26%;width:min(64%,500px)}.pd-vis .v-lb .bu{right:20px;bottom:20px}.pd-vis .v-lb .chip{left:20px;bottom:20px}
 @media (max-width:700px){.v-lb .chip{display:none}.v-lb .bu{width:min(66%,220px)}}
+/* Rooftop Spike borrows Loose Ball's layout */
+.rs-c{--g1:#ffd014;--g2:#175cff;--g3:#f52232}
+.v-rs .mt i{background:#175cff;transform:scaleX(.3)}.live .v-rs .mt i{transform:none}
 /* Space Cowboy */
 .sc-c{--g1:#fe9615;--g2:#ff7a8a;--g3:#c5c0ff}
 .v-sc .can{position:absolute;left:0;bottom:0;width:100%;height:100%;z-index:1;overflow:visible}
@@ -1163,6 +1166,16 @@ footer nav{flex-wrap:wrap;gap:8px 24px;font-weight:400;font-size:14px}footer nav
           <div class="chip pop">Swing, then let go</div>
         </div>
       </article>
+      <article class="pc rs-c" data-p="rooftop-spike" data-g="games">
+        <div class="pc-head"><p class="k">Rooftop Spike</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">Beach volleyball on a roof, raccoons against pigeons</button></h3></div>
+        <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
+        <div class="vis v-lb v-rs" aria-hidden="true"><div class="field"></div>
+          <div class="fl sh s2"><img src="assets/rooftop-spike/title.webp?v=1" alt="" width="960" height="540" loading="lazy"></div>
+          <div class="fl sh s1"><img src="assets/rooftop-spike/play.webp?v=1" alt="" width="960" height="540" loading="lazy"></div>
+          <div class="fl bu"><div class="t"><span>Skyline Spike</span><span class="mono" data-alt="full">filling</span></div><div class="mt"><i></i></div></div>
+          <div class="chip pop">Hit it when the ring goes green</div>
+        </div>
+      </article>
       <article class="pc lb-c" data-p="loose-ball" data-g="games">
         <div class="pc-head"><p class="k">Loose Ball</p><h3><button class="pc-open" type="button" aria-haspopup="dialog">A chase game where you're the ball</button></h3></div>
         <span class="xp" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4"/></svg></span>
@@ -1480,6 +1493,11 @@ const PROJECTS={
     l:['Drag a slider from slumped to tall for sitting, standing, using your phone and picking something up','Five short workouts built from 17 exercises, each shown by the person in the gym','A weekly plan where the vertebrae wait for the train in business attire, with calendar reminders you can download','A sitting timer on a desk where they press laptop keys and play with pencils, and a tower of them sags until it falls over, which means it\'s time to stand up','The paintings, animation and sound are all made in code'],
     cta:[['Open Joe’s Posture Trainer','/posture-trainer/']],
     f:[['Built with','Plain JavaScript, canvas and WebGL with no build step'],['Workouts','About 3 to 8 minutes, depending on the week'],['Saves','Your plan and finished workouts stay in this browser']]},
+  'rooftop-spike':{k:'Browser game',t:'Rooftop Spike',
+    p:"Three-a-side volleyball with the raccoons and pigeons from Rooftop Ruckus. Somebody hauled a truckload of sand up to the roof and both of them want it. You play whoever is about to touch the ball, and a ring closes on it to show you when to press.",
+    l:['Pass, set and hit, with the stick choosing who gets the set and where the hit goes','Good touches fill a meter for the Skyline Spike, which is worth two points if you time it perfectly','On Hard and Expert the other side remembers where you\'ve been hitting and starts standing there','A campaign of six rooftops, each with its own team','A two-minute practice that covers every move','Two players on one keyboard, and a vending machine for a referee'],
+    cta:[['Play Rooftop Spike','/rooftop-spike/']],
+    f:[['Built with','three.js and plain JavaScript with no build step'],['Controls','Keyboard, gamepad or touch'],['Sound','Made in code, including the music']]},
   'loose-ball':{k:'Browser game',t:'Loose Ball',
     p:"A 3D chase game where you're the ball, and the other team is human-sized. Get yourself into the goal before they boot you back up the pitch. Play a 135-match season with three stars to collect in each, or arcade mode, which starts one on one and sends on another defender after every goal.",
     l:['135 matches, from a kickabout to a pitch with a couple of dozen defenders on it','Hop over slide tackles, or roll between a defender\'s legs to win back most of your burst','Collect stars to unlock new balls, from old leather to solid gold','Sprinters can outrun you for about two seconds, so save some burst for when one gets behind you','Later levels drop parts of the pitch, tip the whole stadium, or turn the lights off and give the defenders torches','Referees who cast spells on you if you get too close'],
