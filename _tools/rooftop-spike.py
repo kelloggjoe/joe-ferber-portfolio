@@ -11,7 +11,7 @@ import hashlib, json, pathlib, re, shutil, sys
 
 src = pathlib.Path(sys.argv[1]).resolve()
 out = pathlib.Path(__file__).resolve().parent.parent / 'rooftop-spike'
-ABOUT = "Four-a-side volleyball on a city rooftop. Raccoons against pigeons, playable in the browser."
+ABOUT = "Volleyball for two to six a side on a city rooftop. Raccoons against pigeons, playable in the browser."
 HEAD = f'''<title>Rooftop Spike | Joe Ferber</title>
 <meta name="description" content="{ABOUT}">
 <meta name="theme-color" content="#090b10">
